@@ -1,0 +1,559 @@
+# Solution tree (everything except module internals)
+
+Module internals are in docs/spec/modules/<Module>.md. Indentation shows nesting. Feature folders, never technical folders.
+
+## Repository root, docs, deployment, CI
+
+```
+Orbit/  # repository root
+  Orbit.slnx
+  global.json
+  nuget.config
+  .editorconfig
+  .globalconfig
+  .gitignore
+  .gitattributes
+  Directory.Build.props
+  Directory.Build.targets
+  Directory.Packages.props
+  docker-compose.yml
+  README.md
+  CONTRIBUTING.md
+  .github/
+    workflows/
+      ci.yml
+      web-ci.yml
+      security.yml
+      release.yml
+      load-test.yml
+      db-migrations.yml
+      deploy-preview.yml
+    actions/  # reusable composite actions
+      setup-dotnet/
+        action.yml
+      setup-node/
+        action.yml
+      testcontainers-cache/
+        action.yml
+    dependabot.yml
+    PULL_REQUEST_TEMPLATE.md
+    CODEOWNERS
+  docs/
+    architecture/
+      c4/
+      context-map.md
+      module-boundaries.md
+      dependency-rules.md
+    adr/
+      0001-modular-monolith.md
+      0002-schema-per-module.md
+      0003-cqrs-ef-dapper.md
+      0004-messaging-on-rabbitmq-client.md
+      0005-in-house-dispatcher.md
+      0006-keycloak-bff.md
+      0007-redis-revocation.md
+      0008-feature-first-folders.md
+      0009-result-pattern.md
+      0010-double-entry-ledger.md
+      0011-reservation-first.md
+      0012-hangfire.md
+      0013-github-actions.md
+      0014-angular-three-portals.md
+    event-storming/
+    requirements/
+      functional.md
+      non-functional.md
+      user-stories.md
+    api/
+      asyncapi.yaml
+      openapi/
+    runbooks/
+      outbox-lag.md
+      dead-letter-replay.md
+      reservation-leak.md
+      payout-failure.md
+      keycloak-outage.md
+      redis-outage.md
+  deploy/
+    docker/
+      Api.Dockerfile
+      Worker.Dockerfile
+      Bff.Dockerfile
+      Web.Dockerfile
+    helm/
+      orbit-api/
+        Chart.yaml
+        values.yaml
+      orbit-worker/
+        Chart.yaml
+        values.yaml
+      orbit-bff/
+        Chart.yaml
+        values.yaml
+      orbit-web/
+        Chart.yaml
+        values.yaml
+    keycloak/
+      realm-export.json
+      themes/
+        orbit/
+      spi/
+        orbit-otp-authenticator/
+    observability/
+      otel-collector.yaml
+      prometheus/
+        prometheus.yml
+        recording-rules.yml
+      grafana/
+        dashboards/
+          golden-signals.json
+          flash-sale-war-room.json
+          dependencies.json
+          security.json
+          outbox-and-queues.json
+      alerts/
+        slo-burn-rate.yml
+        outbox-lag.yml
+        dead-letter.yml
+        reconciliation.yml
+    rabbitmq/
+      definitions.json
+    postgres/
+      001-create-schemas-and-roles.sql
+      pgbouncer.ini
+```
+
+## Hosts
+
+```
+Bootstrap/  # hosts and composition
+  Orbit.AppHost/  # Aspire orchestration
+    Program.cs
+    Orbit.AppHost.csproj
+  Orbit.ServiceDefaults/
+    Extensions.cs
+    OpenTelemetryExtensions.cs
+    HealthChecksExtensions.cs
+    ResilienceExtensions.cs
+  Orbit.Api/  # composition root
+    Program.cs
+    ModuleRegistration.cs
+    appsettings.json
+    appsettings.Development.json
+    Orbit.Api.csproj
+    Middleware/
+      CorrelationIdMiddleware.cs
+      SecurityHeadersMiddleware.cs
+      SessionRevocationMiddleware.cs
+  Orbit.Worker/  # outbox, consumers, Hangfire server
+    Program.cs
+    ConsumersRegistration.cs
+    JobsRegistration.cs
+    appsettings.json
+    Orbit.Worker.csproj
+  Orbit.Bff/  # YARP, cookie session, CSRF
+    Program.cs
+    appsettings.json
+    Orbit.Bff.csproj
+    Auth/
+      OidcSetup.cs
+      LoginEndpoints.cs
+      LogoutEndpoints.cs
+      StepUpEndpoint.cs
+    Session/
+      RedisSessionStore.cs
+      TokenRefreshService.cs
+    Csrf/
+      AntiForgeryFilter.cs
+      OriginCheckMiddleware.cs
+    Proxy/
+      ReverseProxy.json
+```
+
+## Building blocks
+
+```
+BuildingBlocks/  # shared kernel and infrastructure, no business rules
+  Orbit.BuildingBlocks.Domain/
+    Entity.cs
+    AggregateRoot.cs
+    ValueObject.cs
+    StronglyTypedId.cs
+    IDomainEvent.cs
+    DomainEvent.cs
+    Result.cs
+    Error.cs
+    ErrorType.cs
+    Money.cs
+    Specification.cs
+    BusinessRule.cs
+  Orbit.BuildingBlocks.Application/
+    Messaging/
+      ICommand.cs
+      IQuery.cs
+      ICommandHandler.cs
+      IQueryHandler.cs
+      IDomainEventHandler.cs
+      IIntegrationEventHandler.cs
+      IIntegrationEvent.cs
+    Dispatching/  # in-house dispatcher
+      Dispatcher.cs
+      ISender.cs
+      IEventPublisher.cs
+      HandlerRegistry.cs
+      PipelineBuilder.cs
+      NotificationPublisher.cs
+      DispatcherExtensions.cs
+    Behaviors/  # pipeline
+      TracingBehavior.cs
+      LoggingBehavior.cs
+      ExceptionHandlingBehavior.cs
+      AuthorizationBehavior.cs
+      ValidationBehavior.cs
+      IdempotencyBehavior.cs
+      TransactionBehavior.cs
+      CachingBehavior.cs
+    Abstractions/
+      IUnitOfWork.cs
+      ICurrentUser.cs
+      IDbConnectionFactory.cs
+      IIdempotentCommand.cs
+      ICacheableQuery.cs
+      IRequirePermission.cs
+  Orbit.BuildingBlocks.Infrastructure/
+    Persistence/
+      ModuleDbContext.cs
+      DomainEventsInterceptor.cs
+      AuditInterceptor.cs
+      XminConcurrencyConvention.cs
+      StronglyTypedIdConverters.cs
+      UnitOfWork.cs
+    Outbox/
+      OutboxMessage.cs
+      OutboxWriter.cs
+      OutboxPublisherJob.cs
+      OutboxCleanupJob.cs
+    Inbox/
+      InboxMessage.cs
+      InboxGuard.cs
+      InboxCleanupJob.cs
+    Messaging/  # RabbitMQ.Client, own implementation
+      RabbitMqConnection.cs
+      RabbitMqPublisher.cs
+      RabbitMqConsumerHost.cs
+      TopologyBuilder.cs
+      RetryPolicy.cs
+      DeadLetterReplayService.cs
+      EventEnvelope.cs
+      IntegrationEventSerializer.cs
+      EventTypeRegistry.cs
+    Idempotency/
+      IdempotencyStore.cs
+      IdempotencyRecord.cs
+    Caching/
+      HybridCacheProvider.cs
+      CacheTagInvalidator.cs
+    Resilience/
+      ResiliencePipelines.cs
+    Jobs/  # Hangfire
+      HangfireSetup.cs
+      JobActivator.cs
+      RetryFilter.cs
+    Dapper/
+      NpgsqlConnectionFactory.cs
+      TypeHandlers.cs
+  Orbit.BuildingBlocks.Presentation/
+    Endpoints/
+      IEndpoint.cs
+      EndpointExtensions.cs
+    Results/
+      ResultExtensions.cs
+      ProblemDetailsFactory.cs
+      GlobalExceptionHandler.cs
+    Auth/
+      PolicyNames.cs
+      StepUpRequirement.cs
+      PermissionHandler.cs
+      ResourceOwnerHandler.cs
+      ISessionRevocationChecker.cs
+    RateLimiting/
+      RateLimitPolicies.cs
+    OpenApi/
+      OpenApiSetup.cs
+      ScalarSetup.cs
+    Observability/
+      Telemetry.cs
+      MetricsCatalog.cs
+      RequestLogEnricher.cs
+      LogRedaction.cs
+  Orbit.BuildingBlocks.Testing/
+    IntegrationTestBase.cs
+    PostgresFixture.cs
+    RabbitMqFixture.cs
+    RedisFixture.cs
+    KeycloakFixture.cs
+    TestAuthHandler.cs
+    FakeTimeProviderExtensions.cs
+```
+
+## Tests
+
+```
+tests/
+  Orbit.ArchitectureTests/
+    LayerDependencyTests.cs
+    ModuleBoundaryTests.cs
+    DatabaseBoundaryTests.cs
+    NamingConventionTests.cs
+    EndpointPolicyTests.cs
+    DomainRulesTests.cs
+  Modules/  # per module test projects
+    Identity/
+      Orbit.Modules.Identity.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Identity.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Identity.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Vendors/
+      Orbit.Modules.Vendors.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Vendors.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Vendors.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Catalog/
+      Orbit.Modules.Catalog.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Catalog.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Catalog.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Inventory/
+      Orbit.Modules.Inventory.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Inventory.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Inventory.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Pricing/
+      Orbit.Modules.Pricing.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Pricing.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Pricing.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Ordering/
+      Orbit.Modules.Ordering.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Ordering.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Ordering.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Payments/
+      Orbit.Modules.Payments.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Payments.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Payments.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Fulfillment/
+      Orbit.Modules.Fulfillment.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Fulfillment.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Fulfillment.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Reviews/
+      Orbit.Modules.Reviews.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Reviews.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Reviews.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Notifications/
+      Orbit.Modules.Notifications.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Notifications.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Notifications.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+    Reporting/
+      Orbit.Modules.Reporting.UnitTests/
+        Domain/
+        Application/
+      Orbit.Modules.Reporting.IntegrationTests/
+        Endpoints/
+        Consumers/
+        Jobs/
+      Orbit.Modules.Reporting.ContractTests/
+        PublicApi/
+        IntegrationEvents/
+  Orbit.IntegrationTests/  # cross-module flows with real containers
+    CheckoutHappyPathTests.cs
+    CheckoutFailureTests.cs
+    CancelRefundRestockTests.cs
+    ReturnAfterEscrowTests.cs
+    VendorSuspensionCascadeTests.cs
+    OutboxInboxTests.cs
+  Orbit.ConcurrencyTests/
+    OversellingTests.cs
+    CouponCapTests.cs
+    DoubleCheckoutTests.cs
+    WebhookReplayTests.cs
+    LedgerBalanceTests.cs
+  Orbit.SecurityTests/
+    RefreshReuseDetectionTests.cs
+    ImmediateLogoutTests.cs
+    StepUpMfaTests.cs
+    CsrfTests.cs
+    IdorTests.cs
+  Orbit.LoadTests/  # k6
+    browse.js
+    login-storm.js
+    flash-sale.js
+    checkout-soak.js
+    thresholds.json
+    README.md
+  Orbit.E2E/  # Playwright
+    register-and-mfa.spec.ts
+    checkout.spec.ts
+    vendor-publish.spec.ts
+    payout-approval.spec.ts
+    playwright.config.ts
+```
+
+## Angular workspace
+
+```
+web/
+  orbit-web/  # Angular workspace
+    nx.json
+    package.json
+    tsconfig.base.json
+    eslint.config.js
+    .prettierrc
+    apps/  # three portals
+      storefront/
+        project.json
+        src/
+          main.ts
+          index.html
+          styles.scss
+          app/
+            app.config.ts
+            app.routes.ts
+            app.component.ts
+            layout/
+            features/  # lazy routes
+      vendor-portal/
+        project.json
+        src/
+          main.ts
+          index.html
+          styles.scss
+          app/
+            app.config.ts
+            app.routes.ts
+            app.component.ts
+            layout/
+            features/  # lazy routes
+      admin-portal/
+        project.json
+        src/
+          main.ts
+          index.html
+          styles.scss
+          app/
+            app.config.ts
+            app.routes.ts
+            app.component.ts
+            layout/
+            features/  # lazy routes
+    libs/
+      shared/
+        ui/  # design system, RTL aware
+        auth/
+          bff-auth.service.ts
+          csrf.interceptor.ts
+          step-up.interceptor.ts
+          auth.guard.ts
+        http/
+          problem-details.interceptor.ts
+          idempotency.interceptor.ts
+          correlation.interceptor.ts
+        i18n/
+          ar.json
+          en.json
+          rtl.service.ts
+        util/
+      catalog/
+        feature/
+        data-access/  # signal stores
+        ui/
+      ordering/
+        feature/
+        data-access/  # signal stores
+        ui/
+      payments/
+        feature/
+        data-access/  # signal stores
+        ui/
+      identity/
+        feature/
+        data-access/  # signal stores
+        ui/
+      vendors/
+        feature/
+        data-access/  # signal stores
+        ui/
+      reporting/
+        feature/
+        data-access/  # signal stores
+        ui/
+    e2e/
+```
+
+## Modules
+
+Identity, Vendors, Catalog, Inventory, Pricing, Ordering, Payments, Fulfillment (Clean); Reviews, Notifications, Reporting (vertical slice); Ads (Clean, new, core).

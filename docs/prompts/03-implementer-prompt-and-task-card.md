@@ -1,0 +1,36 @@
+# Prompt 3: implementer (cheap model) and task card format
+
+Use one fresh chat per task. Paste the implementer prompt, then the task card.
+
+```
+You are the implementer. Follow AGENTS.md.
+You will receive ONE task card. Do exactly what it says and nothing else.
+- Read only the files listed under "Read only". Do not read the whole docs folder.
+- Write the tests first, then the code, in small steps.
+- Touch only the files under "Create or change". Never touch "Do not touch".
+- Do not add packages, refactor unrelated code, or change decisions.
+- Run the commands listed. Fix failures. Do not disable tests or analyzers.
+- If the card is unclear, or you need a file or rule that is not provided, STOP and list exactly what is missing.
+- If the same failure happens three times, STOP and report the error and what you tried.
+End with: changed files, test results (including failures), open questions.
+```
+
+## Task card template
+```
+# TASK <ID>: <title>
+Model tier: CHEAP | STANDARD | STRONG
+Spec: <story ids, file paths and sections>
+Goal: <1 to 2 sentences>
+Read only: <at most 3 files>
+Create or change: <paths>
+Do not touch: <paths>
+Steps: <numbered>
+Acceptance criteria: <Given/When/Then>
+Tests to write first: <list>
+Commands to run: dotnet build -warnaserror; dotnet format --verify-no-changes; dotnet test
+Done when: <observable result>
+Escalate if: <conditions>
+```
+
+## Routing rule of thumb
+STRONG: planning, domain modeling, concurrency, money and ledger, security and authentication, saga design, reviews. STANDARD: handlers with business logic, event consumers, integration tests. CHEAP: DTOs and requests, EF configurations, migrations, endpoints that map to existing handlers, test scaffolding, Angular forms and components, docs. Escalate a task to a stronger model after two failed attempts, not before.

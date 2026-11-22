@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.log
+# Node / Angular
+node_modules/
+dist/
+.angular/
+.nx/
+coverage/
+# Secrets and local settings
+.env
+.env.*
+*.pfx
+appsettings.Local.json
+# Editors
+.idea/
+.vscode/*.local
