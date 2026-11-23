@@ -2,8 +2,10 @@
 
 ## What this repo is
 A modular monolith marketplace (.NET, Angular). The specification is in docs/spec/.
-Read docs/spec/00-overview.md first, then ONLY the module file you are working on.
-Do not read the whole docs folder.
+Always read docs/spec/00-overview.md and docs/spec/01-architecture-rules.md first.
+Then read ONLY the module file you are working on (docs/spec/modules/<Module>.md) and the
+specific spec files the task needs (stories, events, flows). Do not read the whole docs folder.
+docs/spec/README.md lists every file.
 
 ## Stack (do not change without asking)
 .NET 10 LTS, ASP.NET Core Minimal APIs, EF Core (writes), Dapper (reads), PostgreSQL,
@@ -34,6 +36,11 @@ Never use MediatR, MassTransit, AutoMapper or FluentAssertions.
 - Every endpoint declares an authorization policy and a validator. Errors map to ProblemDetails.
 - No secrets in code. No string-built SQL, use parameters.
 
+## Frontend (Angular workspace in web/orbit-web, rules in docs/spec/08-frontend-rules.md)
+- Standalone components, signals, OnPush. Three apps (storefront, vendor-portal, admin-portal) share libs.
+- HTTP only in data-access libs, always through the BFF. Arabic (RTL) and English from the start.
+- Commands: pnpm nx affected -t lint test build, and pnpm nx format:check.
+
 ## Commands
 - Build: dotnet build -warnaserror
 - Fast tests: dotnet test --filter "Category!=Integration"
@@ -49,7 +56,9 @@ Never use MediatR, MassTransit, AutoMapper or FluentAssertions.
 5. If the spec is unclear or two rules conflict, stop and ask. Do not invent business rules.
 6. Do not edit applied migrations, generated files, or files outside the task scope.
    Do not run destructive git or database commands.
-7. When you change a decision, update the matching docs/spec or docs/adr file.
+7. Record a new decision as docs/adr/NNNN-title.md (initial decisions are in docs/spec/07-decisions.md).
+   When a decision changes, update the matching spec file too.
+8. Never commit, push, merge or switch branches. The developer does that after review.
 
 ## Definition of done
 Zero build warnings, tests added and passing, architecture tests pass,
