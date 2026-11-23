@@ -16,7 +16,7 @@
 | Application | Per feature: commands, queries, handlers, validators, domain event handlers; integration event handlers; public API implementation | Domain, Contracts, BuildingBlocks.Application |
 | Infrastructure | EF configuration, repositories, adapters, outbox and inbox configuration, migrations, module DI | Application, Domain |
 | Presentation | Minimal API endpoints per feature, request records, policies | Application, Contracts |
-Vertical-slice modules (Reviews, Notifications, Reporting): one project, one folder per use case.
+Vertical-slice modules (Reviews, Notifications, Reporting): one project, one folder per use case containing endpoint, request, handler, validator and data access. There is no Domain, Application or Infrastructure split, but the same rules apply: reference other modules' Contracts only, use only your own schema, publish and consume integration events through the outbox and inbox, return Result, validate every request and declare a policy on every endpoint. If a slice grows real business rules, promote it to a Clean module.
 Forbidden: Application to Infrastructure; Presentation to Domain; a module to another module's non-Contracts project; any use of another module's schema.
 
 ## Dispatcher and pipeline (in-house, no MediatR)

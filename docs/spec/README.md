@@ -1,6 +1,7 @@
 # Orbit Market specification pack
 
-Start with 00-overview.md and 01-architecture-rules.md. Read only the files you need for the task.
+Always read 00-overview.md and 01-architecture-rules.md first, then the module file, then only the other files the task needs.
+Initial decisions are in 07-decisions.md. New decisions are recorded as docs/adr/NNNN-title.md.
 
 | File | What it holds |
 |---|---|
@@ -14,4 +15,5 @@ Start with 00-overview.md and 01-architecture-rules.md. Read only the files you 
 | 05-solution-tree.md | Folder and file layout (except module internals) |
 | 06-pricing-promotions-ads.md | Promotions, commission, tiers, ads |
 | 07-decisions.md | Why modules and concepts are modelled this way, ADRs |
+| 08-frontend-rules.md | Angular workspace rules and commands |
 | modules/*.md | One file per module: use cases, invariants, events, stories, expected files |
