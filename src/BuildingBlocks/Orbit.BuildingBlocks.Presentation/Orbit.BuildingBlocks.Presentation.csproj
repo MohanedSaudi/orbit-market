@@ -1,0 +1,7 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+
+</Project>

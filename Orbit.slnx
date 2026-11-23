@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Bootstrap/">
+    <Project Path="src/Bootstrap/Orbit.Api/Orbit.Api.csproj" />
+    <Project Path="src/Bootstrap/Orbit.AppHost/Orbit.AppHost.csproj" />
+    <Project Path="src/Bootstrap/Orbit.Bff/Orbit.Bff.csproj" />
+    <Project Path="src/Bootstrap/Orbit.ServiceDefaults/Orbit.ServiceDefaults.csproj" />
+    <Project Path="src/Bootstrap/Orbit.Worker/Orbit.Worker.csproj" />
+  </Folder>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Application/Orbit.BuildingBlocks.Application.csproj" />
+    <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Domain/Orbit.BuildingBlocks.Domain.csproj" />
+    <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Infrastructure/Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Presentation/Orbit.BuildingBlocks.Presentation.csproj" />
+    <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Testing/Orbit.BuildingBlocks.Testing.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>
