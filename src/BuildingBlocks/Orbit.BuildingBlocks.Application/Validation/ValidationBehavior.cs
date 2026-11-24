@@ -13,12 +13,28 @@ public static class ValidationBehaviorErrors
 
     /// <summary>
     /// Aggregates failures into one <see cref="ErrorType.Validation"/> error: a single failure keeps its own code,
-    /// several use <see cref="AggregateCode"/>. The description lists every "Property: message" pair.
+    /// several use <see cref="AggregateCode"/>. Preserves grouped per-property messages in <see cref="Error.ValidationErrors"/>
+    /// and a summary description of every "Property: message" pair.
     /// </summary>
-    internal static Error From(IReadOnlyList<ValidationFailure> failures) =>
-        Error.Validation(
+    internal static Error From(IReadOnlyList<ValidationFailure> failures)
+    {
+        var grouped = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var group in failures.GroupBy(static failure => failure.PropertyName ?? string.Empty, StringComparer.Ordinal))
+        {
+            grouped[group.Key] = [.. group.Select(static failure => failure.ErrorMessage)];
+        }
+
+        var description = string.Join(
+            "; ",
+            failures.Select(static failure => string.IsNullOrEmpty(failure.PropertyName)
+                ? failure.ErrorMessage
+                : $"{failure.PropertyName}: {failure.ErrorMessage}"));
+
+        return Error.Validation(
             failures.Count == 1 ? failures[0].ErrorCode : AggregateCode,
-            string.Join("; ", failures.Select(static failure => $"{failure.PropertyName}: {failure.ErrorMessage}")));
+            description,
+            grouped);
+    }
 }
 
 /// <summary>Runs every FluentValidation validator for the request and short-circuits with all failures.</summary>

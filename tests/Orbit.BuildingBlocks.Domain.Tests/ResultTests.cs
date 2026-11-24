@@ -197,4 +197,60 @@ public sealed class ResultTests
         Assert.Equal("v=9", s2);
         Assert.Equal("System.Fault", f2);
     }
+
+    [Fact]
+    public void Error_ValidationWithFieldErrors_IsImmutableAndComparesByValue()
+    {
+        List<string> mutableMessages = ["Name is required."];
+        Dictionary<string, IReadOnlyList<string>> source = new(StringComparer.Ordinal)
+        {
+            ["Name"] = mutableMessages,
+            ["Quantity"] = ["Quantity must be positive."]
+        };
+
+        Error first = Error.Validation("Validation.Failed", "Validation failed.", source);
+
+        // Mutating caller collections after creation must not alter the Error snapshot.
+        mutableMessages.Add("Injected");
+        source["Extra"] = ["Injected"];
+
+        Error second = Error.Validation(
+            "Validation.Failed",
+            "Validation failed.",
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["Quantity"] = ["Quantity must be positive."],
+                ["Name"] = ["Name is required."]
+            });
+
+        Error different = Error.Validation(
+            "Validation.Failed",
+            "Validation failed.",
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["Name"] = ["Different message."]
+            });
+
+        Assert.Equal(ErrorType.Validation, first.Type);
+        Assert.Equal(2, first.ValidationErrors.Count);
+        Assert.Equal(["Name is required."], first.ValidationErrors["Name"]);
+        Assert.Equal(first, second);
+        Assert.Equal(first.GetHashCode(), second.GetHashCode());
+        Assert.NotEqual(first, different);
+        Assert.NotEqual(first, Error.Validation("Validation.Failed", "Validation failed."));
+    }
+
+    [Fact]
+    public void Error_ValidationWithNullDictionary_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => Error.Validation("Validation.Failed", "Invalid.", null!));
+    }
+
+    [Fact]
+    public void Error_DefaultValidationErrors_IsEmpty()
+    {
+        Error error = Error.Validation("Order.Invalid", "Order is invalid.");
+
+        Assert.Empty(error.ValidationErrors);
+    }
 }

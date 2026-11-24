@@ -119,4 +119,32 @@ public sealed class ProblemDetailsMapperTests
         Assert.Throws<ArgumentNullException>(() => ProblemDetailsMapper.ToProblemDetails((Error)null!, "trace"));
         Assert.Throws<ArgumentNullException>(() => ProblemDetailsMapper.ToProblemDetails((Result)null!, "trace"));
     }
+
+    [Fact]
+    public void Validation_error_with_field_errors_emits_rfc9457_errors_extension()
+    {
+        var error = Error.Validation(
+            "Validation.Failed",
+            "Name: Name is required.; Quantity: Quantity must be positive.",
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["Name"] = ["Name is required."],
+                ["Quantity"] = ["Quantity must be positive.", "Quantity must be <= 10."]
+            });
+
+        var problem = ProblemDetailsMapper.ToProblemDetails(error, "trace-val");
+
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+        var errors = Assert.IsType<Dictionary<string, string[]>>(problem.Extensions[ProblemDetailsMapper.ErrorsKey]);
+        Assert.Equal(["Name is required."], errors["Name"]);
+        Assert.Equal(["Quantity must be positive.", "Quantity must be <= 10."], errors["Quantity"]);
+    }
+
+    [Fact]
+    public void Error_without_field_errors_omits_errors_extension()
+    {
+        var problem = ProblemDetailsMapper.ToProblemDetails(Error.NotFound("Widget.NotFound", "Missing."), "trace-nf");
+
+        Assert.False(problem.Extensions.ContainsKey(ProblemDetailsMapper.ErrorsKey));
+    }
 }
