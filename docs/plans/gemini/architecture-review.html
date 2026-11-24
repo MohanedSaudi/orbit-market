@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>architecture-review.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="orbit-market--architecture--specification-review">Orbit Market — Architecture &amp; Specification Review</h1>
+<p><strong>Context:</strong> Multi-vendor physical-goods marketplace launching in <strong>Egypt</strong> and scaling to <strong>millions of users across Egypt and MENA</strong>. Team: 1 senior .NET/Angular developer (20 h/week, 32 net h/sprint after 20% buffer) + AI coding agents.</p>
+<hr>
+<h2 id="1-strategic-assumptions--open-questions">1. Strategic Assumptions &amp; Open Questions</h2>
+<p>All unanswered product/platform decisions are explicitly tracked below. Business rules are never invented silently.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Topic</th>
+<th>Status</th>
+<th>Assumption / Proposed Default</th>
+<th>Impact on Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ASM-01</strong></td>
+<td>Currency &amp; Payment Gateway</td>
+<td><code>ASSUMPTION</code> / <code>OPEN QUESTION</code></td>
+<td>Single currency <strong>EGP</strong> (minor units = piastres, 2 decimals) in R1, with currency-aware precision in <code>Money</code> (supports 3-decimal MENA currencies KWD/BHD/OMR in R3). Regional gateway <strong>Paymob</strong> behind <code>IPaymentProviderGateway</code> ACL (stub/sandbox in Sprints 4–5, live sandbox in Sprint 7).</td>
+<td>Requires Sprint 0 spike (<code>ORB-001</code>) to validate multi-partial capture vs. capture-at-checkout into escrow on Egyptian cards/Meeza/wallets.</td>
+</tr>
+<tr>
+<td><strong>ASM-02</strong></td>
+<td>Cash on Delivery (COD)</td>
+<td><code>OPEN QUESTION</code></td>
+<td><strong>Proposed default:</strong> Prepaid-only in R1 (cards/wallets); COD deferred to R1.5/R2. <em>(Egypt e-commerce is 50–70% COD; confirm with business before Sprint 4.)</em></td>
+<td>Adding COD to R1 adds ~2 sprints (COD fee, courier cash-collection reconciliation, unpaid-order risk limits).</td>
+</tr>
+<tr>
+<td><strong>ASM-03</strong></td>
+<td>Egypt VAT (14%) &amp; ETA E-Invoicing</td>
+<td><code>ASSUMPTION</code> / <code>OPEN QUESTION</code></td>
+<td><strong>Proposed default:</strong> B2C prices are VAT-inclusive (14% Egypt standard, configurable per category for exempt essentials). Vendors are Merchant of Record for goods VAT; platform applies 14% VAT on commission/ad invoices. ETA e-invoice/e-receipt API integration deferred to legal sign-off/R2.</td>
+<td><code>PriceSnapshot</code> stores <code>TaxAmount</code> and <code>TaxRate</code> per line from R1 so reporting and ETA integration require no schema rewrite.</td>
+</tr>
+<tr>
+<td><strong>ASM-04</strong></td>
+<td>R1 Shipping &amp; Fulfillment</td>
+<td><code>ASSUMPTION</code> / <code>OPEN QUESTION</code></td>
+<td><strong>Proposed default:</strong> Flat/governorate-zone shipping fee table per vendor in R1 (excluded from commission base). One regional courier adapter (e.g., Bosta or Aramex) behind <code>ICourierGateway</code> with manual tracking fallback.</td>
+<td>Avoids blocking R1 on multi-courier rate-shopping (already R3).</td>
+</tr>
+<tr>
+<td><strong>ASM-05</strong></td>
+<td>R1 Scope, Arabic RTL &amp; Portals</td>
+<td><code>ASSUMPTION</code></td>
+<td><strong>Storefront</strong> and <strong>Vendor Portal</strong> ship full Arabic (RTL) + English in R1 (essential for Egypt/MENA). <strong>Admin Portal</strong> ships English-first in R1 with RTL layout tokens ready (Arabic Admin in R2). R1 payouts are manual bank transfers exported from ledger (<code>US-IAM-05</code> bank details + <code>US-PAY-03</code> reconciliation stay in R1; four-eyes <code>PayoutBatch</code> in R2).</td>
+<td>Keeps R1 inside 8 sprints (16 weeks) without compromising Egypt storefront/vendor adoption.</td>
+</tr>
+<tr>
+<td><strong>ASM-06</strong></td>
+<td>Repo State &amp; Cloud Hosting</td>
+<td><code>ASSUMPTION</code></td>
+<td>Greenfield repository (Sprint 0 scaffolds .NET 10, Nx, Aspire, Keycloak, CI). Production hosted on managed cloud PaaS/containers in a <strong>MENA-proximate region</strong> (UAE/Bahrain/Qatar) with a <strong>Cairo CDN PoP</strong> (Cloudflare/Azure Front Door), managed PostgreSQL HA + PITR, managed Redis HA, and clustered RabbitMQ.</td>
+<td>Meets &lt;150 ms p95 reads in Egypt, 99.95% availability, RPO 5 min, RTO 30 min without a dedicated SRE team.</td>
+</tr>
+<tr>
+<td><strong>ASM-07</strong></td>
+<td>Schedule Model</td>
+<td><code>ASSUMPTION</code></td>
+<td>Scope-driven schedule sized to <strong>32 net dev hours/sprint</strong> (4 h ceremonies + 28 h architecture/steering/PR review).</td>
+<td>Predictable quality; no shortcuts on money, concurrency, or security tests.</td>
+</tr>
+<tr>
+<td><strong>ASM-08</strong></td>
+<td>Cooling-off &amp; Deletion Grace Periods</td>
+<td><code>OPEN QUESTION</code></td>
+<td><strong>Proposed default:</strong> Bank-detail change cooling-off = <strong>72 hours</strong> (<code>US-IAM-05</code>); account deletion grace period = <strong>30 days</strong> (<code>03-events.md</code> §3.1); order-return window = <strong>14 days</strong> (matches Egypt Consumer Protection Law &amp; <code>03-events.md</code> §5).</td>
+<td>Configured via module Options, never hardcoded.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="2-spec-gaps-contradictions--risks">2. Spec Gaps, Contradictions &amp; Risks</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Severity</th>
+<th>Spec Citation</th>
+<th>Finding</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AR-01</strong></td>
+<td><strong>High</strong></td>
+<td><code>02-order-flows.md</code> Fig 6 vs <code>03b-event-storming.md</code> Fig 4 &amp; §6.2; <code>03-events.md</code> §7.1; <code>modules/Payments.md</code> L86–87</td>
+<td><strong>Double-refund contradiction:</strong> <code>03-events.md</code> §7.1 and <code>03b-event-storming.md</code> trigger a Payments refund directly on <code>ReturnReceived</code> (Fulfillment), while <code>02-order-flows.md</code> Fig 6 triggers it on <code>ReturnCompleted</code> (Ordering) after inspection. <code>Payments.md</code> subscribes to <strong>both</strong> <code>OnReturnReceivedHandler</code> and <code>OnReturnCompletedHandler</code>.</td>
+<td><strong>Single trigger:</strong> Refunds must trigger <strong>only</strong> on <code>ReturnCompleted</code> (Ordering) after inspection/policy check. Remove <code>OnReturnReceivedHandler</code> from <code>Payments</code> and update <code>03-events.md</code> &amp; <code>03b-event-storming.md</code>.</td>
+</tr>
+<tr>
+<td><strong>AR-02</strong></td>
+<td><strong>High</strong></td>
+<td><code>07-decisions.md</code> §3.1 (<code>PaymentIntent</code>); <code>02-order-flows.md</code> Fig 2 &amp; 4; <code>03-events.md</code> §7.1</td>
+<td><strong>Multi-vendor single-intent partial capture vs. Egypt/MENA rails:</strong> One <code>PaymentIntent</code> per multi-vendor <code>OrderGroup</code> captured per vendor <code>ShipmentCreated</code> fails on Egyptian rails (Meeza, Vodafone Cash, Fawry do not support multi-partial capture; Visa/MC acquirers often limit partial captures or expire authorizations in 5–7 days).</td>
+<td>Execute Sprint 0 Spike (<code>ORB-001</code>). <strong>Proposed default:</strong> Capture full <code>OrderGroup</code> at checkout directly into Escrow for non-partial-capture rails (void/partial-refund on cancel), reserving auth-then-capture only for card acquirers verified to support multi-partial capture within SLA.</td>
+</tr>
+<tr>
+<td><strong>AR-03</strong></td>
+<td><strong>High</strong></td>
+<td><code>02-order-flows.md</code> Fig 2 vs <code>03b-event-storming.md</code> Fig 3; <code>modules/Ordering.md</code> L47–48, L74–75</td>
+<td><strong>Checkout saga sync/async &amp; 3DS contradiction:</strong> <code>02-order-flows.md</code> Fig 2 shows <code>StartCheckout</code> calling Pricing/Inventory/Payments synchronously AND waiting for async <code>PaymentAuthorized</code> before returning HTTP <code>201</code>. Under Egypt 3DS (mandatory), authorization cannot complete synchronously inside <code>StartCheckout</code>. Meanwhile <code>03b-event-storming.md</code> treats <code>StockReserved</code> as async.</td>
+<td>Standardize: <code>StartCheckout</code> synchronously calls <code>PriceCart</code> → <code>ReserveStock</code> → <code>InitiatePayment</code> and returns <code>202 Accepted</code> (OrderGroup <code>Pending</code> + 3DS redirect/client token). <code>PaymentAuthorized</code> / <code>PaymentFailed</code> arrive asynchronously via webhook + RabbitMQ to advance/compensate the saga. Remove dead <code>OnStockReservedHandler</code> / <code>OnStockReservationFailedHandler</code> if reserve is sync.</td>
+</tr>
+<tr>
+<td><strong>AR-04</strong></td>
+<td><strong>High</strong></td>
+<td><code>modules/Ordering.md</code> L401–426; <code>Inventory.md</code> L263–271; <code>Payments.md</code> L373–404; <code>Identity.md</code> L300–318</td>
+<td><strong>Internal saga/job/ledger commands exposed as HTTP endpoints:</strong> Expected file lists include REST endpoints for <code>PostJournalEntry</code>, <code>ReleaseEscrow</code>, <code>ChargeCommission</code>, <code>ReserveStock</code>, <code>CommitReservation</code>, <code>AdvanceCheckout</code>, <code>CompensateCheckout</code>, <code>ExpireReservations</code>, <code>BuildPayoutBatch</code>, <code>RecordPasswordChanged</code>. Exposing internal mechanics widens attack surface and violates OWASP ASVS L2.</td>
+<td><strong>Do not expose internal commands over HTTP.</strong> Trigger them via in-process dispatcher, Hangfire jobs, or integration event handlers. Expose only actor-facing endpoints (buyer, vendor, admin/finance) and signed webhooks.</td>
+</tr>
+<tr>
+<td><strong>AR-05</strong></td>
+<td><strong>High</strong></td>
+<td><code>01-architecture-rules.md</code> Security; <code>03-events.md</code> §3.1 (<code>SessionRevoked</code>); <code>04-user-stories.md</code> <code>US-IAM-03</code></td>
+<td><strong>Immediate logout SLA broken by async bus:</strong> <code>03-events.md</code> writes revoked <code>sid</code> to Redis via async <code>SessionRevoked</code> event (Outbox → Worker → RabbitMQ → Identity consumer). Any RabbitMQ/Worker backlog breaks the 5-second revocation SLA (<code>US-IAM-03</code>).</td>
+<td>Write <code>sid</code> / <code>not-before</code> to Redis <strong>synchronously</strong> inside <code>RevokeSession</code>, <code>RevokeAllSessions</code>, <code>HandleBackChannelLogout</code>, and <code>SuspendUser</code> (with outbox event as durable backup/audit &amp; fan-out).</td>
+</tr>
+<tr>
+<td><strong>AR-06</strong></td>
+<td><strong>High</strong></td>
+<td><code>06-pricing-promotions-ads.md</code> §&quot;Impact on modules&quot; vs <code>modules/Payments.md</code>, <code>Vendors.md</code>, <code>Catalog.md</code>, <code>Notifications.md</code>, <code>Reporting.md</code></td>
+<td><strong>Module specs out of sync with Pricing/Ads addendum:</strong> <code>Payments.md</code> lacks the <code>Commission</code> feature, <code>AdTopUpPaid</code> event, and <code>AdClickCharged</code>/<code>PlacementBooked</code>/<code>VendorPlanChanged</code> consumers; <code>Vendors.md</code> lacks Subscription <code>Plans</code> (<code>US-VEN-05</code>) and <code>VendorPlanChanged</code>; <code>Catalog.md</code> lacks <code>IAdsApi</code> and Ads/Promotion consumers; <code>Notifications.md</code> lacks <code>VendorApplicationSubmitted</code> (needed for R1 <code>US-VEN-01</code>) plus ~20 other events from <code>03-events.md</code>.</td>
+<td>Reconcile all module specs against <code>03-events.md</code> and <code>06-pricing-promotions-ads.md</code> before Sprint 2 (tracked in backlog) and enforce event-contract completeness in CI tests.</td>
+</tr>
+<tr>
+<td><strong>AR-07</strong></td>
+<td><strong>High</strong></td>
+<td><code>06-pricing-promotions-ads.md</code> §5.1–5.3; <code>modules/Ads.md</code> L52</td>
+<td><strong>Per-click double-entry ledger write storm:</strong> Publishing <code>AdClickCharged</code> and posting an immutable <code>JournalEntry</code> in <code>Payments</code> for every single ad click will bottleneck PostgreSQL at MENA scale (thousands of clicks/sec during Ramadan/White Friday).</td>
+<td>Keep real-time atomic wallet debit &amp; daily budget counter inside <code>Ads</code> (<code>ads</code> schema), and emit <strong>batched settlement events</strong> (e.g., hourly/campaign rollup <code>AdSpendSettled</code>) to <code>Payments</code> to post balanced <code>AdWalletLiability</code> → <code>AdRevenue</code> journal entries.</td>
+</tr>
+<tr>
+<td><strong>AR-08</strong></td>
+<td><strong>High</strong></td>
+<td><code>07-decisions.md</code> ADR-015; <code>00-overview.md</code> UX/Scale; <code>04-user-stories.md</code> <code>US-CAT-02</code></td>
+<td><strong>Arabic full-text search inadequacy in vanilla PostgreSQL:</strong> Built-in PostgreSQL Arabic FTS lacks Egyptian/Arabic character normalization (<code>أ/إ/آ→ا</code>, <code>ة→ه</code>, <code>ى→ي</code>, diacritics stripping) and struggles with mixed Arabic/English queries and typos—directly hurting conversion at 1M+ users.</td>
+<td>Build a custom immutable PostgreSQL Arabic normalizer function + <code>pg_trgm</code> GIN indexes + <code>tsvector</code> in R1 (<code>ORB-030</code>). Define an explicit benchmark trigger (e.g., &gt;500k SKUs or p95 &gt;120 ms) to introduce Meilisearch/OpenSearch behind <code>ICatalogSearchIndex</code> in R2/R3.</td>
+</tr>
+<tr>
+<td><strong>AR-09</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>modules/Pricing.md</code> L240–249 vs <code>01-architecture-rules.md</code> Module anatomy</td>
+<td><strong>Architecture rule violation in <code>Pricing.md</code>:</strong> <code>Specifications/</code> and <code>Discounts/</code> (Percentage, Fixed, BuyXGetY, Tiered) are placed inside <code>Orbit.Modules.Pricing.Infrastructure</code> instead of <code>Domain</code>.</td>
+<td>Move <code>Specifications/</code> and <code>Discounts/</code> into <code>Orbit.Modules.Pricing.Domain/Engine/</code> so domain rules remain pure and achieve 90%+ unit coverage without infrastructure.</td>
+</tr>
+<tr>
+<td><strong>AR-10</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>03-events.md</code> §3.1 (<code>EmailVerified</code>); <code>modules/Ordering.md</code> L86</td>
+<td><strong>Eventual-consistency race on <code>EmailVerified</code>:</strong> Relying on an async read copy in <code>Ordering</code> to allow checkout means a buyer who verifies their email and checks out immediately gets falsely blocked.</td>
+<td>Enforce email verification via the fresh JWT <code>email_verified</code> claim (refreshed by BFF on verify redirect) or a cached sync <code>IIdentityApi</code> check—not an eventual projection in <code>Ordering</code>.</td>
+</tr>
+<tr>
+<td><strong>AR-11</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>02-order-flows.md</code> Fig 3 L109 vs <code>03-events.md</code> &amp; <code>modules/Payments.md</code></td>
+<td><strong>Ghost event <code>LatePaymentAuthorized</code>:</strong> Diagrammed in <code>02-order-flows.md</code> Fig 3 for post-expiry authorization auto-void, but absent from <code>03-events.md</code> and <code>Payments.md</code>.</td>
+<td>Add <code>LatePaymentAuthorized</code> handling inside <code>Ordering</code> (<code>OnPaymentAuthorized</code> when <code>OrderGroup</code> is already <code>Cancelled</code>/<code>Expired</code> → publishes <code>LateAuthorizationVoidRequested</code> or calls <code>IPaymentsApi.VoidAuthorization</code>).</td>
+</tr>
+<tr>
+<td><strong>AR-12</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>00-overview.md</code> Releases vs <code>04-user-stories.md</code> (<code>US-IAM-05</code>, <code>US-PAY-03</code>)</td>
+<td><strong>R1/R2 payout boundary ambiguity:</strong> <code>00-overview.md</code> places &quot;payout automation&quot; in R2, yet <code>US-IAM-05</code> (vendor bank details + step-up MFA + cooling-off) and <code>US-PAY-03</code> (daily reconciliation) are R1 Must.</td>
+<td>Clarify R1: include bank-detail management (<code>US-IAM-05</code>), reconciliation (<code>US-PAY-03</code>), and manual payout ledger export; defer automated nightly <code>BuildPayoutBatch</code> and four-eyes bank dispatch (<code>US-PAY-04</code>) to R2.</td>
+</tr>
+<tr>
+<td><strong>AR-13</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>modules/Fulfillment.md</code> L36 vs <code>02-order-flows.md</code> Fig 4</td>
+<td><strong>Unclear <code>OrderConfirmed</code> consumer in Fulfillment:</strong> <code>Fulfillment</code> consumes <code>OrderConfirmed</code> to &quot;prepare shipment booking,&quot; while <code>02-order-flows.md</code> Fig 4 books the courier only after <code>PackOrder</code> when vendor invokes <code>CreateShipment</code>.</td>
+<td>Use <code>OnOrderConfirmedHandler</code> strictly to materialize a <code>PendingShipment</code> draft (shipping address + vendor warehouse snapshot) so <code>CreateShipment</code> needs no cross-module read back to <code>Ordering</code>.</td>
+</tr>
+<tr>
+<td><strong>AR-14</strong></td>
+<td><strong>Medium</strong></td>
+<td><code>00-overview.md</code> Business &amp; <code>07-decisions.md</code> §3.2 (<code>PriceSnapshot</code>)</td>
+<td><strong>Missing tax/VAT, shipping fee, and Egypt legal/compliance rules:</strong> No specification for Egypt 14% VAT, ETA e-invoicing/e-receipts, Egypt PDPL (Law 151/2020) cross-border data rules, or phone/SMS OTP for courier delivery.</td>
+<td>Record <code>ASM-03</code>, <code>ASM-04</code>, <code>ASM-08</code> as <code>OPEN QUESTION</code>s; store VAT fields in <code>PriceSnapshot</code> from R1; capture verified buyer phone number on shipping <code>Address</code> for Egyptian couriers.</td>
+</tr>
+<tr>
+<td><strong>AR-15</strong></td>
+<td><strong>Low</strong></td>
+<td><code>modules/Ordering.md</code> L72–93 vs <code>03-events.md</code> §3.1 (<code>UserDeletionRequested</code>, <code>UserAnonymized</code>)</td>
+<td><strong>Missing GDPR/PDPL erasure consumers:</strong> <code>03-events.md</code> requires <code>Ordering</code> (anonymize addresses) and <code>Notifications</code> (remove preferences) to consume deletion/anonymization events, but neither <code>Ordering.md</code> nor <code>Notifications.md</code> lists these handlers.</td>
+<td>Add <code>OnUserAnonymizedHandler</code> to <code>Ordering</code>, <code>Notifications</code>, <code>Reviews</code>, and <code>Vendors</code> (staff contacts) in Sprint 7 / Sprint 11.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-missing-non-functional-requirements-egypt--mena-scale">3. Missing Non-Functional Requirements (Egypt &amp; MENA Scale)</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Missing Spec Detail</th>
+<th>Risk at 1M+ Users (Egypt/MENA)</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CDN &amp; Edge Caching</strong></td>
+<td><code>00-overview.md</code> targets 20k RPS burst reads and &lt;150 ms p95, relying only on API + Redis.</td>
+<td>Egypt-to-Gulf RTT (~45–70 ms) + origin load will breach 150 ms p95 during Ramadan/White Friday without edge caching.</td>
+<td>Terminate storefront reads at a CDN with a <strong>Cairo PoP</strong> (stale-while-revalidate for public catalog/category pages; cache-tag purge on <code>PriceChanged</code>/<code>ProductUnpublished</code>).</td>
+</tr>
+<tr>
+<td><strong>Mobile &amp; Low-Bandwidth Perf</strong></td>
+<td>No frontend bundle-size or Core Web Vitals (LCP/INP) budget.</td>
+<td>Egypt mobile users are heavily on 4G/mid-tier Android; heavy Angular SPAs hurt conversion.</td>
+<td>Enforce Angular SSR/prerendering for storefront listing/PDP, initial JS budget &lt;250 KB gz, WebP/AVIF responsive images, and LCP &lt;2.5 s on 4G.</td>
+</tr>
+<tr>
+<td><strong>Regional Compliance &amp; Audit Retention</strong></td>
+<td>No data retention policy for immutable ledger/audit logs vs. PDPL/GDPR erasure, and no ETA e-invoicing NFR.</td>
+<td>Legal conflict between tax retention (5+ years in Egypt) and user erasure (<code>UserAnonymized</code>).</td>
+<td>Anonymize PII (name, phone, address) on <code>UserAnonymized</code> while retaining anonymized financial/order IDs and ledger entries for 7 years (<code>OPEN QUESTION</code> for legal counsel).</td>
+</tr>
+<tr>
+<td><strong>Rate Limiting &amp; Bot/Abuse Quotas</strong></td>
+<td><code>01-architecture-rules.md</code> mentions rate limits on login/OTP/checkout without concrete thresholds or distributed backing.</td>
+<td>Credential stuffing, flash-sale scalping bots, and click-fraud floods in Ads.</td>
+<td>Enforce Redis-backed sliding-window rate limits at BFF/edge (e.g., login 10/min/IP+email, checkout 5/min/user, search 60/min/IP) + WAF bot protection.</td>
+</tr>
+<tr>
+<td><strong>Disaster Recovery &amp; Schema Migration</strong></td>
+<td>RPO 5 min / RTO 30 min stated, but no multi-schema migration orchestration or rollback protocol.</td>
+<td>A bad migration across 12 schemas can halt the single deployable monolith.</td>
+<td>Run idempotent expand-contract migrations in a dedicated pre-deploy CI job (one schema role per migrator); test automated PITR restore quarterly (first drill in Sprint 7).</td>
+</tr>
+<tr>
+<td><strong>Multi-Decimal MENA Currencies</strong></td>
+<td><code>Money</code> VO assumes minor units without stating per-currency exponent support.</td>
+<td>Expanding from Egypt (EGP, 2 decimals) to Kuwait/Bahrain/Oman (KWD/BHD/OMR, 3 decimals) breaks hardcoded <code>×100</code> math.</td>
+<td>Design <code>Money</code> in Sprint 0 (<code>ORB-003</code>) using ISO-4217 minor-unit exponents from Day 1.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="4-security-concurrency--scalability-concerns">4. Security, Concurrency &amp; Scalability Concerns</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Concern</th>
+<th>Concrete Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Security: BFF Session Store</strong></td>
+<td><code>01-architecture-rules.md</code> uses YARP BFF with <code>__Host-</code> cookies, but doesn't specify where OIDC tokens live server-side. Storing encrypted tokens inside cookies risks hitting 4 KB browser limits (especially with many store roles) and prevents instant server-side purge.</td>
+<td>Store access/refresh tokens server-side in <strong>Redis</strong> (encrypted at rest via ASP.NET Data Protection), keeping only an opaque session ID in the <code>__Host-</code> cookie.</td>
+</tr>
+<tr>
+<td><strong>Security: Multi-Vendor IDOR</strong></td>
+<td>Vendor staff belong to specific stores (<code>StoreMember</code>), not all stores. Checking only <code>role == VendorStaff</code> allows cross-store order/stock tampering.</td>
+<td>Enforce resource-based <code>IAuthorizationHandler</code> verifying <code>(userId, storeId)</code> membership on every vendor command/query, covered by automated IDOR tests (<code>ORB-067</code>).</td>
+</tr>
+<tr>
+<td><strong>Security: Webhook Replay &amp; Spoofing</strong></td>
+<td>Payment and courier webhooks mutate money/order state (<code>US-PAY-02</code>). Missing timestamp tolerance allows replay even with valid HMAC.</td>
+<td>Require HMAC verification + ≤5 min timestamp skew + unique <code>(provider, eventId)</code> inbox insert inside the same DB transaction.</td>
+</tr>
+<tr>
+<td><strong>Concurrency: Multi-Line Checkout Deadlocks</strong></td>
+<td><code>ReserveStock</code> reserving multiple SKUs in arbitrary cart order can deadlock concurrent PostgreSQL row updates.</td>
+<td>Always sort reservation lines deterministically by <code>SkuId ASC</code> before executing atomic conditional <code>UPDATE</code>s (<code>ORB-033</code>).</td>
+</tr>
+<tr>
+<td><strong>Concurrency: <code>OrderGroup</code> Saga Races</strong></td>
+<td><code>ReservationExpired</code> (Hangfire) and <code>PaymentAuthorized</code> (webhook) can arrive simultaneously for the same <code>OrderGroup</code>.</td>
+<td>Enforce <code>xmin</code> optimistic concurrency on <code>OrderGroup</code> + strict state transitions: if <code>OrderGroup</code> transitioned to <code>Expired</code> first, <code>OnPaymentAuthorized</code> triggers automatic void (<code>AR-11</code>).</td>
+</tr>
+<tr>
+<td><strong>Concurrency: Double-Entry Ledger Hot Rows</strong></td>
+<td>Updating a single platform <code>CommissionRevenue</code> or <code>Escrow</code> account balance row on every transaction causes row-lock contention at high checkout throughput.</td>
+<td>Follow ADR-010 strictly: <code>JournalEntry</code>/<code>JournalLine</code> are <strong>append-only</strong> (zero row updates on hot accounts). Maintain vendor payable balances via periodic materialized snapshots or per-vendor rows (sharded naturally by <code>VendorId</code>).</td>
+</tr>
+<tr>
+<td><strong>Scalability: Single PostgreSQL Cluster for 12 Schemas + Hangfire</strong></td>
+<td>Running OLTP writes, heavy Catalog reads, Reporting projections, and Hangfire polling on one primary Postgres instance will saturate IOPS/VACUUM well before 20k RPS.</td>
+<td>Use read replicas for Dapper Catalog/Reporting reads (<code>IDbConnectionFactory</code> read vs. write connection), CDN + Redis for Catalog, and isolate Hangfire into a separate Postgres database (see Disagreement #3).</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="5-over-engineered-for-release-1--simplifications">5. Over-Engineered for Release 1 — Simplifications</h2>
+<table>
+<thead>
+<tr>
+<th>Spec Requirement</th>
+<th>Why Over-Engineered for R1</th>
+<th>R1 Simplification (Preserving Extractability)</th>
+<th>Target Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Monthly table partitioning</strong> (<code>01-architecture-rules.md</code> Persistence)</td>
+<td>Zero benefit below tens of millions of rows; adds EF Core composite-PK and migration friction in Sprint 0–6.</td>
+<td>Ship standard indexed tables with <code>(CreatedAt, Id)</code> composite indexes in R1; roll out expand-contract monthly partitioning before high-volume scaling.</td>
+<td><strong>Sprint 13 (R2)</strong></td>
+</tr>
+<tr>
+<td><strong>Sharded flash-sale stock buckets</strong> (<code>01-architecture-rules.md</code> Concurrency)</td>
+<td>Flash sales (<code>US-INV-03</code>) are explicitly R2. Building sharded buckets in R1 wastes core sprint capacity.</td>
+<td>Use clean atomic conditional <code>UPDATE</code> per <code>StockItem</code> in R1 (<code>US-INV-01</code>); add sharded <code>FlashSaleBucket</code> allocator when flash sales ship.</td>
+<td><strong>Sprint 9 (R2)</strong></td>
+</tr>
+<tr>
+<td><strong>20k RPS burst k6 sign-off in R1</strong> (<code>00-overview.md</code> NFRs)</td>
+<td>Tuning for 20k RPS before product-market fit burns weeks of solo-dev time.</td>
+<td>Run realistic R1 baseline k6 (1k–2k RPS reads, &lt;150 ms p95, checkout soak &lt;2 s p95) in Sprint 7; execute full 20k RPS MENA peak load testing before R2/seasonal peak.</td>
+<td><strong>Sprint 7 (baseline) / Sprint 13 (20k RPS)</strong></td>
+</tr>
+<tr>
+<td><strong>Synchronous AV virus scanner daemon</strong> (<code>Catalog.md</code> <code>VirusScanClient.cs</code>)</td>
+<td>Operating ClamAV containers in R1 adds ops burden for vendor product images.</td>
+<td>Enforce strict MIME/magic-byte check, size cap, and server-side image re-encoding (strips EXIF/payloads) in R1 behind <code>IMediaScanner</code>; plug in managed cloud AV scanning in R2.</td>
+<td><strong>Sprint 2 (re-encode) / R2 (cloud AV)</strong></td>
+</tr>
+<tr>
+<td><strong>Full 3-channel Notifications (Email + SMS + Push)</strong> (<code>Notifications.md</code> L89–91)</td>
+<td>Push &amp; multi-provider SMS add mobile/provider overhead before mobile apps exist.</td>
+<td>Ship <strong>Email</strong> (AR/EN templates) + in-app notification inbox in R1; add Egypt SMS/WhatsApp OTP &amp; delivery updates behind <code>ISmsSender</code> in R2.</td>
+<td><strong>Sprint 6 (Email) / R2 (SMS)</strong></td>
+</tr>
+<tr>
+<td><strong>Admin Portal full Arabic RTL + CSV/XLSX/PDF exports</strong></td>
+<td>Internal ops staff can operate English Admin UI initially; 3 export formats add bloat.</td>
+<td>Ship Storefront + Vendor Portal in full Arabic RTL + English in R1; Admin Portal English-first with RTL tokens, CSV export only in R1, XLSX/PDF in R2.</td>
+<td><strong>Sprint 11 (R2)</strong></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="6-disagreements-with-fixed-constraints">6. Disagreements with Fixed Constraints</h2>
+<p>Per instructions, <strong>none of the fixed constraints have been silently altered</strong>—the delivery plan and backlog fully implement them. Below are the three constraints I challenge as principal architect, with concrete evidence and alternatives for stakeholder review:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Fixed Constraint</th>
+<th>Evidence of Risk (1 Senior Dev @ 20 h/wk + AI Agents)</th>
+<th>Concrete Alternative</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>D-01</strong></td>
+<td><strong>In-house RabbitMQ messaging (outbox, inbox, retry queues, DLQ, replay)</strong></td>
+<td>Owning custom RabbitMQ topology, publisher confirms, 5-level exponential TTL retry queues, <code>FOR UPDATE SKIP LOCKED</code> polling, W3C trace propagation, and replay tooling consumes ~20% of Sprint 0 capacity and creates permanent, high-severity plumbing risk if subtle ack/channel bugs appear under load.</td>
+<td>Adopt <strong>Wolverine</strong> (MIT license—zero commercial license risk unlike MassTransit/MediatR) with native PostgreSQL transactional outbox/inbox, RabbitMQ transport, and OpenTelemetry. Saves ~1.5 sprints and reduces operational risk.</td>
+</tr>
+<tr>
+<td><strong>D-02</strong></td>
+<td><strong>Three separate Angular portals from R1</strong> (<code>storefront</code>, <code>vendor-portal</code>, <code>admin-portal</code>)</td>
+<td>Three deployable SPAs multiply BFF route/CSP configuration, build pipelines, Playwright matrices, and review overhead for a solo senior developer.</td>
+<td>Keep <code>storefront</code> as a dedicated SSR-enabled public app (for SEO/CDN/Cairo latency) and merge Vendor + Admin into a single role-gated <code>backoffice</code> Angular app for R1, splitting only when a second frontend engineer joins.</td>
+</tr>
+<tr>
+<td><strong>D-03</strong></td>
+<td><strong>Hangfire with PostgreSQL storage on the primary database</strong></td>
+<td>Hangfire polls and mutates job tables aggressively; co-locating it in the primary OLTP PostgreSQL instance causes WAL/VACUUM contention alongside Checkout and Ledger writes at MENA scale.</td>
+<td>Provision a <strong>separate PostgreSQL database/instance</strong> exclusively for Hangfire (still PostgreSQL storage, zero code change), or evaluate <strong>TickerQ / Quartz.NET</strong> with batch SQL jobs.</td>
+</tr>
+</tbody>
+</table>
+
+</body>
+</html>
