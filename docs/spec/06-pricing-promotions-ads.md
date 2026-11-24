@@ -184,7 +184,8 @@ sequenceDiagram
  alt valid click and budget left
   A->>W: conditional debit of the click price
   A->>A: conditional update of the daily budget counter
-  A-)Y: AdClickCharged posts AdWallet to AdRevenue
+  A-)A: record click charge for batched settlement
+  Note over A,Y: periodic rollup (AdSpendSettled) posts AdWalletLiability to AdRevenue in Payments ledger
  else invalid click or budget exhausted
   A-->>C: no charge, InvalidClickDiscarded or campaign paused
  end
@@ -220,7 +221,8 @@ sequenceDiagram
 | `CampaignPaused` | Vendor, stock-out or suspension | **Reporting**: pause reason |
 | `PlacementBooked` | Fixed slot booked | **Payments**: charge booking fee to the ad wallet<br>**Catalog**: schedule the banner |
 | `PlacementExpired` | Booked period ends | **Catalog**: remove the banner<br>**Reporting**: placement report |
-| `AdClickCharged` | Valid click billed | **Payments**: post ad wallet to ad revenue<br>**Reporting**: spend and clicks |
+| `AdClickCharged` | Valid click billed atomically in `Ads.AdWallet` | **Reporting**: spend and clicks *(Payments ledger settles via periodic batched `AdSpendSettled` per campaign to avoid per-click ledger write contention)* |
+| `AdSpendSettled` | Periodic (e.g., hourly) campaign spend rollup | **Payments**: post balanced `AdWalletLiability` to `AdRevenue` journal entry |
 | `InvalidClickDiscarded` | Click failed validation | **Reporting**: fraud report |
 | `PromotionBudgetExhausted` | Promotion cap reached | **Catalog**: remove the badge<br>**Notifications**: tell the vendor |
 | `VendorPlanChanged` | Vendor buys or leaves Pro | **Payments**: use the new reduction for new orders<br>**Notifications**: confirm |

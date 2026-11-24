@@ -34,7 +34,11 @@ VendorDashboard, AdminDashboard, FinanceTrialBalance, ExportReport, RebuildProje
 - `CommissionCharged` (from Payments)
 - `PayoutSent` (from Payments)
 - `StockAdjusted` (from Inventory)
-- `CouponRedeemed` (from Pricing)
+- `CouponRedeemed` (from Pricing, R2)
+- `VendorApplicationSubmitted` (from Vendors), `UserRegistered` / `SecurityIncidentRaised` / `AccountLocked` (from Identity)
+- `OrderShipped` / `OrderDelivered` (from Ordering), `PaymentAuthorized` / `PaymentVoided` / `LedgerReversalPosted` / `VendorBalanceCredited` (from Payments)
+- `ReviewPublished` (from Reviews, R2)
+- `CampaignActivated` / `CampaignPaused` / `PlacementExpired` / `AdClickCharged` / `InvalidClickDiscarded` (from Ads, R2)
 
 ## User stories
 

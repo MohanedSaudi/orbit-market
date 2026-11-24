@@ -59,7 +59,12 @@
 - `ItemRestocked` (from Inventory)
 - `PriceChanged` (from Pricing)
 - `PromotionExpired` (from Pricing)
-- `ReviewPublished` (from Reviews)
+- `PromotionBudgetExhausted` (from Pricing, R2)
+- `ReviewPublished` (from Reviews, R2)
+- `CampaignActivated` (from Ads, R2)
+- `PlacementBooked` / `PlacementExpired` (from Ads, R2 — banner scheduling)
+
+> **R1/R2 notes:** Arabic search uses custom immutable Arabic normalizer + `pg_trgm` GIN indexes (`ADR-015`). R1 media uploads use MIME/size validation + server-side image re-encoding behind `IMediaScanner` (`ADR-0018`). In R2, `Catalog` calls `IAdsApi.GetSponsoredSlots` via Polly timeout/circuit breaker.
 
 ## User stories
 

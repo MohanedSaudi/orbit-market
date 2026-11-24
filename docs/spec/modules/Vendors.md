@@ -26,6 +26,12 @@
 - Commands: RecalculateTiers
 - Queries: GetVendorTier
 
+### Plans (R2 — `US-VEN-05`)
+- Domain types: SubscriptionPlan (`Basic`/`Pro`), PlanSubscription
+- Domain events: VendorPlanChanged
+- Commands: SubscribeProPlan, CancelProPlan
+- Queries: GetVendorPlan
+
 ## Aggregate invariants
 
 | Aggregate | Commands | Events | Invariants |

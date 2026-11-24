@@ -38,6 +38,13 @@
 - Commands: RunReconciliation
 - Queries: GetReconciliationReport
 
+### Commission (R2 — category rates & rate resolver; R1 uses single configurable rate)
+- Domain types: CategoryCommissionRate, CommissionRateResolver
+- Commands: SetCategoryCommissionRate
+- Queries: ResolveCommissionRate
+
+### Ads Ledger (R2 — `AdWalletLiability` & `AdRevenue` accounts; settles via `AdTopUpPaid`, `PlacementBooked`, batched `AdSpendSettled`)
+
 ## Aggregate invariants
 
 | Aggregate | Commands | Events | Invariants |
@@ -83,15 +90,19 @@
 - `OrderCancelled` (from Ordering)
 - `LineCancelled` (from Ordering)
 - `ShipmentCreated` (from Fulfillment)
-- `ReturnReceived` (from Fulfillment)
-- `ReturnCompleted` (from Ordering)
+- `ReturnCompleted` (from Ordering — **single return-refund trigger; never refund on `ReturnReceived`**)
 - `ReturnWindowClosed` (from Ordering)
 - `ReservationExpired` (from Inventory)
 - `VendorSuspended` (from Vendors)
 - `VendorReinstated` (from Vendors)
 - `VendorTierChanged` (from Vendors)
+- `VendorPlanChanged` (from Vendors, R2)
+- `PlacementBooked` (from Ads, R2)
+- `AdSpendSettled` (from Ads, R2 batched click settlement)
 - `ItemMarkedDamaged` (from Inventory)
 - `DeliveryFailed` (from Fulfillment)
+
+> **Security note (`AR-04`):** Internal commands (`AuthorizePayment`, `CapturePayment`, `VoidAuthorization`, `PostJournalEntry`, `ReleaseEscrow`, `ChargeCommission`, `BuildPayoutBatch`, `SendPayouts`) are invoked via `IPaymentsApi`, Hangfire jobs, or integration event handlers — **never** exposed as public HTTP endpoints. Also publishes `AdTopUpPaid` (R2) and `LatePaymentAuthorized` auto-void handling (`ADR-0017`).
 
 ## User stories
 

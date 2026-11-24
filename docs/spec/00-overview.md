@@ -21,9 +21,10 @@ Multi-vendor marketplace for physical goods with escrow payments, vendor-funded 
 | Payment provider (external) | Authorize, capture, refund, webhooks |
 
 ## Releases
-- R1 (must): identity, vendors, catalog, inventory, pricing basics (price lists, cart pricing, price snapshot), cart and checkout, payments with escrow and commission at one configurable rate (category rates, tiers and plans arrive in R2), basic fulfillment, notifications, core reports.
-- R2: promotions engine, tiers and plans, returns and disputes, reviews, payout automation, ads.
-- R3: recommendations, multi-currency, multi-warehouse, courier marketplace, fraud scoring.
+- R1 (must, Egypt launch in EGP — see `docs/adr/0017-egypt-payment-vat-capture.md` and `docs/adr/0018-r1-delivery-and-platform-decisions.md`): identity, vendors, catalog (Arabic/English + Arabic FTS normalization), inventory (atomic stock + 10 min TTL), pricing basics (EGP VAT-inclusive 14% price lists, flat/zone vendor shipping, frozen `PriceSnapshot`), cart and multi-vendor checkout (`202` async 3DS), payments with escrow, single-rate commission, vendor bank details + 72 h cooling-off (`US-IAM-05`), daily reconciliation (`US-PAY-03`), trial balance (`US-RPT-02`), and manual weekly payout CSV export, basic fulfillment (1 regional courier ACL + manual fallback), email notifications (AR/EN), core dashboards, Cairo CDN edge caching. Storefront and Vendor Portal ship full Arabic (RTL) + English in R1; Admin Portal ships English-first with RTL tokens ready (Arabic Admin in R2).
+- R1.5 (Egypt fast-follow): Cash on Delivery (COD) and local BNPL/wallet extensions (extensible `PaymentMethod` prepared in R1).
+- R2: promotions engine, category commission rates, tiers and plans, flash sales (sharded stock buckets), returns and disputes, reviews, automated four-eyes payout batches (`US-PAY-04`), support impersonation, ads (batched ledger settlement), monthly table partitioning, 20k RPS MENA peak verification, ETA e-invoicing API (pending legal sign-off).
+- R3: recommendations, multi-currency MENA (SAR/AED/KWD/BHD/OMR using ISO-4217 multi-decimal `Money` ready from R1), multi-warehouse, courier marketplace, fraud scoring.
 
 ## Modules
 Core: Ordering, Inventory, Payments, Pricing, Ads. Supporting: Catalog, Vendors, Fulfillment, Identity. Generic: Reviews, Notifications, Reporting. Details in 07-decisions.md.

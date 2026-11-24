@@ -50,7 +50,7 @@
 |---|---|---|
 | `UserRegistered` | Keycloak webhook, profile created | Notifications: send welcome email<br>Reporting: count registration |
 | `EmailVerified` | Verification link opened | Ordering: allow checkout for this user<br>Notifications: confirm |
-| `SessionRevoked` | Logout, revoke, reuse or password change | Identity: write revoked session to Redis so every API instance rejects it<br>Notifications: optional new-device alert |
+| `SessionRevoked` | Logout, revoke, reuse or password change *(writes Redis `sid`/`not-before` synchronously before outbox publish)* | Notifications: optional new-device alert<br>Reporting: security audit |
 | `SecurityIncidentRaised` | Refresh token reuse or abnormal login | Notifications: alert user and security team<br>Reporting: security board |
 | `PasswordChanged` | Reset or change | Identity: revoke all other sessions<br>Notifications: security email |
 | `MfaEnrolled` | Second factor confirmed | Notifications: security email |
@@ -63,6 +63,8 @@
 
 - `VendorApproved` (from Vendors)
 - `StaffInvited` (from Vendors)
+
+> **Security note (`AR-04`):** Internal webhook/audit commands (`StartSession`, `HandleBackChannelLogout`, `RaiseSecurityIncident`, `RecordPasswordChanged`, `RecordMfaEnrolled`, `RecordAccountLocked`) are invoked from signed Keycloak webhooks or BFF callbacks — **never** exposed as public client REST endpoints.
 
 ## User stories
 

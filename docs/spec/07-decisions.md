@@ -91,12 +91,12 @@ flowchart TD
 
 | Value object | Why not a primitive | Rules inside it |
 |---|---|---|
-| Money | Prevents adding different currencies and rounding drift | Amount with currency, minor units, explicit rounding |
+| Money | Prevents adding different currencies and rounding drift | Integer minor units with ISO-4217 currency exponents (`EGP`/`SAR`/`AED`=2, `KWD`/`BHD`/`OMR`=3), explicit rounding |
 | Quantity | Prevents negative or fractional units | Whole number, at least 1 where required |
 | Sku, OrderId, StoreId (strong ids) | Prevents passing the wrong id to a method | GUIDv7 wrapper, no arithmetic |
 | Email, PhoneNumber | Validated once at the edge of the domain | Format, normalization |
-| Address | Compared by value, copied into orders as a snapshot | Required parts, country rules |
-| PriceSnapshot | Frozen price, discounts and tax at checkout | Immutable, sums verified |
+| Address | Compared by value, copied into orders as a snapshot | Required parts, country rules, verified courier phone number |
+| PriceSnapshot | Frozen price, discounts and tax at checkout | Immutable, sums verified, stores `GrossAmount`, `DiscountAmount`, `NetAmount`, `TaxRate`, `TaxAmount` (14% Egypt VAT-inclusive default per `ADR-0017`), and `CommissionRate` |
 | CommissionRate | Snapshotted per order | Between 0 and 100 percent |
 | DateRange | Validity windows for prices and promotions | Start before end, no overlap checks by caller |
 | IdempotencyKey, TrackingNumber, Rating | Carry format rules | Length, charset, range 1 to 5 |
@@ -177,7 +177,9 @@ flowchart TD
 | 012 | Hangfire for background jobs | Dashboard, retries, recurring jobs and PostgreSQL storage. Fits expiry, window-close, payout and reconciliation jobs. | Quartz: less operational tooling. Trade-off: jobs must be idempotent. Revisit if long workflows appear. |
 | 013 | GitHub Actions for CI/CD | Close to the code, rich marketplace, reusable workflows. | Other CI servers: no advantage here. |
 | 014 | Angular workspace with three portals | Storefront, vendor portal and admin share libraries but deploy and secure separately. | One big app: mixed audiences and bundle size. |
-| 015 | PostgreSQL full-text search first | No extra system until measurements prove a need. | Search engine now: operational cost without evidence. |
+| 015 | PostgreSQL full-text search first with Arabic normalization + `pg_trgm` | Custom immutable Arabic normalizer (`أ/إ/آ→ا`, `ة→ه`, `ى→ي`, diacritics stripped) + `pg_trgm` GIN indexes behind `IProductSearchIndex`. Trigger dedicated search engine (Meilisearch/OpenSearch) only when >500k SKUs or p95 >120 ms. | Search engine now: operational cost without evidence. |
 | 016 | Reporting by projections, finance reads the ledger | Fast dashboards without cross-schema joins, exact finance numbers. | Direct cross-module SQL: breaks boundaries. |
+| 017 | Egypt/MENA payment capture, ISO-4217 `Money`, 14% VAT & COD R1.5 (`docs/adr/0017-egypt-payment-vat-capture.md`) | Hybrid capture-at-checkout into Escrow for non-partial-capture Egyptian rails, EGP R1 + 3-decimal MENA readiness, VAT-inclusive snapshot, COD deferred to R1.5. | Strict multi-partial capture on all rails: unsupported by Meeza/wallets. |
+| 018 | R1 delivery, Hangfire DB isolation & localization scope (`docs/adr/0018-r1-delivery-and-platform-decisions.md`) | Keeps `US-PAY-04` in R2, keeps in-house RabbitMQ (`ADR-004`) & 3 Nx portals (`ADR-014`), Storefront/Vendor AR+EN in R1 & Admin EN-first RTL-ready, isolates Hangfire in `orbit_jobs` DB, sets 72h/14d/30d timers. | Pulling R2 automation or partitioning into R1: overloads solo 20 h/wk review budget. |
 
 > **Next.** Part 6 lists every event: who publishes it, who reacts, and what each reaction does.

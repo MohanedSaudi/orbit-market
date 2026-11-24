@@ -49,7 +49,8 @@
 | `PlacementExpired` | Booked period ends | Catalog: remove the banner<br>Reporting: placement report |
 | `AdWalletToppedUp` | - | - |
 | `AdWalletLow` | Balance below the vendor’s threshold | Notifications: warn the vendor<br>Ads: keep serving until zero |
-| `AdClickCharged` | Valid click billed | Payments: post ad wallet to ad revenue<br>Reporting: spend and clicks |
+| `AdClickCharged` | Valid click billed atomically in `Ads.AdWallet` | Reporting: spend and clicks *(Payments ledger settles via batched `AdSpendSettled`)* |
+| `AdSpendSettled` | Periodic (e.g., hourly) campaign spend rollup | Payments: post `AdWalletLiability` to `AdRevenue` journal entry |
 | `InvalidClickDiscarded` | Click failed validation | Reporting: fraud report |
 
 ## Integration events consumed

@@ -132,6 +132,16 @@ Pricing/  # rule engine with specifications and strategies
     Engine/
       PricingEngine.cs
       PriceSnapshot.cs
+      Specifications/  # pure domain rules (never in Infrastructure)
+        MinimumBasketSpecification.cs
+        CategorySpecification.cs
+        UserSegmentSpecification.cs
+        DateWindowSpecification.cs
+      Discounts/  # strategy pattern (pure domain rules)
+        PercentageDiscount.cs
+        FixedDiscount.cs
+        BuyXGetYDiscount.cs
+        TieredDiscount.cs
       Events/
         CartPricedDomainEvent.cs
   Orbit.Modules.Pricing.Application/  # use cases, one folder per use case
@@ -237,16 +247,6 @@ Pricing/  # rule engine with specifications and strategies
       PricingConsumers.cs  # queue bindings
       PricingOutboxConfiguration.cs
       PricingInboxConfiguration.cs
-    Specifications/
-      MinimumBasketSpecification.cs
-      CategorySpecification.cs
-      UserSegmentSpecification.cs
-      DateWindowSpecification.cs
-    Discounts/  # strategy pattern
-      PercentageDiscount.cs
-      FixedDiscount.cs
-      BuyXGetYDiscount.cs
-      TieredDiscount.cs
     PricingModule.cs  # DI registration
     PricingOptions.cs
   Orbit.Modules.Pricing.Presentation/  # minimal API endpoints

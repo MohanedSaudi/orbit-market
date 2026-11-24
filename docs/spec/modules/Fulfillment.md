@@ -33,7 +33,7 @@
 
 ## Integration events consumed
 
-- `OrderConfirmed` (from Ordering)
+- `OrderConfirmed` (from Ordering — materializes a `PendingShipment` address/store snapshot only; courier booking occurs later on `CreateShipment`)
 - `ReturnApproved` (from Ordering)
 
 ## User stories

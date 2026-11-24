@@ -55,26 +55,29 @@ sequenceDiagram
  P-->>O: price snapshot, coupon applied
  O->>I: Reserve stock with 10 minute TTL
  I-->>O: reservation ids
- O->>Y: AuthorizePayment
- Y->>X: authorize with provider idempotency key
- X-->>Y: authorized
- Y-)Q: PaymentAuthorized
+ O->>Y: InitiatePayment (auth or capture-to-escrow per ADR-0017)
+ Y->>X: initiate with provider idempotency key
+ X-->>Y: 3DS redirect / payment token
+ Y-->>O: payment initiated (Pending)
+ O-->>S: 202 Accepted with order group + 3DS token
+ Note over B,X: buyer completes 3DS asynchronously
+ X-)Y: signed webhook (authorized or captured into Escrow)
+ Y-)Q: PaymentAuthorized (or PaymentCaptured)
  Q-)O: PaymentAuthorized
  O->>O: create SubOrders per vendor, write outbox
  O-)Q: OrderGroupPlaced
  Q-)I: commit reservations
  Q-)N: confirmations to buyer and vendors
- O-->>S: 201 with order group
 ```
-*Figure 2 · Checkout saga. Solid arrows are in-process calls through a module’s public API. Open arrows travel through RabbitMQ.*
+*Figure 2 · Checkout saga. Solid arrows are in-process calls through a module’s public API. Open arrows travel through RabbitMQ. Per `ADR-0017`, `StartCheckout` returns `202 Accepted` so 3DS completes asynchronously via signed webhook; non-partial-capture Egyptian rails capture directly into Escrow on 3DS completion.*
 
 **Steps**
 
 1. The BFF forwards the click with an `Idempotency-Key`. A double click returns the first result instead of a second order.
-2. Ordering asks Pricing for a price snapshot (coupons, promotions) and stores it. Later price changes never touch this order.
-3. Ordering asks Inventory to reserve stock. Inventory uses one conditional UPDATE, so the quantity can never go negative.
-4. Payments authorizes with the provider using its own idempotency key. Money is held, not taken.
-5. `PaymentAuthorized` returns to Ordering, which creates the SubOrders and writes `OrderGroupPlaced` to the outbox in the same transaction.
+2. Ordering checks `email_verified` from the fresh JWT/Identity API, asks Pricing for a frozen price snapshot (VAT-inclusive EGP + discounts + shipping), and stores it.
+3. Ordering asks Inventory to reserve stock synchronously in deterministic `SkuId ASC` order. Inventory uses one conditional UPDATE, so quantity never goes negative and deadlocks are avoided.
+4. Payments initiates the provider transaction using its own idempotency key and returns `202 Accepted` with the 3DS token/redirect. On non-partial-capture Egypt rails (Meeza, wallets, Fawry), funds capture directly into `EscrowLiability` upon 3DS completion (`ADR-0017`).
+5. When the signed provider webhook confirms payment, `PaymentAuthorized` returns to Ordering, which creates the SubOrders and writes `OrderGroupPlaced` to the outbox in the same transaction. If the `OrderGroup` already expired, Ordering/Payments triggers automatic void/refund (`LatePaymentAuthorized`).
 6. Inventory commits the reservations. Notifications tells the buyer and each vendor.
 
 ## Checkout failure variants

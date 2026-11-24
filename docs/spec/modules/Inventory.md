@@ -70,6 +70,8 @@
 - `ReturnReceived` (from Fulfillment)
 - `DeliveryFailed` (from Fulfillment)
 
+> **Security note (`AR-04`):** Internal commands (`CreateStockItems`, `ReserveStock`, `CommitReservation`, `ReleaseReservation`, `ExpireReservations`) run via `IInventoryApi`, Hangfire jobs, or consumers — **never** exposed as public HTTP endpoints. Multi-SKU reservations lock/update SKUs in deterministic `SkuId ASC` order to prevent deadlocks. Sharded `FlashSaleBucket` ships in R2 (`ADR-0018`).
+
 ## User stories
 
 - **US-INV-01** [R1] As a vendor, I want stock never to go negative, so that I never cancel for stock-outs.

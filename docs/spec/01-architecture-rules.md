@@ -15,7 +15,7 @@
 | Domain | Per feature: aggregates, entities, value objects, enums, domain events, errors, repository interfaces | BuildingBlocks.Domain |
 | Application | Per feature: commands, queries, handlers, validators, domain event handlers; integration event handlers; public API implementation | Domain, Contracts, BuildingBlocks.Application |
 | Infrastructure | EF configuration, repositories, adapters, outbox and inbox configuration, migrations, module DI | Application, Domain |
-| Presentation | Minimal API endpoints per feature, request records, policies | Application, Contracts |
+| Presentation | Minimal API endpoints per feature (actor-facing & signed webhooks only — never expose internal saga, job, or direct ledger-mutation commands over HTTP), request records, policies | Application, Contracts |
 Vertical-slice modules (Reviews, Notifications, Reporting): one project, one folder per use case containing endpoint, request, handler, validator and data access. There is no Domain, Application or Infrastructure split, but the same rules apply: reference other modules' Contracts only, use only your own schema, publish and consume integration events through the outbox and inbox, return Result, validate every request and declare a policy on every endpoint. If a slice grows real business rules, promote it to a Clean module.
 Forbidden: Application to Infrastructure; Presentation to Domain; a module to another module's non-Contracts project; any use of another module's schema.
 
@@ -26,7 +26,7 @@ Command pipeline order: Tracing, Logging, ExceptionHandling, Authorization, Vali
 Handlers return Result or Result<T>. Error has Code, Description and Type (Validation, NotFound, Conflict, Unauthorized, Forbidden, Failure). Business rule failures are Results, exceptions are for faults. Endpoints map Result to RFC 9457 ProblemDetails with traceId. Validation 400 or 422, NotFound 404, Conflict and concurrency 409, Unauthorized 401, Forbidden 403, rate limit 429.
 
 ## Persistence
-Strongly typed ids (GUIDv7), value objects mapped as complex properties or converters, xmin concurrency token, timestamptz only, UTC with TimeProvider. Migrations are expand-contract only. Outbox and inbox tables live in each module schema; the Worker publishes with FOR UPDATE SKIP LOCKED and publisher confirms. Partition large tables (orders, ledger entries, outbox) by month.
+Strongly typed ids (GUIDv7), value objects mapped as complex properties or converters, xmin concurrency token, timestamptz only, UTC with TimeProvider. Migrations are expand-contract only. Outbox and inbox tables live in each module schema; the Worker publishes with FOR UPDATE SKIP LOCKED and publisher confirms. Standard `(CreatedAt, Id)` indexes in R1; roll out expand-contract monthly partitioning (orders, ledger entries, outbox) in R2 (`ADR-0018`). Hangfire uses a dedicated PostgreSQL database (`orbit_jobs`).
 
 ## Communication matrix
 | Need | Use |
@@ -51,9 +51,9 @@ Messaging is in-house on RabbitMQ.Client: topic exchange per module, durable quo
 | Hot rows in flash sales | Sharded stock buckets |
 
 ## Security
-- Angular talks to a BFF (YARP plus cookie session, `__Host-` cookie, HttpOnly, Secure, SameSite). Tokens never reach the browser. Keycloak with Authorization Code and PKCE.
+- Angular talks to a BFF (YARP plus opaque `__Host-` cookie session, HttpOnly, Secure, SameSite; encrypted OIDC access/refresh tokens live server-side in Redis and never reach the browser). Keycloak with Authorization Code and PKCE.
 - Access token 5 minutes, refresh token rotation with reuse detection (reuse revokes the session).
-- Immediate logout: Keycloak back-channel logout to Identity, which writes revoked sid and per-user not-before to Redis. The API checks sid and issue time on every request (1 to 2 s local cache). Fail closed for payments and payouts if Redis is down.
+- Immediate logout: logout, session revocation, user suspension, and Keycloak back-channel logout write revoked `sid` and per-user `not-before` to Redis **synchronously** (with `SessionRevoked` written to the outbox for audit/notifications so broker lag never breaches the 5 s SLA). The API checks `sid` and issue time on every request (1 to 2 s local cache). Fail closed for payments and payouts if Redis is down.
 - MFA: TOTP and WebAuthn, required for vendors, staff and admins. Step-up (acr and max_age) for payout bank changes, payout approval, password change; API answers 401 with a step-up hint.
 - Authorization: default deny, every endpoint declares a policy, resource-based checks (store membership), ids never trusted from the client.
 - XSS, CSRF, headers: Angular escaping, strict CSP with nonces, Trusted Types, anti-forgery header, Origin check, HSTS and standard security headers, rate limits on login, OTP and checkout.

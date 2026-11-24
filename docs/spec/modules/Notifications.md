@@ -25,22 +25,20 @@ UpdatePreferences, ListMyNotifications, ManageTemplates, RetryFailedNotification
 
 - `UserRegistered` (from Identity)
 - `EmailVerified` (from Identity)
-- `SecurityIncidentRaised` (from Identity)
-- `OrderGroupPlaced` (from Ordering)
-- `OrderConfirmed` (from Ordering)
-- `OrderShipped` (from Ordering)
-- `OrderCancelled` (from Ordering)
-- `PaymentFailed` (from Payments)
-- `RefundIssued` (from Payments)
-- `PayoutSent` (from Payments)
-- `PayoutFailed` (from Payments)
+- `MfaEnrolled`, `PasswordChanged`, `AccountLocked`, `SessionRevoked`, `SecurityIncidentRaised` (from Identity)
+- `UserDeletionRequested` / `UserAnonymized` (from Identity — erase preferences/PII)
+- `OrderGroupPlaced`, `OrderGroupRejected`, `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `LineCancelled` (from Ordering)
+- `ReturnRequested`, `ReturnApproved`, `ReturnRejected` (from Ordering, R2)
+- `PaymentFailed`, `PaymentVoided`, `RefundIssued`, `EscrowReleased`, `PayoutBatchBuilt`, `PayoutSent`, `PayoutFailed`, `ReconciliationDiscrepancyFound`, `ChargebackOpened` (from Payments)
 - `StockLow` (from Inventory)
-- `VendorApproved` (from Vendors)
-- `VendorRejected` (from Vendors)
-- `VendorSuspended` (from Vendors)
-- `ReconciliationDiscrepancyFound` (from Payments)
-- `ReturnApproved` (from Ordering)
-- `ReviewSubmitted` (from Reviews)
+- `VendorApplicationSubmitted` (from Vendors — required for R1 `US-VEN-01`), `VendorApproved`, `VendorRejected`, `VendorSuspended`, `StaffInvited`, `VendorTierChanged` (R2), `VendorPlanChanged` (R2)
+- `ProductSubmitted`, `ProductRejected` (from Catalog)
+- `DeliveryFailed`, `ReturnShipmentCreated` (from Fulfillment)
+- `ReviewSubmitted`, `ReviewRejected` (from Reviews, R2)
+- `CouponExhausted`, `PromotionBudgetExhausted` (from Pricing, R2)
+- `AdWalletLow`, `CampaignBudgetExhausted` (from Ads, R2)
+
+> **R1 channel scope (`ADR-0018`):** Email (AR/EN templates) + in-app inbox in R1; Egypt SMS/WhatsApp behind `ISmsSender` in R2.
 
 ## User stories
 

@@ -209,9 +209,10 @@ flowchart LR
 | ShipmentCreated | Capture the payment | Payments |
 | ShipmentDelivered | Open the return window | Ordering |
 | ReturnWindowClosed | Release escrow, charge commission | Payments |
-| ReturnReceived | Inspect stock, issue refund | Inventory, Payments |
+| ReturnReceived | Inspect stock (Inventory) and complete return (Ordering) | Inventory, Ordering |
+| ReturnCompleted | Issue proportional refund and commission reversal | Payments |
 | VendorSuspended | Hide listings, block payouts | Catalog, Payments |
-| SessionRevoked | Write revocation entry to Redis | Identity |
+| SessionRevoked | Write revocation entry to Redis synchronously at logout/revocation; publish event for audit/notifications | Identity |
 | PayoutFailed | Restore vendor balance, alert Finance | Payments |
 
 ### 6.3 Read models

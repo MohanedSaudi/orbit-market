@@ -167,9 +167,9 @@ sequenceDiagram
 | Event | Raised when | Who reacts, and what they do |
 |---|---|---|
 | `UserRegistered` | Keycloak webhook, profile created | **Notifications**: send welcome email<br>**Reporting**: count registration |
-| `EmailVerified` | Verification link opened | **Ordering**: allow checkout for this user<br>**Notifications**: confirm |
+| `EmailVerified` | Verification link opened | **Notifications**: confirm *(Ordering enforces email verification synchronously via fresh JWT `email_verified` claim or cached `IIdentityApi`, avoiding eventual-consistency checkout blocks)* |
 | `MfaEnrolled` | Second factor confirmed | **Notifications**: security email |
-| `SessionRevoked` | Logout, revoke, reuse or password change | **Identity**: write revoked session to Redis so every API instance rejects it<br>**Notifications**: optional new-device alert |
+| `SessionRevoked` | Logout, revoke, reuse or password change *(Redis `sid`/`not-before` written synchronously before publishing)* | **Notifications**: optional new-device alert<br>**Reporting**: security audit |
 | `SecurityIncidentRaised` | Refresh token reuse or abnormal login | **Notifications**: alert user and security team<br>**Reporting**: security board |
 | `PasswordChanged` | Reset or change | **Identity**: revoke all other sessions<br>**Notifications**: security email |
 | `AccountLocked` | Brute-force threshold reached | **Notifications**: unlock instructions<br>**Reporting**: security board |
@@ -233,7 +233,7 @@ sequenceDiagram
 | `CheckoutStarted` | Buyer confirms | **Reporting**: funnel step |
 | `OrderGroupPlaced` | Payment authorized, sub-orders created | **Inventory**: commit reservations<br>**Pricing**: confirm coupon redemption<br>**Payments**: link intent to order<br>**Notifications**: confirmations to buyer and vendors<br>**Reporting**: GMV and funnel |
 | `OrderGroupRejected` | No stock or payment failure | **Notifications**: tell buyer<br>**Reporting**: funnel drop-off |
-| `OrderConfirmed` | Vendor accepts | **Fulfillment**: prepare shipment booking<br>**Notifications**: tell buyer |
+| `OrderConfirmed` | Vendor accepts | **Fulfillment**: materialize `PendingShipment` address/store snapshot<br>**Notifications**: tell buyer |
 | `OrderPacked` | Vendor packs | **Notifications**: tell buyer |
 | `OrderShipped` | Shipment created | **Notifications**: tracking link<br>**Reporting**: fulfilment time |
 | `OrderDelivered` | Courier confirms | **Reviews**: allow a review<br>**Notifications**: ask for feedback<br>**Reporting**: delivery time |
@@ -250,7 +250,8 @@ sequenceDiagram
 
 | Event | Raised when | Who reacts, and what they do |
 |---|---|---|
-| `PaymentAuthorized` | Provider authorizes | **Ordering**: place sub-orders<br>**Reporting**: authorization rate |
+| `PaymentAuthorized` | Provider authorizes | **Ordering**: place sub-orders (or trigger auto-void if `OrderGroup` already expired)<br>**Reporting**: authorization rate |
+| `LatePaymentAuthorized` | Provider authorizes after reservation/order expiry | **Payments**: auto-void (or refund if pre-captured into escrow)<br>**Reporting**: late-auth voids |
 | `PaymentFailed` | Provider declines | **Ordering**: release stock, revert coupon, reject<br>**Notifications**: ask buyer to retry |
 | `PaymentCaptured` | Capture on shipment | **Ordering**: mark paid<br>**Reporting**: revenue |
 | `PaymentVoided` | Authorization voided | **Notifications**: confirm to buyer<br>**Reporting**: voids |
@@ -277,7 +278,7 @@ sequenceDiagram
 | `ShipmentDelivered` | Courier webhook | **Ordering**: mark delivered and open the return window<br>**Reviews**: allow review |
 | `DeliveryFailed` | Courier cannot deliver | **Ordering**: return-to-sender path<br>**Payments**: refund<br>**Inventory**: restock after inspection<br>**Notifications**: tell buyer |
 | `ReturnShipmentCreated` | Return approved | **Notifications**: label to buyer |
-| `ReturnReceived` | Warehouse scans parcel | **Inventory**: inspect and restock or mark damaged<br>**Payments**: refund<br>**Ordering**: complete the return |
+| `ReturnReceived` | Warehouse scans parcel | **Inventory**: inspect and restock or mark damaged<br>**Ordering**: advance return to inspection/completion *(Payments refunds ONLY on `ReturnCompleted`, never on `ReturnReceived`, preventing double refunds)* |
 
 ### 7.2 Reviews
 

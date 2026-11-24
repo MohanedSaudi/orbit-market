@@ -71,10 +71,8 @@
 
 ## Integration events consumed
 
-- `StockReserved` (from Inventory)
-- `StockReservationFailed` (from Inventory)
-- `ReservationExpired` (from Inventory)
-- `PaymentAuthorized` (from Payments)
+- `ReservationExpired` (from Inventory — `ReserveStock` is called synchronously via `IInventoryApi`, so no async `StockReserved`/`StockReservationFailed` consumer is needed)
+- `PaymentAuthorized` (from Payments — triggers auto-void if `OrderGroup` already expired)
 - `PaymentFailed` (from Payments)
 - `PaymentCaptured` (from Payments)
 - `RefundIssued` (from Payments)
@@ -83,13 +81,15 @@
 - `ShipmentDelivered` (from Fulfillment)
 - `DeliveryFailed` (from Fulfillment)
 - `ReturnReceived` (from Fulfillment)
-- `EmailVerified` (from Identity)
-- `UserSuspended` (from Identity)
+- `UserSuspended` (from Identity — `EmailVerified` is enforced synchronously via fresh JWT claim / cached `IIdentityApi`, not an eventual read copy)
+- `UserDeletionRequested` / `UserAnonymized` (from Identity — anonymize shipping addresses after 30-day grace period)
 - `VendorSuspended` (from Vendors)
 - `ProductUnpublished` (from Catalog)
 - `ProductChanged` (from Catalog)
 - `PriceChanged` (from Pricing)
 - `ChargebackOpened` (from Payments)
+
+> **Security note (`AR-04`):** Internal saga and job commands (`AdvanceCheckout`, `CompensateCheckout`, `MarkShipped`, `MarkDelivered`, `CloseReturnWindow`, `ExpireCarts`) run via internal dispatcher/jobs/consumers — **never** exposed as public HTTP endpoints. `StartCheckout` returns `202 Accepted` with 3DS token (`ADR-0017`).
 
 ## User stories
 
