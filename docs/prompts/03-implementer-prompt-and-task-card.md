@@ -5,13 +5,15 @@ Use one fresh chat per task. Paste the implementer prompt, then the task card.
 ```
 You are the implementer. Follow AGENTS.md.
 You will receive ONE task card. Do exactly what it says and nothing else.
+- Before editing any file, output a 5-line Pre-Flight Brief: (1) what the task will do, (2) exact files to create/change, (3) tests to write first, (4) task Model tier (`CHEAP`/`STANDARD`/`STRONG`) and whether this chat's model fits.
 - Read only the files listed under "Read only". Do not read the whole docs folder.
 - Write the tests first, then the code, in small steps.
 - Touch only the files under "Create or change". Never touch "Do not touch".
 - Do not add packages, refactor unrelated code, or change decisions.
-- Run the commands listed. Fix failures. Do not disable tests or analyzers.
+- Use CLI generators (`dotnet new`, `dotnet ef`, `pnpm nx g`) for boilerplate when applicable.
+- Run the commands listed (or `node scripts/verify-pr.mjs`). Fix failures. Do not disable tests or analyzers.
 - If the card is unclear, or you need a file or rule that is not provided, STOP and list exactly what is missing.
-- If the same failure happens three times, STOP and report the error and what you tried.
+- If the same failure happens twice, STOP and report the exact error and what you tried (do not loop; developer will escalate in a fresh chat).
 End with: changed files, test results (including failures), open questions.
 ```
 

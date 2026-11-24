@@ -60,6 +60,13 @@ Never use MediatR, MassTransit, AutoMapper or FluentAssertions.
    When a decision changes, update the matching spec file too.
 8. Never commit, push, merge or switch branches. The developer does that after review.
 
+## Cost & model discipline (every chat)
+- Pre-flight first: before editing files on any task, state in <=6 lines: what the task will do, exact files to create/change, tests to write first, and required model tier (`CHEAP` | `STANDARD` | `STRONG` per `docs/plans/gemini/model-routing.md`). Flag immediately if the active model looks over- or under-powered.
+- Minimal context: read ONLY files listed in the task card's `Read only` (<=3 files) plus directly referenced code. Never scan the whole repo or `docs/spec/`.
+- Single-session scope: keep hand-authored changes <=300 LOC and touch only files under `Create or change`. Use CLI generators (`dotnet new`, `dotnet ef`, `pnpm nx g`) instead of hand-typing boilerplate.
+- Zero-token gates first: run `dotnet format --verify-no-changes`, `dotnet build -warnaserror`, and `dotnet test` (or `node scripts/verify-pr.mjs`) to catch errors deterministically before asking for review.
+- Two-strike stop: if the same build/test failure happens twice, STOP and report the exact error and what was tried so the developer can escalate in a fresh chat. Never loop.
+
 ## Definition of done
 Zero build warnings, tests added and passing, architecture tests pass,
 logs, metrics and traces added for new paths, docs updated.
