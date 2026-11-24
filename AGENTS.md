@@ -59,6 +59,10 @@ Never use MediatR, MassTransit, AutoMapper or FluentAssertions.
 7. Record a new decision as docs/adr/NNNN-title.md (initial decisions are in docs/spec/07-decisions.md).
    When a decision changes, update the matching spec file too.
 8. Never commit, push, merge or switch branches. The developer does that after review.
+9. After all build, format, and test checks pass on a task card:
+   - Save a completion report in `docs/plans/reports/<TASK-ID>.md` (summary of changes, invariants/decisions, changed files, verification/coverage results).
+   - Mark the task done by running `node scripts/mark-done.mjs <TASK-ID>` (updates `docs/plans/done.txt` and previews the next unblocked task).
+   - Output the script command (`node scripts/next-task.mjs`) and the ready-to-paste prompt + task card for the next unblocked task.
 
 ## Cost & model discipline (every chat)
 - Pre-flight first: before editing files on any task, state in <=6 lines: what the task will do, exact files to create/change, tests to write first, and required model tier (`CHEAP` | `STANDARD` | `STRONG` per `docs/plans/gemini/model-routing.md`). Flag immediately if the active model looks over- or under-powered.
