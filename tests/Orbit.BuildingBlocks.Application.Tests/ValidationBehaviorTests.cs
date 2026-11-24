@@ -40,6 +40,23 @@ public sealed class ValidationBehaviorTests
         Assert.Equal(ValidationBehaviorErrors.AggregateCode, result.Error.Code);
         Assert.Contains("Name:", result.Error.Description, StringComparison.Ordinal);
         Assert.Contains("Quantity:", result.Error.Description, StringComparison.Ordinal);
+        Assert.Equal(2, result.Error.ValidationErrors.Count);
+        Assert.Single(result.Error.ValidationErrors["Name"]);
+        Assert.Single(result.Error.ValidationErrors["Quantity"]);
+    }
+
+    [Fact]
+    public async Task Multiple_failures_on_the_same_property_are_grouped_together()
+    {
+        var validator = new InlineValidator<ArchiveWidget>();
+        validator.RuleFor(x => x.Id).NotEmpty().WithMessage("Id is required.");
+        validator.RuleFor(x => x.Id).Must(_ => false).WithMessage("Id must be known.");
+        var behavior = new ValidationBehavior<ArchiveWidget, Result>([validator]);
+
+        var result = await behavior.HandleAsync(new ArchiveWidget(Guid.Empty), _ => Task.FromResult(Result.Success()), Ct);
+
+        Assert.Equal(ValidationBehaviorErrors.AggregateCode, result.Error.Code);
+        Assert.Equal(["Id is required.", "Id must be known."], result.Error.ValidationErrors["Id"]);
     }
 
     [Fact]
@@ -99,6 +116,9 @@ public sealed class ValidationBehaviorTests
         var result = await behavior.HandleAsync(new ArchiveWidget(Guid.Empty), continuation, Ct);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(Error.Validation("Widget.IdRequired", "Id: 'Id' must not be empty."), result.Error);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal("Widget.IdRequired", result.Error.Code);
+        Assert.Equal("Id: 'Id' must not be empty.", result.Error.Description);
+        Assert.Equal(["'Id' must not be empty."], result.Error.ValidationErrors["Id"]);
     }
 }

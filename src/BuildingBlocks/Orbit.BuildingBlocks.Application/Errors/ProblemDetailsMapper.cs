@@ -15,6 +15,8 @@ public static class ProblemDetailsMapper
 
     public const string CodeKey = "code";
 
+    public const string ErrorsKey = "errors";
+
     public static int GetStatusCode(ErrorType errorType) => errorType switch
     {
         ErrorType.Validation => StatusCodes.Status400BadRequest,
@@ -52,6 +54,14 @@ public static class ProblemDetailsMapper
             Instance = instance
         };
         problem.Extensions[CodeKey] = error.Code;
+
+        if (error.ValidationErrors.Count > 0)
+        {
+            problem.Extensions[ErrorsKey] = error.ValidationErrors.ToDictionary(
+                static pair => pair.Key,
+                static pair => pair.Value.ToArray(),
+                StringComparer.Ordinal);
+        }
 
         var resolvedTraceId = traceId ?? Activity.Current?.Id;
         if (resolvedTraceId is not null)
