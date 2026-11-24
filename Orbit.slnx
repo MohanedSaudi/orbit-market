@@ -15,5 +15,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
+    <Project Path="tests/Orbit.BuildingBlocks.Domain.Tests/Orbit.BuildingBlocks.Domain.Tests.csproj" />
   </Folder>
 </Solution>
