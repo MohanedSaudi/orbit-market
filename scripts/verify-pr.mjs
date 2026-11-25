@@ -26,8 +26,15 @@ const baseIdx = args.indexOf('--base');
 const baseBranch = baseIdx !== -1 ? (args[baseIdx + 1] || 'main') : 'main';
 
 function run(cmd, cmdArgs) {
-  const executable = process.platform === 'win32' && cmd === 'pnpm' ? 'pnpm.cmd' : cmd;
-  execFileSync(executable, cmdArgs, { cwd: repoRoot, stdio: 'inherit' });
+  if (process.platform === 'win32' && cmd === 'pnpm') {
+    const comspec = process.env.ComSpec || 'cmd.exe';
+    execFileSync(comspec, ['/d', '/s', '/c', 'pnpm.cmd', ...cmdArgs], {
+      cwd: repoRoot,
+      stdio: 'inherit',
+    });
+    return;
+  }
+  execFileSync(cmd, cmdArgs, { cwd: repoRoot, stdio: 'inherit' });
 }
 
 function capture(cmd, cmdArgs) {
