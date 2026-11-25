@@ -1,0 +1,30 @@
+<div class="orbit-shell">
+  <header class="orbit-shell__header">
+    <span class="orbit-shell__brand">
+      {{ localeService.translate('app.brand') }}
+    </span>
+    <div class="orbit-shell__actions">
+      <span class="orbit-shell__locale">
+        {{ localeService.translate('app.currentLocale') }}
+      </span>
+      <button
+        type="button"
+        class="orbit-shell__toggle"
+        data-testid="locale-toggle"
+        (click)="toggleLocale()"
+      >
+        {{ localeService.translate('app.switchLanguage') }}
+      </button>
+    </div>
+  </header>
+
+  <main class="orbit-shell__main">
+    <h1 class="orbit-shell__title">
+      {{ localeService.translate(titleKey()) }}
+    </h1>
+    <p class="orbit-shell__subtitle">
+      {{ localeService.translate(subtitleKey()) }}
+    </p>
+    <ng-content />
+  </main>
+</div>
