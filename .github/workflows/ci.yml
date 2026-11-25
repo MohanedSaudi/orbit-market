@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -10,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -18,8 +19,66 @@ env:
   DOTNET_NOLOGO: true
 
 jobs:
-  build-and-test:
-    name: Build and test
+  backend-fast:
+    name: Backend fast (format, build, unit & arch tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Migration safety check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          modified_migrations=$(git diff --diff-filter=MD --name-only "origin/${BASE_REF}...HEAD" \
+            | grep -E '(^|/)Migrations/.*\.cs$' \
+            | grep -vE 'ModelSnapshot\.cs$' || true)
+          if [ -n "${modified_migrations}" ]; then
+            echo "::error::Previously committed EF Core migration files were modified or deleted:"
+            echo "${modified_migrations}"
+            exit 1
+          fi
+
+      - name: Setup .NET and cache NuGet packages
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore (locked mode)
+        run: dotnet restore --locked-mode
+
+      - name: Format check
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build -c Release -warnaserror --no-restore
+
+      - name: Fast and architecture tests
+        run: |
+          dotnet test --filter "Category!=Integration" --no-build -c Release \
+            --ignore-exit-code 8 \
+            --results-directory TestResults/fast \
+            --report-xunit-trx
+
+      - name: Upload fast test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-fast
+          path: TestResults/fast/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 14
+
+  backend-integration:
+    name: Backend integration (Testcontainers)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -34,40 +93,95 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages.lock.json'
 
+      - name: Verify Docker daemon
+        run: docker info > /dev/null
+
       - name: Restore (locked mode)
         run: dotnet restore --locked-mode
 
       - name: Build
-        run: dotnet build --no-restore -c Release -warnaserror
-
-      - name: Format check
-        run: dotnet format --verify-no-changes --no-restore
-
-      - name: Fast tests
-        run: |
-          dotnet test --no-build -c Release \
-            --minimum-expected-tests 1 \
-            --results-directory TestResults/fast \
-            --results-directory-layout per-module \
-            --filter-not-trait "Category=Integration" \
-            --ignore-exit-code 8 \
-            --report-xunit-trx
+        run: dotnet build -c Release -warnaserror --no-restore
 
       - name: Integration tests (Testcontainers)
         run: |
-          docker info > /dev/null
-          dotnet test --no-build -c Release \
-            --results-directory TestResults/integration \
-            --results-directory-layout per-module \
-            --filter-trait "Category=Integration" \
+          dotnet test --filter "Category=Integration" --no-build -c Release \
             --ignore-exit-code 8 \
+            --results-directory TestResults/integration \
             --report-xunit-trx
 
-      - name: Upload test results
+      - name: Upload integration test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results
-          path: TestResults/**/*.trx
+          name: test-results-integration
+          path: TestResults/integration/**/*.trx
           if-no-files-found: ignore
           retention-days: 14
+
+  security-supply-chain:
+    name: Security & supply chain (Gitleaks, NuGet audit, SBOM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks secret scan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            log_opts="origin/${BASE_REF}..HEAD"
+          elif [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            log_opts="${BEFORE_SHA}..${HEAD_SHA}"
+          else
+            log_opts="-1"
+          fi
+          docker run --rm \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --log-opts="${log_opts}" --no-banner --redact --verbose
+
+      - name: Setup .NET and cache NuGet packages
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore (locked mode)
+        run: dotnet restore --locked-mode
+
+      - name: Audit NuGet packages for vulnerabilities
+        run: |
+          set -euo pipefail
+          dotnet list package --vulnerable --include-transitive | tee nuget-vulnerabilities.txt
+          if grep -qi "has the following vulnerable packages" nuget-vulnerabilities.txt; then
+            echo "::error::Vulnerable NuGet packages detected."
+            exit 1
+          fi
+
+      - name: Generate CycloneDX SBOM
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        run: |
+          dotnet tool install --tool-path ./.tools CycloneDX
+          ./.tools/dotnet-CycloneDX Orbit.slnx -o ./sbom -fn sbom.cyclonedx.json
+
+      - name: Upload CycloneDX SBOM
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-cyclonedx
+          path: sbom/sbom.cyclonedx.json
+          if-no-files-found: error
+          retention-days: 90
