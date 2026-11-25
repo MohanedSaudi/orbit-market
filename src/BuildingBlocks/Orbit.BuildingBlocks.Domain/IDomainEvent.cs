@@ -5,6 +5,8 @@ public interface IDomainEvent
     Guid EventId { get; }
 
     DateTimeOffset OccurredAt { get; }
+
+    int Version => 1;
 }
 
 public abstract record DomainEvent(Guid EventId, DateTimeOffset OccurredAt) : IDomainEvent
@@ -15,4 +17,6 @@ public abstract record DomainEvent(Guid EventId, DateTimeOffset OccurredAt) : ID
             timeProvider.GetUtcNow())
     {
     }
+
+    public virtual int Version => 1;
 }

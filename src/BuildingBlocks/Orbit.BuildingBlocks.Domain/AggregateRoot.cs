@@ -1,6 +1,6 @@
 namespace Orbit.BuildingBlocks.Domain;
 
-public abstract class AggregateRoot<TId> : Entity<TId>
+public abstract class AggregateRoot<TId> : Entity<TId>, IHasDomainEvents
     where TId : notnull
 {
     private readonly List<IDomainEvent> _domainEvents = [];
@@ -13,6 +13,8 @@ public abstract class AggregateRoot<TId> : Entity<TId>
     protected AggregateRoot()
     {
     }
+
+    string IHasDomainEvents.AggregateId => Id.ToString() ?? string.Empty;
 
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
