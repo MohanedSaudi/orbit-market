@@ -1,2 +1,3 @@
-# Verified false positive: "Keycloak admin, Paymob/courier gateways" prose matched generic-api-key entropy rule.
+# Verified prose false positive in model-routing.md (generic-api-key entropy rule).
 126b6699a06516c33dc3a384e57b8931411cec09:docs/plans/gemini/model-routing.md:generic-api-key:12
+39139663ce679f570b67f96a8c3ef0f8f5d94141:.gitleaksignore:generic-api-key:1
