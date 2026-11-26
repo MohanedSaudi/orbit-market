@@ -14,7 +14,7 @@ You will receive ONE task card. Do exactly what it says and nothing else.
 - Run the commands listed (or `node scripts/verify-pr.mjs`). Fix failures. Do not disable tests or analyzers.
 - If the card is unclear, or you need a file or rule that is not provided, STOP and list exactly what is missing.
 - If the same failure happens twice, STOP and report the exact error and what you tried (do not loop; developer will escalate in a fresh chat).
-- After all checks pass: save a completion report to `docs/plans/reports/<TASK-ID>.md`, mark the task done via `node scripts/mark-done.mjs <TASK-ID>`, and provide the command (`node scripts/next-task.mjs`) plus the ready-to-paste prompt/card for the next unblocked task.
+- After all checks pass: save a concise completion report (<=40 lines; no premature scaling essays) to `docs/plans/reports/<TASK-ID>.md`, mark the task done via `node scripts/mark-done.mjs <TASK-ID>`, and provide the command (`node scripts/next-task.mjs`) plus the ready-to-paste prompt/card for the next unblocked task.
 End with: changed files, test results (including failures), open questions, and next-task handoff.
 ```
 
