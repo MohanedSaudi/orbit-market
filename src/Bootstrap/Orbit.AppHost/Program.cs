@@ -16,6 +16,7 @@ var redis = builder.AddRedis("redis")
 
 var keycloak = builder.AddKeycloak("keycloak", 8080)
     .WithImage("quay.io/keycloak/keycloak", "26.0")
+    .WithRealmImport("../../../infra/keycloak/orbit-realm.json")
     .WithDataVolume();
 
 builder.AddProject<Projects.Orbit_Api>("orbit-api")
