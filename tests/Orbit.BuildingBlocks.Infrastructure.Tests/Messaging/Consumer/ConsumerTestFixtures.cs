@@ -26,6 +26,8 @@ public sealed record TestOrderGroupPlacedEventV2(Guid OrderGroupId, decimal Tota
 public sealed record TestCascadingDomainEvent(Guid EventId, DateTimeOffset OccurredAt, int Version, Guid OrderGroupId)
     : IDomainEvent;
 
+public sealed record TestCascadingIntegrationEvent(Guid OrderGroupId);
+
 public sealed class ConsumedOrderAggregate : AggregateRoot<Guid>
 {
     private ConsumedOrderAggregate()
@@ -78,9 +80,17 @@ public sealed class ConsumerTestDbContext(
     DbContextOptions<ConsumerTestDbContext> options,
     ConsumerTestSchemaProvider schemaProvider,
     TimeProvider timeProvider,
-    IOutboxContext? outboxContext = null)
-    : ModuleDbContextBase(options, timeProvider, outboxContext)
+    IOutboxContext? outboxContext = null,
+    IOutboxEventMapper? outboxEventMapper = null)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, outboxEventMapper: outboxEventMapper ?? DefaultOutboxMapper)
 {
+    public const string CascadingEventType = "consumer-test.order-cascaded";
+
+    private static readonly IOutboxEventMapper DefaultOutboxMapper = new OutboxEventMapper()
+        .Map<TestCascadingDomainEvent>(
+            CascadingEventType,
+            e => new TestCascadingIntegrationEvent(e.OrderGroupId));
+
     public override string Schema => schemaProvider.Schema;
 
     public DbSet<ConsumedOrderAggregate> ConsumedOrders => Set<ConsumedOrderAggregate>();
@@ -157,7 +167,10 @@ public static class ConsumerTestHelper
                 aggregate_version bigint NOT NULL,
                 payload jsonb NOT NULL,
                 processed_at timestamptz NULL,
-                error text NULL
+                error text NULL,
+                attempt_count integer NOT NULL DEFAULT 0,
+                next_attempt_at timestamptz NULL,
+                quarantined_at timestamptz NULL
             );
 
             CREATE TABLE IF NOT EXISTS "{schema}".consumed_orders (

@@ -25,6 +25,8 @@ public static class MessagingTelemetry
 
     public const string OutboxRowFailuresCounterName = "orbit.outbox.rows.failed";
 
+    public const string OutboxRowsQuarantinedCounterName = "orbit.outbox.rows.quarantined";
+
     public const string OutboxSchemaBackoffsCounterName = "orbit.outbox.schema.backoffs";
 
     public static readonly ActivitySource ActivitySource = new(ActivitySourceName);
@@ -55,6 +57,11 @@ public static class MessagingTelemetry
         OutboxRowFailuresCounterName,
         unit: "{message}",
         description: "Number of individual outbox rows that failed to publish.");
+
+    public static readonly Counter<long> OutboxRowsQuarantined = Meter.CreateCounter<long>(
+        OutboxRowsQuarantinedCounterName,
+        unit: "{message}",
+        description: "Number of outbox rows quarantined after exhausting maximum retry attempts.");
 
     public static readonly Counter<long> OutboxSchemaBackoffs = Meter.CreateCounter<long>(
         OutboxSchemaBackoffsCounterName,

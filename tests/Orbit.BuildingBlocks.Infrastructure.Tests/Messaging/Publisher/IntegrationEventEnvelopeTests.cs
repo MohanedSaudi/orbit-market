@@ -201,6 +201,62 @@ public sealed class IntegrationEventEnvelopeTests
     }
 
     [Fact]
+    public void OutboxRowRetryPolicy_AppliesExponentialDeferral_AndQuarantinesAtMaxAttempts()
+    {
+        var start = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+        var options = new OutboxPublisherOptions
+        {
+            MaxRowAttempts = 4,
+            RowRetryInitialDelay = TimeSpan.FromSeconds(5),
+            RowRetryMaxDelay = TimeSpan.FromSeconds(15),
+            BackoffJitterFactor = 0.0
+        };
+
+        var policy = new OutboxRowRetryPolicy(options, static () => 0.5);
+
+        OutboxRowFailureDecision attempt1 = policy.EvaluateFailure(currentAttemptCount: 0, start);
+        Assert.Equal(1, attempt1.NextAttemptCount);
+        Assert.False(attempt1.ShouldQuarantine);
+        Assert.Equal(TimeSpan.FromSeconds(5), attempt1.RetryDelay);
+        Assert.Equal(start.AddSeconds(5), attempt1.NextAttemptAt);
+        Assert.Null(attempt1.QuarantinedAt);
+
+        OutboxRowFailureDecision attempt2 = policy.EvaluateFailure(currentAttemptCount: 1, start.AddSeconds(5));
+        Assert.Equal(2, attempt2.NextAttemptCount);
+        Assert.False(attempt2.ShouldQuarantine);
+        Assert.Equal(TimeSpan.FromSeconds(10), attempt2.RetryDelay);
+        Assert.Equal(start.AddSeconds(15), attempt2.NextAttemptAt);
+        Assert.Null(attempt2.QuarantinedAt);
+
+        OutboxRowFailureDecision attempt3 = policy.EvaluateFailure(currentAttemptCount: 2, start.AddSeconds(15));
+        Assert.Equal(3, attempt3.NextAttemptCount);
+        Assert.False(attempt3.ShouldQuarantine);
+        Assert.Equal(TimeSpan.FromSeconds(15), attempt3.RetryDelay);
+        Assert.Equal(start.AddSeconds(30), attempt3.NextAttemptAt);
+        Assert.Null(attempt3.QuarantinedAt);
+
+        OutboxRowFailureDecision attempt4 = policy.EvaluateFailure(currentAttemptCount: 3, start.AddSeconds(30));
+        Assert.Equal(4, attempt4.NextAttemptCount);
+        Assert.True(attempt4.ShouldQuarantine);
+        Assert.Null(attempt4.RetryDelay);
+        Assert.Null(attempt4.NextAttemptAt);
+        Assert.Equal(start.AddSeconds(30), attempt4.QuarantinedAt);
+    }
+
+    [Fact]
+    public void OutboxPublisherOptions_Validate_RejectsInvalidRowRetrySettings()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OutboxPublisherOptions { MaxRowAttempts = 0 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OutboxPublisherOptions { MaxRowAttempts = 101 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OutboxPublisherOptions { RowRetryInitialDelay = TimeSpan.Zero }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OutboxPublisherOptions
+        {
+            RowRetryInitialDelay = TimeSpan.FromSeconds(30),
+            RowRetryMaxDelay = TimeSpan.FromSeconds(10)
+        }.Validate());
+    }
+
+    [Fact]
     public void SystemTextJsonEnvelopeSerializer_RejectsMalformedJson()
     {
         var serializer = new SystemTextJsonEnvelopeSerializer();
