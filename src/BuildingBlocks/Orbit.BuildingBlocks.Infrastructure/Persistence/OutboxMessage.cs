@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
+using Orbit.BuildingBlocks.Application.Messaging;
+
 namespace Orbit.BuildingBlocks.Infrastructure.Persistence;
 
 /// <summary>Transactional outbox envelope stored in each module's own PostgreSQL schema.</summary>
@@ -37,6 +39,12 @@ public sealed class OutboxMessage
 
     public string? Error { get; private set; }
 
+    public int AttemptCount { get; private set; }
+
+    public DateTimeOffset? NextAttemptAt { get; private set; }
+
+    public DateTimeOffset? QuarantinedAt { get; private set; }
+
     public static OutboxMessage Create(
         Guid eventId,
         string type,
@@ -54,7 +62,7 @@ public sealed class OutboxMessage
             throw new ArgumentException("Event id cannot be empty.", nameof(eventId));
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        string normalizedType = IntegrationEventTypeRegistry.ValidateEventTypeName(type);
         ArgumentOutOfRangeException.ThrowIfLessThan(version, 1);
         ArgumentException.ThrowIfNullOrWhiteSpace(aggregateId);
         ArgumentException.ThrowIfNullOrWhiteSpace(payload);
@@ -62,7 +70,7 @@ public sealed class OutboxMessage
         return new OutboxMessage
         {
             EventId = eventId,
-            Type = type,
+            Type = normalizedType,
             Version = version,
             OccurredAt = occurredAt.ToUniversalTime(),
             CorrelationId = correlationId,
@@ -79,6 +87,25 @@ public sealed class OutboxMessage
         ArgumentNullException.ThrowIfNull(timeProvider);
         ProcessedAt = timeProvider.GetUtcNow();
         Error = null;
+        NextAttemptAt = null;
+    }
+
+    public void ScheduleRetry(string error, DateTimeOffset nextAttemptAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(error);
+        AttemptCount++;
+        Error = error;
+        NextAttemptAt = nextAttemptAt.ToUniversalTime();
+    }
+
+    public void Quarantine(string error, TimeProvider timeProvider)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(error);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        AttemptCount++;
+        Error = error;
+        NextAttemptAt = null;
+        QuarantinedAt = timeProvider.GetUtcNow();
     }
 
     public void MarkFailed(string error)
@@ -107,9 +134,16 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
         builder.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb").IsRequired();
         builder.Property(x => x.ProcessedAt).HasColumnName("processed_at").HasColumnType("timestamp with time zone");
         builder.Property(x => x.Error).HasColumnName("error").HasColumnType("text");
+        builder.Property(x => x.AttemptCount).HasColumnName("attempt_count").HasDefaultValue(0).IsRequired();
+        builder.Property(x => x.NextAttemptAt).HasColumnName("next_attempt_at").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.QuarantinedAt).HasColumnName("quarantined_at").HasColumnType("timestamp with time zone");
 
         builder.HasIndex(x => new { x.OccurredAt, x.EventId })
             .HasDatabaseName("ix_outbox_messages_unprocessed")
-            .HasFilter("processed_at IS NULL");
+            .HasFilter("processed_at IS NULL AND quarantined_at IS NULL");
+
+        builder.HasIndex(x => new { x.QuarantinedAt, x.EventId })
+            .HasDatabaseName("ix_outbox_messages_quarantined")
+            .HasFilter("quarantined_at IS NOT NULL");
     }
 }

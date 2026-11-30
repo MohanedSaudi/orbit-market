@@ -17,11 +17,14 @@ public sealed record OutboxBatchResult(
     int PublishedCount,
     int IndividualFailureCount,
     bool BrokerFailureOccurred,
-    bool BatchBudgetExhausted);
+    bool BatchBudgetExhausted,
+    int QuarantinedCount = 0);
 
 /// <summary>
 /// Polls a single module schema's <c>outbox_messages</c> table using <c>FOR UPDATE SKIP LOCKED</c>,
 /// publishes each message with broker confirms, and marks <c>processed_at</c> only after confirmation.
+/// Individual row failures increment <c>attempt_count</c>, defer via persistent <c>next_attempt_at</c>,
+/// and quarantine rows once <see cref="OutboxPublisherOptions.MaxRowAttempts"/> is reached.
 /// Delivery semantics are at-least-once: if RabbitMQ confirms and the subsequent PostgreSQL commit fails,
 /// the row stays unprocessed and will be redelivered with the exact same <c>EventId</c> for downstream inbox deduplication.
 /// </summary>
@@ -31,6 +34,7 @@ public sealed class OutboxBatchProcessor
 
     private readonly IPublishEndpoint _publishEndpoint;
     private readonly OutboxPublisherOptions _options;
+    private readonly OutboxRowRetryPolicy _retryPolicy;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OutboxBatchProcessor> _logger;
 
@@ -48,6 +52,7 @@ public sealed class OutboxBatchProcessor
 
         _publishEndpoint = publishEndpoint;
         _options = options;
+        _retryPolicy = new OutboxRowRetryPolicy(options);
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -63,6 +68,7 @@ public sealed class OutboxBatchProcessor
         activity?.SetTag("orbit.db.schema", registration.Schema);
 
         long batchStart = _timeProvider.GetTimestamp();
+        DateTimeOffset pollNow = _timeProvider.GetUtcNow();
 
         await using DbConnection connection = await registration.ConnectionFactory
             .OpenWriteConnectionAsync(cancellationToken)
@@ -81,9 +87,12 @@ public sealed class OutboxBatchProcessor
                    trace_parent AS TraceParent,
                    aggregate_id AS AggregateId,
                    aggregate_version AS AggregateVersion,
-                   payload AS Payload
+                   payload AS Payload,
+                   attempt_count AS AttemptCount
             FROM "{registration.Schema}".outbox_messages
             WHERE processed_at IS NULL
+              AND quarantined_at IS NULL
+              AND (next_attempt_at IS NULL OR next_attempt_at <= @Now)
             ORDER BY occurred_at, event_id
             LIMIT @BatchSize
             FOR UPDATE SKIP LOCKED;
@@ -92,11 +101,29 @@ public sealed class OutboxBatchProcessor
         string markProcessedSql = $"""
             UPDATE "{registration.Schema}".outbox_messages
             SET processed_at = @ProcessedAt,
-                error = NULL
+                error = NULL,
+                next_attempt_at = NULL
             WHERE event_id = @EventId;
             """;
 
-        string recordErrorSql = $"""
+        string scheduleRetrySql = $"""
+            UPDATE "{registration.Schema}".outbox_messages
+            SET attempt_count = @AttemptCount,
+                next_attempt_at = @NextAttemptAt,
+                error = @Error
+            WHERE event_id = @EventId;
+            """;
+
+        string quarantineRowSql = $"""
+            UPDATE "{registration.Schema}".outbox_messages
+            SET attempt_count = @AttemptCount,
+                next_attempt_at = NULL,
+                quarantined_at = @QuarantinedAt,
+                error = @Error
+            WHERE event_id = @EventId;
+            """;
+
+        string recordBrokerErrorSql = $"""
             UPDATE "{registration.Schema}".outbox_messages
             SET error = @Error
             WHERE event_id = @EventId;
@@ -105,18 +132,19 @@ public sealed class OutboxBatchProcessor
         List<OutboxRow> rows = (await connection.QueryAsync<OutboxRow>(
             new CommandDefinition(
                 selectSql,
-                new { _options.BatchSize },
+                new { _options.BatchSize, Now = pollNow },
                 transaction: transaction,
                 cancellationToken: cancellationToken)).ConfigureAwait(false)).AsList();
 
         if (rows.Count == 0)
         {
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return new OutboxBatchResult(0, 0, 0, false, false);
+            return new OutboxBatchResult(0, 0, 0, false, false, 0);
         }
 
         int publishedCount = 0;
         int individualFailureCount = 0;
+        int quarantinedCount = 0;
         bool brokerFailureOccurred = false;
         bool batchBudgetExhausted = false;
 
@@ -149,9 +177,20 @@ public sealed class OutboxBatchProcessor
             catch (Exception ex) when (ex is ArgumentException or FormatException)
             {
                 individualFailureCount++;
-                await RecordRowErrorAsync(connection, transaction, recordErrorSql, row.EventId, ex, cancellationToken).ConfigureAwait(false);
-                RecordRowFailureMetric(registration.Module, "invalid_envelope");
-                OutboxWorkerLog.IndividualRowFailed(_logger, ex, row.EventId, registration.Schema, "invalid_envelope");
+                if (await RecordIndividualRowFailureAsync(
+                    connection,
+                    transaction,
+                    scheduleRetrySql,
+                    quarantineRowSql,
+                    registration,
+                    row,
+                    ex,
+                    "invalid_envelope",
+                    cancellationToken).ConfigureAwait(false))
+                {
+                    quarantinedCount++;
+                }
+
                 continue;
             }
 
@@ -180,21 +219,31 @@ public sealed class OutboxBatchProcessor
             catch (MessagePublishException ex) when (!ex.IsBrokerWideFailure)
             {
                 individualFailureCount++;
-                await RecordRowErrorAsync(connection, transaction, recordErrorSql, row.EventId, ex, cancellationToken).ConfigureAwait(false);
-                RecordRowFailureMetric(registration.Module, ex.GetType().Name);
-                OutboxWorkerLog.IndividualRowFailed(_logger, ex, row.EventId, registration.Schema, ex.GetType().Name);
+                if (await RecordIndividualRowFailureAsync(
+                    connection,
+                    transaction,
+                    scheduleRetrySql,
+                    quarantineRowSql,
+                    registration,
+                    row,
+                    ex,
+                    ex.GetType().Name,
+                    cancellationToken).ConfigureAwait(false))
+                {
+                    quarantinedCount++;
+                }
             }
             catch (Exception ex) when (ex is MessagePublishException { IsBrokerWideFailure: true } or TimeoutException or IOException)
             {
                 brokerFailureOccurred = true;
-                await RecordRowErrorAsync(connection, transaction, recordErrorSql, row.EventId, ex, cancellationToken).ConfigureAwait(false);
+                await RecordBrokerErrorAsync(connection, transaction, recordBrokerErrorSql, row.EventId, ex, cancellationToken).ConfigureAwait(false);
                 RecordRowFailureMetric(registration.Module, ex.GetType().Name);
                 OutboxWorkerLog.BrokerFailureStoppingBatch(_logger, ex, row.EventId, registration.Schema, publishedCount);
                 break;
             }
         }
 
-        // Commit previously confirmed rows (and any recorded errors) so confirmed messages are not re-published unnecessarily.
+        // Commit previously confirmed rows (and any recorded retry/quarantine updates) so confirmed messages are not re-published unnecessarily.
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         MessagingTelemetry.OutboxBatchesProcessed.Add(
@@ -204,6 +253,7 @@ public sealed class OutboxBatchProcessor
         activity?.SetTag("orbit.outbox.fetched", rows.Count);
         activity?.SetTag("orbit.outbox.published", publishedCount);
         activity?.SetTag("orbit.outbox.individual_failures", individualFailureCount);
+        activity?.SetTag("orbit.outbox.quarantined", quarantinedCount);
         activity?.SetTag("orbit.outbox.broker_failure", brokerFailureOccurred);
 
         return new OutboxBatchResult(
@@ -211,10 +261,93 @@ public sealed class OutboxBatchProcessor
             PublishedCount: publishedCount,
             IndividualFailureCount: individualFailureCount,
             BrokerFailureOccurred: brokerFailureOccurred,
-            BatchBudgetExhausted: batchBudgetExhausted);
+            BatchBudgetExhausted: batchBudgetExhausted,
+            QuarantinedCount: quarantinedCount);
     }
 
-    private static async Task RecordRowErrorAsync(
+    private async Task<bool> RecordIndividualRowFailureAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string scheduleRetrySql,
+        string quarantineRowSql,
+        OutboxSchemaRegistration registration,
+        OutboxRow row,
+        Exception exception,
+        string failureKind,
+        CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        OutboxRowFailureDecision decision = _retryPolicy.EvaluateFailure(row.AttemptCount, now);
+        string formattedError = FormatError(exception);
+
+        if (connection.State == ConnectionState.Open)
+        {
+            if (decision.ShouldQuarantine)
+            {
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        quarantineRowSql,
+                        new
+                        {
+                            EventId = row.EventId,
+                            AttemptCount = decision.NextAttemptCount,
+                            QuarantinedAt = decision.QuarantinedAt,
+                            Error = formattedError
+                        },
+                        transaction: transaction,
+                        cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+            else
+            {
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        scheduleRetrySql,
+                        new
+                        {
+                            EventId = row.EventId,
+                            AttemptCount = decision.NextAttemptCount,
+                            NextAttemptAt = decision.NextAttemptAt,
+                            Error = formattedError
+                        },
+                        transaction: transaction,
+                        cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+        }
+
+        RecordRowFailureMetric(registration.Module, failureKind);
+
+        if (decision.ShouldQuarantine)
+        {
+            MessagingTelemetry.OutboxRowsQuarantined.Add(
+                1,
+                new KeyValuePair<string, object?>("orbit.messaging.module", registration.Module),
+                new KeyValuePair<string, object?>("orbit.messaging.failure_kind", failureKind));
+
+            OutboxWorkerLog.RowQuarantined(
+                _logger,
+                exception,
+                row.EventId,
+                registration.Schema,
+                decision.NextAttemptCount,
+                failureKind);
+
+            return true;
+        }
+
+        OutboxWorkerLog.IndividualRowFailed(
+            _logger,
+            exception,
+            row.EventId,
+            registration.Schema,
+            failureKind,
+            decision.NextAttemptCount,
+            _options.MaxRowAttempts,
+            decision.NextAttemptAt!.Value);
+
+        return false;
+    }
+
+    private static async Task RecordBrokerErrorAsync(
         DbConnection connection,
         DbTransaction transaction,
         string recordErrorSql,
@@ -269,6 +402,8 @@ public sealed class OutboxBatchProcessor
         public long AggregateVersion { get; init; }
 
         public string Payload { get; init; } = string.Empty;
+
+        public int AttemptCount { get; init; }
     }
 }
 
@@ -283,8 +418,16 @@ internal static partial class OutboxWorkerLog
     [LoggerMessage(
         EventId = 3102,
         Level = LogLevel.Warning,
-        Message = "Individual outbox row '{EventId}' in schema '{Schema}' failed ({FailureKind}); row kept unprocessed and batch continues.")]
-    public static partial void IndividualRowFailed(ILogger logger, Exception exception, Guid eventId, string schema, string failureKind);
+        Message = "Individual outbox row '{EventId}' in schema '{Schema}' failed ({FailureKind}) on attempt {AttemptCount}/{MaxAttempts}; deferred until {NextAttemptAt:O}.")]
+    public static partial void IndividualRowFailed(
+        ILogger logger,
+        Exception exception,
+        Guid eventId,
+        string schema,
+        string failureKind,
+        int attemptCount,
+        int maxAttempts,
+        DateTimeOffset nextAttemptAt);
 
     [LoggerMessage(
         EventId = 3103,
@@ -303,4 +446,16 @@ internal static partial class OutboxWorkerLog
         Level = LogLevel.Error,
         Message = "Unexpected error polling outbox schema '{Schema}'; applying schema backoff.")]
     public static partial void UnexpectedSchemaPollError(ILogger logger, Exception exception, string schema);
+
+    [LoggerMessage(
+        EventId = 3106,
+        Level = LogLevel.Error,
+        Message = "Outbox row '{EventId}' in schema '{Schema}' quarantined after {AttemptCount} failed attempt(s) ({FailureKind}); excluded from automatic polling.")]
+    public static partial void RowQuarantined(
+        ILogger logger,
+        Exception exception,
+        Guid eventId,
+        string schema,
+        int attemptCount,
+        string failureKind);
 }

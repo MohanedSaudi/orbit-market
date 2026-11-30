@@ -188,7 +188,10 @@ public sealed class HangfirePostgreSqlHostTests(PostgresFixture postgres)
                 aggregate_version bigint NOT NULL,
                 payload jsonb NOT NULL,
                 processed_at timestamptz NULL,
-                error text NULL
+                error text NULL,
+                attempt_count integer NOT NULL DEFAULT 0,
+                next_attempt_at timestamptz NULL,
+                quarantined_at timestamptz NULL
             );
             INSERT INTO "{schema}".outbox_messages
                 (event_id, type, version, occurred_at, aggregate_id, aggregate_version, payload, processed_at)

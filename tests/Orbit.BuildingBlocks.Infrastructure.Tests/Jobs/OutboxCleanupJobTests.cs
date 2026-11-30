@@ -30,6 +30,7 @@ public sealed class OutboxCleanupJobTests(PostgresFixture postgres)
         Guid exactBoundary = await InsertRowAsync(schema, occurredAt: now.AddDays(-8), processedAt: now.AddDays(-7), ct);
         Guid recentProcessed = await InsertRowAsync(schema, occurredAt: now.AddDays(-2), processedAt: now.AddDays(-1), ct);
         Guid unprocessedOld = await InsertRowAsync(schema, occurredAt: now.AddDays(-30), processedAt: null, ct);
+        Guid quarantinedOld = await InsertRowAsync(schema, occurredAt: now.AddDays(-30), processedAt: null, ct, quarantinedAt: now.AddDays(-29));
 
         await using var dataSource = NpgsqlDataSource.Create(postgres.AdminConnectionString);
         await using var connectionFactory = new NpgsqlConnectionFactory(dataSource);
@@ -57,6 +58,7 @@ public sealed class OutboxCleanupJobTests(PostgresFixture postgres)
         Assert.Contains(exactBoundary, remainingIds);
         Assert.Contains(recentProcessed, remainingIds);
         Assert.Contains(unprocessedOld, remainingIds);
+        Assert.Contains(quarantinedOld, remainingIds);
     }
 
     [Fact]
@@ -164,7 +166,10 @@ public sealed class OutboxCleanupJobTests(PostgresFixture postgres)
                 aggregate_version bigint NOT NULL,
                 payload jsonb NOT NULL,
                 processed_at timestamptz NULL,
-                error text NULL
+                error text NULL,
+                attempt_count integer NOT NULL DEFAULT 0,
+                next_attempt_at timestamptz NULL,
+                quarantined_at timestamptz NULL
             );
             """;
         await conn.ExecuteAsync(new CommandDefinition(sql, cancellationToken: cancellationToken));
@@ -174,20 +179,29 @@ public sealed class OutboxCleanupJobTests(PostgresFixture postgres)
         string schema,
         DateTimeOffset occurredAt,
         DateTimeOffset? processedAt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset? quarantinedAt = null)
     {
         Guid eventId = Guid.CreateVersion7();
         await using NpgsqlConnection conn = await postgres.OpenAdminConnectionAsync(cancellationToken);
         string sql = $"""
             INSERT INTO "{schema}".outbox_messages
-                (event_id, type, version, occurred_at, correlation_id, causation_id, trace_parent, aggregate_id, aggregate_version, payload, processed_at)
+                (event_id, type, version, occurred_at, correlation_id, causation_id, trace_parent, aggregate_id, aggregate_version, payload, processed_at, attempt_count, quarantined_at)
             VALUES
-                (@EventId, 'orbit.test.event', 1, @OccurredAt, NULL, NULL, NULL, 'agg-1', 1, CAST(@Payload AS jsonb), @ProcessedAt);
+                (@EventId, 'orbit.test.event', 1, @OccurredAt, NULL, NULL, NULL, 'agg-1', 1, CAST(@Payload AS jsonb), @ProcessedAt, @AttemptCount, @QuarantinedAt);
             """;
 
         await conn.ExecuteAsync(new CommandDefinition(
             sql,
-            new { EventId = eventId, OccurredAt = occurredAt, Payload = "{}", ProcessedAt = processedAt },
+            new
+            {
+                EventId = eventId,
+                OccurredAt = occurredAt,
+                Payload = "{}",
+                ProcessedAt = processedAt,
+                AttemptCount = quarantinedAt.HasValue ? 5 : 0,
+                QuarantinedAt = quarantinedAt
+            },
             cancellationToken: cancellationToken));
 
         return eventId;

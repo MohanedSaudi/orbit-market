@@ -208,11 +208,14 @@ public sealed class OutboxSkipLockedConcurrencyTests(PostgresFixture postgres, R
                 aggregate_version bigint NOT NULL,
                 payload jsonb NOT NULL,
                 processed_at timestamptz NULL,
-                error text NULL
+                error text NULL,
+                attempt_count integer NOT NULL DEFAULT 0,
+                next_attempt_at timestamptz NULL,
+                quarantined_at timestamptz NULL
             );
             CREATE INDEX ix_outbox_messages_unprocessed
                 ON "{schema}".outbox_messages (occurred_at, event_id)
-                WHERE processed_at IS NULL;
+                WHERE processed_at IS NULL AND quarantined_at IS NULL;
             """;
 
         await conn.ExecuteAsync(new CommandDefinition(sql, cancellationToken: cancellationToken));

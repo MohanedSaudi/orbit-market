@@ -256,7 +256,10 @@ public sealed class EndToEndTracePropagationIntegrationTests(
                     aggregate_version bigint NOT NULL,
                     payload jsonb NOT NULL,
                     processed_at timestamptz NULL,
-                    error varchar(2000) NULL
+                    error varchar(2000) NULL,
+                    attempt_count integer NOT NULL DEFAULT 0,
+                    next_attempt_at timestamptz NULL,
+                    quarantined_at timestamptz NULL
                 );
                 CREATE TABLE "{schema}".inbox_messages (
                     event_id uuid PRIMARY KEY,

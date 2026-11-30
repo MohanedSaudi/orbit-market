@@ -102,6 +102,12 @@ namespace Orbit.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("aggregate_version");
 
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempt_count");
+
                     b.Property<string>("CausationId")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
@@ -116,6 +122,10 @@ namespace Orbit.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("error");
 
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
@@ -128,6 +138,10 @@ namespace Orbit.Modules.Identity.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ProcessedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("processed_at");
+
+                    b.Property<DateTimeOffset?>("QuarantinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("quarantined_at");
 
                     b.Property<string>("TraceParent")
                         .HasMaxLength(128)
@@ -148,7 +162,11 @@ namespace Orbit.Modules.Identity.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OccurredAt", "EventId")
                         .HasDatabaseName("ix_outbox_messages_unprocessed")
-                        .HasFilter("processed_at IS NULL");
+                        .HasFilter("processed_at IS NULL AND quarantined_at IS NULL");
+
+                    b.HasIndex("QuarantinedAt", "EventId")
+                        .HasDatabaseName("ix_outbox_messages_quarantined")
+                        .HasFilter("quarantined_at IS NOT NULL");
 
                     b.ToTable("outbox_messages", "identity");
                 });

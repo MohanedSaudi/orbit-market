@@ -74,13 +74,10 @@ public sealed class OutboxPublisherWorker : BackgroundService
                 {
                     ScheduleBackoff(registration, backoffState);
                 }
-                else if (result.PublishedCount == 0 && result.IndividualFailureCount > 0)
-                {
-                    // All fetched rows failed individually; back off to avoid a tight CPU/DB spin loop.
-                    ScheduleBackoff(registration, backoffState);
-                }
                 else
                 {
+                    // Individual row failures are persistently deferred via next_attempt_at or quarantined in PostgreSQL,
+                    // so healthy rows in the same schema remain eligible immediately without schema-wide backoff.
                     backoffState.Reset();
                     if (result.PublishedCount > 0 || result.FetchedCount == _options.BatchSize)
                     {

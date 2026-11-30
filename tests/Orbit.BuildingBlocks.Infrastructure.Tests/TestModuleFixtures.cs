@@ -24,6 +24,45 @@ internal sealed record SampleAggregateRenamed(
     public override int Version => 2;
 }
 
+internal sealed record SampleAggregateInternalNoteRecorded(
+    Guid EventId,
+    DateTimeOffset OccurredAt,
+    string Note) : DomainEvent(EventId, OccurredAt);
+
+internal sealed record UnmappedSampleDomainEvent(
+    Guid EventId,
+    DateTimeOffset OccurredAt) : DomainEvent(EventId, OccurredAt);
+
+internal sealed record SampleAggregateCreatedContract(Guid AggregateKey, string Name);
+
+internal sealed record SampleAggregateRenamedContract(Guid AggregateKey, string NewName);
+
+internal static class SampleOutboxMappers
+{
+    public const string ModuleACreatedEventType = "module-a.sample-aggregate-created";
+    public const string ModuleARenamedEventType = "module-a.sample-aggregate-renamed";
+    public const string ModuleBCreatedEventType = "module-b.sample-aggregate-created";
+    public const string ModuleBRenamedEventType = "module-b.sample-aggregate-renamed";
+
+    public static IOutboxEventMapper ModuleA { get; } = new OutboxEventMapper()
+        .Map<SampleAggregateCreated>(
+            ModuleACreatedEventType,
+            e => new SampleAggregateCreatedContract(e.AggregateKey, e.Name))
+        .Map<SampleAggregateRenamed>(
+            ModuleARenamedEventType,
+            e => new SampleAggregateRenamedContract(e.AggregateKey, e.NewName))
+        .Ignore<SampleAggregateInternalNoteRecorded>();
+
+    public static IOutboxEventMapper ModuleB { get; } = new OutboxEventMapper()
+        .Map<SampleAggregateCreated>(
+            ModuleBCreatedEventType,
+            e => new SampleAggregateCreatedContract(e.AggregateKey, e.Name))
+        .Map<SampleAggregateRenamed>(
+            ModuleBRenamedEventType,
+            e => new SampleAggregateRenamedContract(e.AggregateKey, e.NewName))
+        .Ignore<SampleAggregateInternalNoteRecorded>();
+}
+
 internal sealed class SampleAggregate : AggregateRoot<SampleAggregateId>
 {
     private SampleAggregate()
@@ -65,12 +104,50 @@ internal sealed class SampleAggregate : AggregateRoot<SampleAggregateId>
             Id.Value,
             newName));
     }
+
+    public void RecordInternalNote(string note, TimeProvider timeProvider)
+    {
+        RaiseDomainEvent(new SampleAggregateInternalNoteRecorded(
+            StronglyTypedId.NewGuid(timeProvider),
+            timeProvider.GetUtcNow(),
+            note));
+    }
 }
 
 internal sealed class ModuleADbContext(
     DbContextOptions<ModuleADbContext> options,
     TimeProvider timeProvider,
-    IOutboxContext? outboxContext = null) : ModuleDbContextBase(options, timeProvider, outboxContext)
+    IOutboxContext? outboxContext = null,
+    IOutboxEventMapper? outboxEventMapper = null)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, outboxEventMapper: outboxEventMapper ?? SampleOutboxMappers.ModuleA)
+{
+    public override string Schema => "module_a";
+
+    public DbSet<SampleAggregate> Samples => Set<SampleAggregate>();
+
+    protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SampleAggregate>(builder =>
+        {
+            builder.ToTable("samples");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id)
+                .HasColumnName("id")
+                .HasConversion(id => id.Value, value => new SampleAggregateId(value));
+            builder.Property(x => x.Name)
+                .HasColumnName("name")
+                .HasMaxLength(200)
+                .IsRequired();
+            builder.Property(x => x.UpdatedAt)
+                .HasColumnName("updated_at")
+                .IsRequired();
+        });
+    }
+}
+
+internal sealed class UnmappedModuleADbContext(
+    DbContextOptions<UnmappedModuleADbContext> options,
+    TimeProvider timeProvider) : ModuleDbContextBase(options, timeProvider)
 {
     public override string Schema => "module_a";
 
@@ -99,7 +176,9 @@ internal sealed class ModuleADbContext(
 internal sealed class ModuleBDbContext(
     DbContextOptions<ModuleBDbContext> options,
     TimeProvider timeProvider,
-    IOutboxContext? outboxContext = null) : ModuleDbContextBase(options, timeProvider, outboxContext)
+    IOutboxContext? outboxContext = null,
+    IOutboxEventMapper? outboxEventMapper = null)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, outboxEventMapper: outboxEventMapper ?? SampleOutboxMappers.ModuleB)
 {
     public override string Schema => "module_b";
 

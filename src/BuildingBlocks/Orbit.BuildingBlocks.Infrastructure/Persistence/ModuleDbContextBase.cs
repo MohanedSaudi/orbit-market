@@ -25,18 +25,21 @@ public abstract class ModuleDbContextBase : DbContext
     private readonly TimeProvider _timeProvider;
     private readonly IOutboxContext? _outboxContext;
     private readonly ILogger? _logger;
+    private readonly IOutboxEventMapper? _outboxEventMapper;
 
     protected ModuleDbContextBase(
         DbContextOptions options,
         TimeProvider timeProvider,
         IOutboxContext? outboxContext = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IOutboxEventMapper? outboxEventMapper = null)
         : base(options)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         _timeProvider = timeProvider;
         _outboxContext = outboxContext;
         _logger = logger;
+        _outboxEventMapper = outboxEventMapper;
     }
 
     public abstract string Schema { get; }
@@ -151,6 +154,25 @@ public abstract class ModuleDbContextBase : DbContext
         }
     }
 
+    /// <summary>
+    /// Maps an aggregate domain event to a stable Contracts outbox descriptor.
+    /// Returns <c>null</c> for internal-only domain events. Throws if no mapper is configured.
+    /// </summary>
+    protected virtual OutboxEventDescriptor? MapDomainEventToOutbox(IDomainEvent domainEvent)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
+        if (_outboxEventMapper is null)
+        {
+            throw new InvalidOperationException(
+                $"Cannot stage domain event '{domainEvent.GetType().Name}' in schema '{Schema}' without a configured " +
+                $"{nameof(IOutboxEventMapper)} or {nameof(MapDomainEventToOutbox)} override. " +
+                "Outbox rows must use stable Contracts event names, never Domain CLR FullNames.");
+        }
+
+        return _outboxEventMapper.Map(domainEvent);
+    }
+
     private (List<IHasDomainEvents> Aggregates, List<OutboxMessage> StagedMessages) StageOutboxMessages()
     {
         var aggregates = new List<IHasDomainEvents>();
@@ -176,13 +198,21 @@ public abstract class ModuleDbContextBase : DbContext
 
             foreach (var domainEvent in entry.Entity.DomainEvents)
             {
-                var eventType = domainEvent.GetType();
-                var payload = JsonSerializer.Serialize(domainEvent, eventType, OutboxSerializerOptions);
+                OutboxEventDescriptor? descriptor = MapDomainEventToOutbox(domainEvent);
+                if (descriptor is null)
+                {
+                    continue;
+                }
+
+                var payload = JsonSerializer.Serialize(
+                    descriptor.Payload,
+                    descriptor.Payload.GetType(),
+                    OutboxSerializerOptions);
 
                 var message = OutboxMessage.Create(
                     eventId: domainEvent.EventId,
-                    type: eventType.FullName ?? eventType.Name,
-                    version: domainEvent.Version,
+                    type: descriptor.EventType,
+                    version: descriptor.Version,
                     occurredAt: domainEvent.OccurredAt == default ? _timeProvider.GetUtcNow() : domainEvent.OccurredAt,
                     correlationId: correlationId,
                     causationId: causationId,

@@ -579,6 +579,135 @@ public sealed class PublisherConfirmFailureTests(PostgresFixture postgres, Rabbi
         Assert.NotNull((await ReadOutboxRowStatusAsync(failingSchema, downRow, ct)).ProcessedAt);
     }
 
+    [Fact]
+    public async Task PermanentlyFailingRow_DefersViaNextAttemptAt_QuarantinesAtMaxAttempts_AndDoesNotBlockHealthyRows()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string suffix = Guid.NewGuid().ToString("N")[..8];
+        string schema = $"outbox_retry_{suffix}";
+        string module = $"ord_{suffix}";
+
+        await CreateOutboxSchemaAsync(schema, ct);
+        Guid poisonRow = await InsertOutboxRowAsync(schema, $"{module}.poison.event", ct, offsetMs: 0);
+
+        var t0 = new DateTimeOffset(2026, 11, 25, 16, 0, 0, TimeSpan.Zero);
+        var fakeClock = new AdjustableTimeProvider(t0);
+
+        int poisonAttempts = 0;
+        int healthyAttempts = 0;
+        var endpoint = new ModuleAwareScriptedPublishEndpoint((_, eventId) =>
+        {
+            if (eventId == poisonRow)
+            {
+                poisonAttempts++;
+                throw new UnroutableMessageException("orbit." + module, $"{module}.poison.event", "NO_ROUTE");
+            }
+
+            healthyAttempts++;
+        });
+
+        long quarantinedMetricCount = 0;
+        using var meterListener = new MeterListener();
+        meterListener.InstrumentPublished = (instrument, listener) =>
+        {
+            if (string.Equals(instrument.Meter.Name, MessagingTelemetry.MeterName, StringComparison.Ordinal))
+            {
+                listener.EnableMeasurementEvents(instrument);
+            }
+        };
+        meterListener.SetMeasurementEventCallback<long>((instrument, measurement, tags, _) =>
+        {
+            if (!string.Equals(instrument.Name, MessagingTelemetry.OutboxRowsQuarantinedCounterName, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<string, object?> tag in tags)
+            {
+                if (tag.Key == "orbit.messaging.module" && Equals(tag.Value, module))
+                {
+                    Interlocked.Add(ref quarantinedMetricCount, measurement);
+                }
+            }
+        });
+        meterListener.Start();
+
+        await using var dataSource = NpgsqlDataSource.Create(postgres.AdminConnectionString);
+        await using var connectionFactory = new NpgsqlConnectionFactory(dataSource);
+        var registration = new OutboxSchemaRegistration(module, schema, connectionFactory);
+
+        var workerOptions = new OutboxPublisherOptions
+        {
+            BatchSize = 10,
+            MaxRowAttempts = 3,
+            RowRetryInitialDelay = TimeSpan.FromSeconds(5),
+            RowRetryMaxDelay = TimeSpan.FromSeconds(30),
+            BackoffJitterFactor = 0.0
+        };
+
+        var processor = new OutboxBatchProcessor(endpoint, workerOptions, fakeClock, NullLogger<OutboxBatchProcessor>.Instance);
+        using var worker = new OutboxPublisherWorker(
+            [registration],
+            processor,
+            workerOptions,
+            fakeClock,
+            NullLogger<OutboxPublisherWorker>.Instance);
+
+        // Attempt 1 at t0: fails -> attempt_count=1, next_attempt_at=t0+5s, not quarantined.
+        await worker.PollOnceAsync(ct);
+        Assert.Equal(1, poisonAttempts);
+        OutboxRetryState state1 = await ReadOutboxRetryStateAsync(schema, poisonRow, ct);
+        Assert.Null(state1.ProcessedAt);
+        Assert.Equal(1, state1.AttemptCount);
+        Assert.Equal(t0.AddSeconds(5), state1.NextAttemptAt);
+        Assert.Null(state1.QuarantinedAt);
+        Assert.Contains("UnroutableMessageException", state1.Error, StringComparison.Ordinal);
+
+        // At t0+1s: poison row is deferred (NOT re-polled 4x/sec!), while a newly inserted healthy row publishes immediately!
+        fakeClock.Advance(TimeSpan.FromSeconds(1));
+        Guid healthyRow = await InsertOutboxRowAsync(schema, $"{module}.healthy.event", ct, offsetMs: 100);
+        await worker.PollOnceAsync(ct);
+        Assert.Equal(1, poisonAttempts);
+        Assert.Equal(1, healthyAttempts);
+        Assert.NotNull((await ReadOutboxRetryStateAsync(schema, healthyRow, ct)).ProcessedAt);
+
+        // Attempt 2 at t0+5s: due again, fails -> attempt_count=2, next_attempt_at=t0+15s (5s * 2^1 = 10s).
+        fakeClock.Advance(TimeSpan.FromSeconds(4));
+        await worker.PollOnceAsync(ct);
+        Assert.Equal(2, poisonAttempts);
+        OutboxRetryState state2 = await ReadOutboxRetryStateAsync(schema, poisonRow, ct);
+        Assert.Equal(2, state2.AttemptCount);
+        Assert.Equal(t0.AddSeconds(15), state2.NextAttemptAt);
+        Assert.Null(state2.QuarantinedAt);
+
+        // At t0+14s: still deferred.
+        fakeClock.Advance(TimeSpan.FromSeconds(9));
+        await worker.PollOnceAsync(ct);
+        Assert.Equal(2, poisonAttempts);
+
+        // Attempt 3 at t0+15s: reaches MaxRowAttempts (3) -> quarantined!
+        fakeClock.Advance(TimeSpan.FromSeconds(1));
+        OutboxBatchResult finalResult = await processor.ProcessBatchAsync(registration, ct);
+        Assert.Equal(3, poisonAttempts);
+        Assert.Equal(1, finalResult.FetchedCount);
+        Assert.Equal(0, finalResult.PublishedCount);
+        Assert.Equal(1, finalResult.IndividualFailureCount);
+        Assert.Equal(1, finalResult.QuarantinedCount);
+        Assert.Equal(1, Interlocked.Read(ref quarantinedMetricCount));
+
+        OutboxRetryState state3 = await ReadOutboxRetryStateAsync(schema, poisonRow, ct);
+        Assert.Null(state3.ProcessedAt);
+        Assert.Equal(3, state3.AttemptCount);
+        Assert.Null(state3.NextAttemptAt);
+        Assert.Equal(t0.AddSeconds(15), state3.QuarantinedAt);
+
+        // Even 1 hour later, quarantined row is never polled again.
+        fakeClock.Advance(TimeSpan.FromHours(1));
+        OutboxBatchResult afterQuarantine = await processor.ProcessBatchAsync(registration, ct);
+        Assert.Equal(0, afterQuarantine.FetchedCount);
+        Assert.Equal(3, poisonAttempts);
+    }
+
     private sealed record SampleProductPublished(string ProductId, string Sku);
 
     private sealed class AdjustableTimeProvider(DateTimeOffset initialUtc) : TimeProvider
@@ -624,11 +753,14 @@ public sealed class PublisherConfirmFailureTests(PostgresFixture postgres, Rabbi
                 aggregate_version bigint NOT NULL,
                 payload jsonb NOT NULL,
                 processed_at timestamptz NULL,
-                error text NULL
+                error text NULL,
+                attempt_count integer NOT NULL DEFAULT 0,
+                next_attempt_at timestamptz NULL,
+                quarantined_at timestamptz NULL
             );
             CREATE INDEX ix_outbox_messages_unprocessed
                 ON "{schema}".outbox_messages (occurred_at, event_id)
-                WHERE processed_at IS NULL;
+                WHERE processed_at IS NULL AND quarantined_at IS NULL;
             """;
 
         await conn.ExecuteAsync(new CommandDefinition(sql, cancellationToken: cancellationToken));
@@ -679,6 +811,40 @@ public sealed class PublisherConfirmFailureTests(PostgresFixture postgres, Rabbi
                 cancellationToken: cancellationToken));
 
         return row;
+    }
+
+    private sealed class OutboxRetryState
+    {
+        public DateTimeOffset? ProcessedAt { get; init; }
+
+        public string? Error { get; init; }
+
+        public int AttemptCount { get; init; }
+
+        public DateTimeOffset? NextAttemptAt { get; init; }
+
+        public DateTimeOffset? QuarantinedAt { get; init; }
+    }
+
+    private async Task<OutboxRetryState> ReadOutboxRetryStateAsync(
+        string schema,
+        Guid eventId,
+        CancellationToken cancellationToken)
+    {
+        await using NpgsqlConnection conn = await postgres.OpenAdminConnectionAsync(cancellationToken);
+        return await conn.QuerySingleAsync<OutboxRetryState>(
+            new CommandDefinition(
+                $"""
+                SELECT processed_at AS ProcessedAt,
+                       error AS Error,
+                       attempt_count AS AttemptCount,
+                       next_attempt_at AS NextAttemptAt,
+                       quarantined_at AS QuarantinedAt
+                FROM "{schema}".outbox_messages
+                WHERE event_id = @EventId;
+                """,
+                new { EventId = eventId },
+                cancellationToken: cancellationToken));
     }
 
     private static string? DecodeHeaderString(object? value) => value switch

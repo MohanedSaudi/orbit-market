@@ -51,18 +51,78 @@ public sealed class TransactionalOutboxTests(PostgresFixture fixture)
         Assert.NotNull(savedAggregate);
         Assert.NotNull(outboxRow);
         Assert.Equal(expectedEvent.EventId, outboxRow.EventId);
-        Assert.Equal(typeof(SampleAggregateCreated).FullName, outboxRow.Type);
+        Assert.Equal(SampleOutboxMappers.ModuleACreatedEventType, outboxRow.Type);
+        Assert.NotEqual(typeof(SampleAggregateCreated).FullName, outboxRow.Type);
         Assert.Equal(1, outboxRow.Version);
         Assert.Equal(expectedEvent.OccurredAt, outboxRow.OccurredAt);
         Assert.Equal("corr-12345", outboxRow.CorrelationId);
         Assert.Equal("cause-67890", outboxRow.CausationId);
         Assert.Equal(outboxContext.TraceParent, outboxRow.TraceParent);
         Assert.Equal(aggregate.Id.ToString(), outboxRow.AggregateId);
+        Assert.Equal(0, outboxRow.AttemptCount);
+        Assert.Null(outboxRow.NextAttemptAt);
+        Assert.Null(outboxRow.QuarantinedAt);
         Assert.Null(outboxRow.ProcessedAt);
         Assert.Null(outboxRow.Error);
 
         using var payloadDoc = JsonDocument.Parse(outboxRow.Payload);
         Assert.Equal("Atomic Order Item", payloadDoc.RootElement.GetProperty("Name").GetString());
+        Assert.False(payloadDoc.RootElement.TryGetProperty("EventId", out _));
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_SkipsIgnoredInternalDomainEvents_AndClearsThemOnCommit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new TestTimeProvider(new DateTimeOffset(2026, 11, 25, 12, 2, 0, TimeSpan.Zero));
+        await EnsureModuleASchemaAsync(timeProvider, ct);
+
+        var options = new DbContextOptionsBuilder<ModuleADbContext>()
+            .UseNpgsql(fixture.AdminConnectionString)
+            .Options;
+
+        var aggregate = SampleAggregate.Create("With Internal Note", timeProvider);
+        var createdEvent = Assert.Single(aggregate.DomainEvents);
+        aggregate.RecordInternalNote("Internal audit detail", timeProvider);
+        var internalEvent = Assert.Single(aggregate.DomainEvents.OfType<SampleAggregateInternalNoteRecorded>());
+
+        await using (var context = new ModuleADbContext(options, timeProvider))
+        {
+            context.Samples.Add(aggregate);
+            await context.SaveChangesAsync(ct);
+            Assert.Empty(aggregate.DomainEvents);
+        }
+
+        await using var verifyContext = new ModuleADbContext(options, timeProvider);
+        Assert.NotNull(await verifyContext.OutboxMessages.SingleOrDefaultAsync(x => x.EventId == createdEvent.EventId, ct));
+        Assert.Null(await verifyContext.OutboxMessages.SingleOrDefaultAsync(x => x.EventId == internalEvent.EventId, ct));
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_WithoutOutboxEventMapper_ThrowsInsteadOfLeakingClrFullName()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new TestTimeProvider(new DateTimeOffset(2026, 11, 25, 12, 3, 0, TimeSpan.Zero));
+        await EnsureModuleASchemaAsync(timeProvider, ct);
+
+        var options = new DbContextOptionsBuilder<UnmappedModuleADbContext>()
+            .UseNpgsql(fixture.AdminConnectionString)
+            .Options;
+
+        var aggregate = SampleAggregate.Create("Unmapped Aggregate", timeProvider);
+        var expectedEvent = Assert.Single(aggregate.DomainEvents);
+
+        await using (var context = new UnmappedModuleADbContext(options, timeProvider))
+        {
+            context.Samples.Add(aggregate);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => context.SaveChangesAsync(ct));
+            Assert.Single(aggregate.DomainEvents);
+        }
+
+        await using var verifyContext = new ModuleADbContext(
+            new DbContextOptionsBuilder<ModuleADbContext>().UseNpgsql(fixture.AdminConnectionString).Options,
+            timeProvider);
+        Assert.Null(await verifyContext.OutboxMessages.SingleOrDefaultAsync(x => x.EventId == expectedEvent.EventId, ct));
     }
 
     [Fact]
