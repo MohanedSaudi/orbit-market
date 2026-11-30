@@ -13,7 +13,16 @@
     <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Presentation/Orbit.BuildingBlocks.Presentation.csproj" />
     <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Testing/Orbit.BuildingBlocks.Testing.csproj" />
   </Folder>
+  <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Application/Orbit.Modules.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Contracts/Orbit.Modules.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Domain/Orbit.Modules.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Infrastructure/Orbit.Modules.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Presentation/Orbit.Modules.Identity.Presentation.csproj" />
+  </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
     <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
     <Project Path="tests/Orbit.Bff.Tests/Orbit.Bff.Tests.csproj" />
     <Project Path="tests/Orbit.BuildingBlocks.Application.Tests/Orbit.BuildingBlocks.Application.Tests.csproj" />

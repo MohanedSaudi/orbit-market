@@ -31,7 +31,7 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
     public const string ClientSecret = "test-bff-client-secret";
     public const string ApiBaseAddress = "https://orbit-api.internal";
 
-    public ManualTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero));
+    public ManualTimeProvider Clock { get; } = new(DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds()));
 
     public InMemoryBffSessionBackend SessionBackend { get; } = new();
 

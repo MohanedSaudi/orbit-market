@@ -51,7 +51,7 @@ public sealed class ModuleBoundaryTests(ArchitectureFixture fixture)
             }
 
             string escapedSource = Regex.Escape(sourceModule);
-            string forbiddenPattern = $@"^Orbit\.Modules\.(?!{escapedSource}(?:\.|$))[^.]+(?:\.(?!Contracts$).+)?$";
+            string forbiddenPattern = $@"^Orbit\.Modules\.(?!{escapedSource}(?:\.|,|$))[^.,]+(?:\.(?!Contracts(?:,|$))[^,]+)?(?:,|$)";
 
             IArchRule rule = Types()
                 .That().ResideInAssembly(assembly)
