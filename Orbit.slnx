@@ -22,6 +22,7 @@
     <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Presentation/Orbit.Modules.Identity.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Application.Tests/Orbit.Modules.Identity.Application.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
     <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
     <Project Path="tests/Orbit.Bff.Tests/Orbit.Bff.Tests.csproj" />

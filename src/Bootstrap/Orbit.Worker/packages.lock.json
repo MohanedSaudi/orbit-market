@@ -87,6 +87,36 @@
           "RabbitMQ.Client": "[7.3.0, )"
         }
       },
+      "orbit.modules.identity.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.identity.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.identity.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.identity.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Identity.Application": "[1.0.0, )",
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.servicedefaults": {
+        "type": "Project"
+      },
       "Dapper": {
         "type": "CentralTransitive",
         "requested": "[2.1.100, )",

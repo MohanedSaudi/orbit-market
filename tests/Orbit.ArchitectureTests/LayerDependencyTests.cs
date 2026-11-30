@@ -113,9 +113,11 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
 
+        // Presentation endpoints map Result/Error from Orbit.BuildingBlocks.Domain via IDispatcher and ProblemDetailsMapper,
+        // but must never depend on any module's Domain assembly or any Infrastructure assembly.
         IArchRule rule = Types()
             .That().ResideInAssemblyMatching(@"\.Presentation(?:,|$)")
-            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"\.(Domain|Infrastructure)(?:,|$)")
+            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"(?:^Orbit\.Modules\.[^.,]+\.Domain|\.Infrastructure)(?:,|$)")
             .WithoutRequiringPositiveResults();
 
         fixture.CheckRule(rule);

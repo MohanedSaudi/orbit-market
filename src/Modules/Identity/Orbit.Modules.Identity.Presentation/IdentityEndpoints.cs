@@ -2,7 +2,15 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
+using Orbit.Modules.Identity.Presentation.UserProfiles;
+using Orbit.Modules.Identity.Presentation.Webhooks;
+
 namespace Orbit.Modules.Identity.Presentation;
+
+public static class IdentityPolicies
+{
+    public const string RegistrationRateLimit = "identity-registration";
+}
 
 public static class IdentityEndpoints
 {
@@ -10,9 +18,15 @@ public static class IdentityEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        return endpoints
+        RouteGroupBuilder group = endpoints
             .MapGroup("/api/v1/identity")
             .WithTags("Identity")
             .RequireAuthorization();
+
+        group.MapRegisterUserProfile();
+        group.MapGetMyProfile();
+        group.MapKeycloakWebhook();
+
+        return group;
     }
 }

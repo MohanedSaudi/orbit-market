@@ -10,4 +10,8 @@
     <ProjectReference Include="..\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Identity.Application.Tests" />
+  </ItemGroup>
+
 </Project>
