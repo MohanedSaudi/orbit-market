@@ -19,4 +19,12 @@ internal sealed class KeycloakOptions
     public string WebhookTimestampHeader { get; set; } = "X-Keycloak-Timestamp";
 
     public TimeSpan WebhookMaxSkew { get; set; } = TimeSpan.FromMinutes(5);
+
+    public TimeSpan AdminRequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    public int AdminRetryCount { get; set; } = 3;
+
+    public TimeSpan AdminRetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(200);
+
+    public TimeSpan TokenExpirySafetyBuffer { get; set; } = TimeSpan.FromSeconds(30);
 }

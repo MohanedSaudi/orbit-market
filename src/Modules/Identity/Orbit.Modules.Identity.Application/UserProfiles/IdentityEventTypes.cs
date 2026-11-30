@@ -4,4 +4,5 @@ internal static class IdentityEventTypes
 {
     public const string UserRegistered = "identity.user-registered";
     public const string EmailVerified = "identity.email-verified";
+    public const string UserSuspended = "identity.user-suspended";
 }

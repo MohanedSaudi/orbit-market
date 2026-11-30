@@ -176,7 +176,8 @@ public sealed class KeycloakWebhookValidatorTests
             AdminClientSecret = "secret"
         });
 
-        KeycloakAdminClient client = new(httpClient, options, NullLogger<KeycloakAdminClient>.Instance);
+        using KeycloakAdminTokenCache tokenCache = new();
+        KeycloakAdminClient client = new(httpClient, options, TimeProvider.System, tokenCache, NullLogger<KeycloakAdminClient>.Instance);
 
         Result<string> created = await client.CreateUnverifiedUserAsync("new@orbit.market", "Pass!2026", "Omar Ali", ct);
         Assert.True(created.IsSuccess);

@@ -17,9 +17,13 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
+using Orbit.Modules.Identity.Application.IntegrationEventHandlers;
+using Orbit.Modules.Identity.Application.Roles.GetUserRoles;
 using Orbit.Modules.Identity.Application.UserProfiles.GetMyProfile;
+using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
+using Orbit.Modules.Identity.Infrastructure.Messaging;
 using Orbit.Modules.Identity.Presentation;
 
 namespace Orbit.Modules.Identity.Application.Tests.TestDoubles;
@@ -142,6 +146,57 @@ internal sealed class InMemoryUserProfileRepository : IUserProfileRepository, IU
     }
 }
 
+internal sealed class InMemoryRoleAssignmentRepository(
+    InMemoryUserProfileRepository profiles) : IRoleAssignmentRepository, IRoleAssignmentReadRepository
+{
+    private readonly List<RoleAssignment> _assignments = [];
+
+    public IReadOnlyList<RoleAssignment> Assignments => _assignments;
+
+    public Task<RoleAssignment?> GetByUserIdAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_assignments.FirstOrDefault(x => x.UserId == userId));
+    }
+
+    public Task AddAsync(RoleAssignment assignment, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _assignments.Add(assignment);
+        return Task.CompletedTask;
+    }
+
+    Task<GetUserRolesResponse?> IRoleAssignmentReadRepository.GetByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        UserProfile? profile = profiles.Profiles.FirstOrDefault(p => p.Id.Value == userId);
+        if (profile is null)
+        {
+            return Task.FromResult<GetUserRolesResponse?>(null);
+        }
+
+        RoleAssignment? assignment = _assignments.FirstOrDefault(a => a.UserId.Value == userId);
+        if (assignment is null)
+        {
+            return Task.FromResult<GetUserRolesResponse?>(new GetUserRolesResponse(
+                userId,
+                [],
+                IsSuspended: false,
+                SuspendedAt: null,
+                SuspensionReason: null));
+        }
+
+        return Task.FromResult<GetUserRolesResponse?>(new GetUserRolesResponse(
+            userId,
+            assignment.Roles.Select(r => r.Value).ToArray(),
+            assignment.IsSuspended,
+            assignment.SuspendedAt,
+            assignment.SuspensionReason));
+    }
+}
+
 internal sealed class FakeKeycloakUserProvisioner : IKeycloakUserProvisioner
 {
     private int _sequence;
@@ -169,12 +224,107 @@ internal sealed class FakeKeycloakUserProvisioner : IKeycloakUserProvisioner
     }
 }
 
+internal sealed class FakeKeycloakRoleSynchronizer : IKeycloakRoleSynchronizer
+{
+    public List<(string SubjectId, string RoleName)> GrantedRoles { get; } = [];
+
+    public List<(string SubjectId, string RoleName)> RevokedRoles { get; } = [];
+
+    public List<string> DisabledSubjects { get; } = [];
+
+    public List<string> EnabledSubjects { get; } = [];
+
+    public Error? NextFailure { get; set; }
+
+    public Task<Result> GrantRoleAsync(string keycloakSubjectId, string roleName, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ConsumeFailure() is { } error)
+        {
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        GrantedRoles.Add((keycloakSubjectId, roleName));
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> RevokeRoleAsync(string keycloakSubjectId, string roleName, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ConsumeFailure() is { } error)
+        {
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        RevokedRoles.Add((keycloakSubjectId, roleName));
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> DisableUserAsync(string keycloakSubjectId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ConsumeFailure() is { } error)
+        {
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        DisabledSubjects.Add(keycloakSubjectId);
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> EnableUserAsync(string keycloakSubjectId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ConsumeFailure() is { } error)
+        {
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        EnabledSubjects.Add(keycloakSubjectId);
+        return Task.FromResult(Result.Success());
+    }
+
+    private Error? ConsumeFailure()
+    {
+        Error? error = NextFailure;
+        NextFailure = null;
+        return error;
+    }
+}
+
+internal sealed class InMemoryNotBeforeStore : INotBeforeStore
+{
+    private readonly Dictionary<string, DateTimeOffset> _entries = new(StringComparer.Ordinal);
+
+    public Task SetNotBeforeAsync(
+        string keycloakSubjectId,
+        DateTimeOffset notBeforeUtc,
+        TimeSpan ttl,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _entries[keycloakSubjectId] = notBeforeUtc;
+        return Task.CompletedTask;
+    }
+
+    public Task<DateTimeOffset?> GetNotBeforeAsync(
+        string keycloakSubjectId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_entries.TryGetValue(keycloakSubjectId, out DateTimeOffset value)
+            ? (DateTimeOffset?)value
+            : null);
+    }
+}
+
 /// <summary>
 /// Test <see cref="IIdentityUnitOfWork"/> mirroring production commit semantics: dispatches domain events
 /// via <see cref="IDispatcher"/> and clears them on commit, rolling back (no dispatch) if not committed.
 /// </summary>
 internal sealed class FakeIdentityUnitOfWork(
-    InMemoryUserProfileRepository repository,
+    InMemoryUserProfileRepository profileRepository,
+    InMemoryRoleAssignmentRepository roleAssignmentRepository,
     IDispatcher dispatcher) : IIdentityUnitOfWork
 {
     public int CommitCount { get; private set; }
@@ -182,25 +332,21 @@ internal sealed class FakeIdentityUnitOfWork(
     public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IUnitOfWorkTransaction>(new FakeTransaction(this, repository, dispatcher));
+        return Task.FromResult<IUnitOfWorkTransaction>(
+            new FakeTransaction(this, profileRepository, roleAssignmentRepository, dispatcher));
     }
 
     private sealed class FakeTransaction(
         FakeIdentityUnitOfWork owner,
-        InMemoryUserProfileRepository repository,
+        InMemoryUserProfileRepository profileRepository,
+        InMemoryRoleAssignmentRepository roleAssignmentRepository,
         IDispatcher dispatcher) : IUnitOfWorkTransaction
     {
         public async Task CommitAsync(CancellationToken cancellationToken)
         {
             List<IDomainEvent> pending = [];
-            foreach (UserProfile profile in repository.Profiles)
-            {
-                if (profile.DomainEvents.Count > 0)
-                {
-                    pending.AddRange(profile.DomainEvents);
-                    profile.ClearDomainEvents();
-                }
-            }
+            CollectDomainEvents(profileRepository.Profiles, pending);
+            CollectDomainEvents(roleAssignmentRepository.Assignments, pending);
 
             foreach (IDomainEvent domainEvent in pending)
             {
@@ -213,6 +359,18 @@ internal sealed class FakeIdentityUnitOfWork(
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        private static void CollectDomainEvents(IEnumerable<IHasDomainEvents> aggregates, List<IDomainEvent> pending)
+        {
+            foreach (IHasDomainEvents aggregate in aggregates)
+            {
+                if (aggregate.DomainEvents.Count > 0)
+                {
+                    pending.AddRange(aggregate.DomainEvents);
+                    aggregate.ClearDomainEvents();
+                }
+            }
+        }
     }
 }
 
@@ -237,6 +395,7 @@ internal sealed class TestHeaderAuthHandler(
 {
     public const string SchemeName = "TestAuth";
     public const string SubjectHeader = "X-Test-Sub";
+    public const string RolesHeader = "X-Test-Roles";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -245,7 +404,15 @@ internal sealed class TestHeaderAuthHandler(
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        Claim[] claims = [new Claim("sub", values.ToString())];
+        List<Claim> claims = [new Claim("sub", values.ToString())];
+        if (Request.Headers.TryGetValue(RolesHeader, out var rolesHeader) && !string.IsNullOrWhiteSpace(rolesHeader.ToString()))
+        {
+            foreach (string role in rolesHeader.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+        }
+
         ClaimsIdentity identity = new(claims, SchemeName);
         ClaimsPrincipal principal = new(identity);
         AuthenticationTicket ticket = new(principal, SchemeName);
@@ -262,17 +429,23 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         HttpClient client,
         FakeTimeProvider timeProvider,
         InMemoryUserProfileRepository profiles,
+        InMemoryRoleAssignmentRepository roleAssignments,
         InMemoryIdentityOutbox outbox,
         InMemoryIdentityInbox inbox,
-        FakeKeycloakUserProvisioner keycloakProvisioner)
+        FakeKeycloakUserProvisioner keycloakProvisioner,
+        FakeKeycloakRoleSynchronizer keycloakRoleSynchronizer,
+        InMemoryNotBeforeStore notBeforeStore)
     {
         _app = app;
         Client = client;
         TimeProvider = timeProvider;
         Profiles = profiles;
+        RoleAssignments = roleAssignments;
         Outbox = outbox;
         Inbox = inbox;
         KeycloakProvisioner = keycloakProvisioner;
+        KeycloakRoleSynchronizer = keycloakRoleSynchronizer;
+        NotBeforeStore = notBeforeStore;
     }
 
     public HttpClient Client { get; }
@@ -281,11 +454,17 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
 
     public InMemoryUserProfileRepository Profiles { get; }
 
+    public InMemoryRoleAssignmentRepository RoleAssignments { get; }
+
     public InMemoryIdentityOutbox Outbox { get; }
 
     public InMemoryIdentityInbox Inbox { get; }
 
     public FakeKeycloakUserProvisioner KeycloakProvisioner { get; }
+
+    public FakeKeycloakRoleSynchronizer KeycloakRoleSynchronizer { get; }
+
+    public InMemoryNotBeforeStore NotBeforeStore { get; }
 
     public IServiceProvider Services => _app.Services;
 
@@ -296,9 +475,12 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
     {
         FakeTimeProvider timeProvider = new(initialTime ?? new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
         InMemoryUserProfileRepository profiles = new();
+        InMemoryRoleAssignmentRepository roleAssignments = new(profiles);
         InMemoryIdentityOutbox outbox = new();
         InMemoryIdentityInbox inbox = new();
         FakeKeycloakUserProvisioner keycloakProvisioner = new();
+        FakeKeycloakRoleSynchronizer keycloakRoleSynchronizer = new();
+        InMemoryNotBeforeStore notBeforeStore = new();
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -307,9 +489,14 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton(profiles);
         builder.Services.AddSingleton<IUserProfileRepository>(profiles);
         builder.Services.AddSingleton<IUserProfileReadRepository>(profiles);
+        builder.Services.AddSingleton(roleAssignments);
+        builder.Services.AddSingleton<IRoleAssignmentRepository>(roleAssignments);
+        builder.Services.AddSingleton<IRoleAssignmentReadRepository>(roleAssignments);
         builder.Services.AddSingleton<IIdentityOutbox>(outbox);
         builder.Services.AddSingleton<IIdentityInbox>(inbox);
         builder.Services.AddSingleton<IKeycloakUserProvisioner>(keycloakProvisioner);
+        builder.Services.AddSingleton<IKeycloakRoleSynchronizer>(keycloakRoleSynchronizer);
+        builder.Services.AddSingleton<INotBeforeStore>(notBeforeStore);
         builder.Services.AddScoped<FakeIdentityUnitOfWork>();
         builder.Services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
         builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
@@ -324,13 +511,15 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
 
         builder.Services.AddScoped<IKeycloakWebhookValidator, KeycloakWebhookValidator>();
         builder.Services.AddSingleton<IKeycloakEventMapper, KeycloakEventMapper>();
+        builder.Services.AddIdentityConsumers();
 
         builder.Services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IIdentityUnitOfWork>());
 
         builder.Services.AddAuthentication(TestHeaderAuthHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, TestHeaderAuthHandler>(TestHeaderAuthHandler.SchemeName, _ => { });
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorization(options =>
+            options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin")));
 
         builder.Services.AddRateLimiter(options =>
         {
@@ -357,9 +546,12 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
             app.GetTestClient(),
             timeProvider,
             profiles,
+            roleAssignments,
             outbox,
             inbox,
-            keycloakProvisioner);
+            keycloakProvisioner,
+            keycloakRoleSynchronizer,
+            notBeforeStore);
     }
 
     public async ValueTask DisposeAsync()
