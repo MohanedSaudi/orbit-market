@@ -1,0 +1,62 @@
+namespace Orbit.Bff.Security;
+
+internal sealed class BffOptions
+{
+    public const string SectionName = "Bff";
+
+    public BffOidcOptions Oidc { get; set; } = new();
+
+    public BffSecurityOptions Security { get; set; } = new();
+
+    public BffSessionOptions Session { get; set; } = new();
+
+    public BffBackchannelLogoutOptions BackchannelLogout { get; set; } = new();
+}
+
+internal sealed class BffOidcOptions
+{
+    public string Authority { get; set; } = "http://localhost:8080/realms/orbit";
+
+    public string ClientId { get; set; } = "orbit-bff";
+
+    public string ClientSecret { get; set; } = string.Empty;
+
+    public bool RequireHttpsMetadata { get; set; } = true;
+
+    public string Scope { get; set; } = "openid profile email";
+}
+
+internal sealed class BffSecurityOptions
+{
+    public string CsrfHeaderName { get; set; } = "X-CSRF";
+
+    public string CsrfHeaderValue { get; set; } = "1";
+
+    public int HstsMaxAgeSeconds { get; set; } = 31_536_000;
+
+    public IList<string> AllowedOrigins { get; } = [];
+}
+
+internal sealed class BffSessionOptions
+{
+    public string CookieName { get; set; } = "__Host-orbit.sid";
+
+    public int IdleTimeoutMinutes { get; set; } = 30;
+
+    public int MaxLifetimeHours { get; set; } = 12;
+
+    public int RefreshBeforeExpirySeconds { get; set; } = 60;
+
+    public int RefreshLockSeconds { get; set; } = 10;
+
+    public string KeyPrefix { get; set; } = "orbit:bff";
+
+    public string RevokedSidKeyPrefix { get; set; } = "orbit:revoked:sid";
+}
+
+internal sealed class BffBackchannelLogoutOptions
+{
+    public string DownstreamPath { get; set; } = "/api/v1/identity/backchannel-logout";
+
+    public bool ForwardToDownstream { get; set; } = true;
+}
