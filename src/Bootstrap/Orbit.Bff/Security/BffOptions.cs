@@ -11,6 +11,8 @@ internal sealed class BffOptions
     public BffSessionOptions Session { get; set; } = new();
 
     public BffBackchannelLogoutOptions BackchannelLogout { get; set; } = new();
+
+    public BffSecurityIncidentCallbackOptions SecurityIncidentCallback { get; set; } = new();
 }
 
 internal sealed class BffOidcOptions
@@ -59,4 +61,17 @@ internal sealed class BffBackchannelLogoutOptions
     public string DownstreamPath { get; set; } = "/api/v1/identity/backchannel-logout";
 
     public bool ForwardToDownstream { get; set; } = true;
+}
+
+internal sealed class BffSecurityIncidentCallbackOptions
+{
+    public bool Enabled { get; set; } = true;
+
+    public string DownstreamPath { get; set; } = "/api/v1/identity/webhooks/keycloak";
+
+    public string SigningSecret { get; set; } = string.Empty;
+
+    public string SignatureHeader { get; set; } = "X-Keycloak-Signature";
+
+    public string TimestampHeader { get; set; } = "X-Keycloak-Timestamp";
 }

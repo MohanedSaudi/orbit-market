@@ -39,6 +39,12 @@ internal static class IdentityTelemetry
 
     public static readonly Counter<long> Revocations =
         Meter.CreateCounter<long>("orbit.auth.revocations", "{revocation}", "Session and token revocations by source and outcome.");
+
+    public static readonly Counter<long> SecurityIncidents =
+        Meter.CreateCounter<long>("orbit.identity.security_incidents", "{incident}", "Security incidents raised by event type and severity.");
+
+    public static readonly Counter<long> SecurityEvents =
+        Meter.CreateCounter<long>("orbit.identity.security_events", "{event}", "Security audit events recorded by event type.");
 }
 
 internal static partial class IdentityLog
@@ -156,4 +162,28 @@ internal static partial class IdentityLog
         Level = LogLevel.Warning,
         Message = "Back-channel logout rejected ({Reason}).")]
     public static partial void BackChannelLogoutRejected(ILogger logger, string reason);
+
+    [LoggerMessage(
+        EventId = 4120,
+        Level = LogLevel.Warning,
+        Message = "Security incident '{IncidentId}' raised for user '{UserId}' (eventType={EventType}, severity={Severity}).")]
+    public static partial void SecurityIncidentRaised(ILogger logger, Guid incidentId, Guid userId, string eventType, string severity);
+
+    [LoggerMessage(
+        EventId = 4121,
+        Level = LogLevel.Information,
+        Message = "Password change recorded for user '{UserId}'; revoked {RevokedCount} other session(s).")]
+    public static partial void PasswordChangedRecorded(ILogger logger, Guid userId, int revokedCount);
+
+    [LoggerMessage(
+        EventId = 4122,
+        Level = LogLevel.Information,
+        Message = "MFA enrollment recorded for user '{UserId}' (factorType={FactorType}).")]
+    public static partial void MfaEnrolledRecorded(ILogger logger, Guid userId, string factorType);
+
+    [LoggerMessage(
+        EventId = 4123,
+        Level = LogLevel.Warning,
+        Message = "Account lockout recorded for user '{UserId}' (incidentId={IncidentId}).")]
+    public static partial void AccountLockedRecorded(ILogger logger, Guid userId, Guid incidentId);
 }

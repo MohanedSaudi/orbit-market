@@ -116,6 +116,78 @@ internal sealed class SecurityIncident : AggregateRoot<SecurityIncidentId>
         return incidentResult;
     }
 
+    public static Result<SecurityIncident> RecordPasswordChanged(
+        UserId userId,
+        string? ipAddress,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(userId);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        Result<SecurityEvent> eventResult = SecurityEvent.Create(
+            SecurityEventTypes.PasswordChanged,
+            "User password changed.",
+            ipAddress,
+            null,
+            now);
+
+        if (eventResult.IsFailure)
+        {
+            return eventResult.Error;
+        }
+
+        SecurityIncidentId id = SecurityIncidentId.New(timeProvider);
+        SecurityIncident record = new(id, userId, sessionId: null, IncidentSeverity.Low, eventResult.Value, now);
+        record.RaiseDomainEvent(new PasswordChangedDomainEvent(
+            StronglyTypedId.NewGuid(timeProvider),
+            now,
+            userId,
+            eventResult.Value.IpAddress));
+
+        return Result.Success(record);
+    }
+
+    public static Result<SecurityIncident> RecordMfaEnrolled(
+        UserId userId,
+        string factorType,
+        string? ipAddress,
+        string? userAgent,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(userId);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (string.IsNullOrWhiteSpace(factorType))
+        {
+            return SecurityIncidentErrors.FactorTypeRequired;
+        }
+
+        string normalizedFactor = factorType.Trim();
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        Result<SecurityEvent> eventResult = SecurityEvent.Create(
+            SecurityEventTypes.MfaEnrolled,
+            $"MFA factor enrolled ({normalizedFactor}).",
+            ipAddress,
+            userAgent,
+            now);
+
+        if (eventResult.IsFailure)
+        {
+            return eventResult.Error;
+        }
+
+        SecurityIncidentId id = SecurityIncidentId.New(timeProvider);
+        SecurityIncident record = new(id, userId, sessionId: null, IncidentSeverity.Low, eventResult.Value, now);
+        record.RaiseDomainEvent(new MfaEnrolledDomainEvent(
+            StronglyTypedId.NewGuid(timeProvider),
+            now,
+            userId,
+            normalizedFactor));
+
+        return Result.Success(record);
+    }
+
     public Result Resolve(string resolutionNote, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);

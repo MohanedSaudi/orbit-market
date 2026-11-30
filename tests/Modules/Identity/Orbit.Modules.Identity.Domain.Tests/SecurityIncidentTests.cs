@@ -124,4 +124,45 @@ public sealed class SecurityIncidentTests
         Assert.True(result.IsFailure);
         Assert.Equal(ErrorType.Validation, result.Error.Type);
     }
+
+    [Fact]
+    public void RecordPasswordChanged_CreatesAuditRecord_AndRaisesOnlyPasswordChangedDomainEvent()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        UserId userId = UserId.New(clock);
+
+        Result<SecurityIncident> result = SecurityIncident.RecordPasswordChanged(userId, "198.51.100.5", clock);
+
+        Assert.True(result.IsSuccess);
+        SecurityIncident record = result.Value;
+        Assert.Equal(IncidentSeverity.Low, record.Severity);
+        Assert.Equal(SecurityEventTypes.PasswordChanged, record.Event.EventType);
+        Assert.Equal("198.51.100.5", record.Event.IpAddress);
+        Assert.Empty(record.DomainEvents.OfType<SecurityIncidentRaisedDomainEvent>());
+        PasswordChangedDomainEvent ev = Assert.Single(record.DomainEvents.OfType<PasswordChangedDomainEvent>());
+        Assert.Equal(userId, ev.UserId);
+        Assert.Equal("198.51.100.5", ev.IpAddress);
+    }
+
+    [Fact]
+    public void RecordMfaEnrolled_CreatesAuditRecord_AndRaisesOnlyMfaEnrolledDomainEvent()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        UserId userId = UserId.New(clock);
+
+        Result<SecurityIncident> result = SecurityIncident.RecordMfaEnrolled(userId, " TOTP ", "198.51.100.8", "Firefox", clock);
+
+        Assert.True(result.IsSuccess);
+        SecurityIncident record = result.Value;
+        Assert.Equal(IncidentSeverity.Low, record.Severity);
+        Assert.Equal(SecurityEventTypes.MfaEnrolled, record.Event.EventType);
+        Assert.Empty(record.DomainEvents.OfType<SecurityIncidentRaisedDomainEvent>());
+        MfaEnrolledDomainEvent ev = Assert.Single(record.DomainEvents.OfType<MfaEnrolledDomainEvent>());
+        Assert.Equal(userId, ev.UserId);
+        Assert.Equal("TOTP", ev.FactorType);
+
+        Result<SecurityIncident> invalid = SecurityIncident.RecordMfaEnrolled(userId, " ", null, null, clock);
+        Assert.True(invalid.IsFailure);
+        Assert.Equal(ErrorType.Validation, invalid.Error.Type);
+    }
 }

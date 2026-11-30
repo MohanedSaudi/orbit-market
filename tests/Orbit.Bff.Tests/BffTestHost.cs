@@ -30,6 +30,7 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
     public const string ClientId = "orbit-bff";
     public const string ClientSecret = "test-bff-client-secret";
     public const string ApiBaseAddress = "https://orbit-api.internal";
+    public const string SecurityCallbackSecret = "test-bff-security-incident-secret";
 
     public ManualTimeProvider Clock { get; } = new(DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds()));
 
@@ -118,6 +119,9 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
                 ["Bff:Security:AllowedOrigins:1"] = "https://localhost:5001",
                 ["Bff:Session:RefreshBeforeExpirySeconds"] = "60",
                 ["Bff:BackchannelLogout:DownstreamPath"] = "/api/v1/identity/backchannel-logout",
+                ["Bff:SecurityIncidentCallback:Enabled"] = "true",
+                ["Bff:SecurityIncidentCallback:DownstreamPath"] = "/api/v1/identity/webhooks/keycloak",
+                ["Bff:SecurityIncidentCallback:SigningSecret"] = SecurityCallbackSecret,
                 ["ReverseProxy:Clusters:orbit-api:Destinations:default:Address"] = ApiBaseAddress,
             });
         });
@@ -280,7 +284,8 @@ internal sealed record CapturedDownstreamRequest(
     Uri RequestUri,
     string? AuthorizationHeader,
     string? CookieHeader,
-    string Body);
+    string Body,
+    IReadOnlyDictionary<string, string>? Headers = null);
 
 internal sealed class StubDownstreamApiHandler : HttpMessageHandler
 {
@@ -306,12 +311,19 @@ internal sealed class StubDownstreamApiHandler : HttpMessageHandler
             ? string.Join("; ", cookies)
             : null;
 
+        Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, IEnumerable<string>> header in request.Headers)
+        {
+            headers[header.Key] = string.Join(", ", header.Value);
+        }
+
         _captured.Enqueue(new CapturedDownstreamRequest(
             request.Method,
             request.RequestUri!,
             authHeader,
             cookieHeader,
-            body));
+            body,
+            headers));
 
         HttpResponseMessage response = new(HttpStatusCode.OK)
         {
@@ -360,6 +372,12 @@ internal sealed class FakeKeycloakHandler : HttpMessageHandler
     public string? LastIssuedIdToken { get; private set; }
 
     public TimeSpan RefreshLatency { get; set; } = TimeSpan.Zero;
+
+    public void MarkRefreshTokenAlreadyRotated(string refreshToken)
+    {
+        _refreshTokens.TryRemove(refreshToken, out _);
+        _usedRefreshTokens[refreshToken] = true;
+    }
 
     public string IssueAuthorizationCode(
         string codeChallenge,

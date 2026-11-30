@@ -11,7 +11,12 @@ internal sealed record KeycloakWebhookEnvelope(
     string? Email,
     string? DisplayName,
     string? PhoneNumber,
-    string RawPayload);
+    string RawPayload,
+    string? SessionId = null,
+    string? IpAddress = null,
+    string? Error = null,
+    string? CredentialType = null,
+    string? Reason = null);
 
 internal sealed record WebhookValidationOutcome(bool IsValid, Error? Error)
 {

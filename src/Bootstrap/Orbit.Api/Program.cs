@@ -1,10 +1,13 @@
 using System.Threading.RateLimiting;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Orbit.Api.Middleware;
 using Orbit.Api.Observability;
+using Orbit.Api.Security;
+using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
@@ -19,7 +22,13 @@ builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddOrbitPersistence();
 builder.Services.AddAuthentication();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
+    options.AddStepUpMfaPolicy();
+});
+builder.Services.AddSingleton<IAuthorizationHandler, StepUpAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StepUpAuthorizationMiddlewareResultHandler>();
 
 builder.Services.Configure<SessionRevocationMiddlewareOptions>(
     builder.Configuration.GetSection(SessionRevocationMiddlewareOptions.SectionName));

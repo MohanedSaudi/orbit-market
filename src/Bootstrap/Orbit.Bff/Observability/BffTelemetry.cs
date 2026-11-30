@@ -22,6 +22,9 @@ internal static class BffTelemetry
 
     public static readonly Counter<long> BackchannelLogoutReceived =
         Meter.CreateCounter<long>("orbit.bff.backchannel_logout.received", description: "Validated OIDC back-channel logout events processed.");
+
+    public static readonly Counter<long> RefreshTokenReuseDetected =
+        Meter.CreateCounter<long>("orbit.bff.token.refresh.reuse_detected", description: "Refresh token reuse / invalid_grant detections during server-side token rotation.");
 }
 
 internal static partial class BffLog
@@ -43,4 +46,10 @@ internal static partial class BffLog
 
     [LoggerMessage(EventId = 1006, Level = LogLevel.Warning, Message = "BFF failed to forward back-channel logout to Orbit.Api: status {StatusCode}.")]
     public static partial void BackchannelLogoutForwardFailed(ILogger logger, int statusCode);
+
+    [LoggerMessage(EventId = 1007, Level = LogLevel.Warning, Message = "BFF detected refresh token reuse (invalid_grant) for sid {Sid}; revoking session and raising security incident.")]
+    public static partial void RefreshTokenReuseDetected(ILogger logger, string sid);
+
+    [LoggerMessage(EventId = 1008, Level = LogLevel.Warning, Message = "BFF failed to deliver refresh-token reuse security incident callback to Orbit.Api: status {StatusCode}.")]
+    public static partial void SecurityIncidentCallbackFailed(ILogger logger, int statusCode);
 }
