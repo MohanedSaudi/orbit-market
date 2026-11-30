@@ -24,6 +24,18 @@ internal static class IdentityTelemetry
 
     public static readonly Counter<long> Webhooks =
         Meter.CreateCounter<long>("orbit.identity.webhooks", "{webhook}", "Keycloak webhook deliveries by outcome.");
+
+    public static readonly Counter<long> RoleChanges =
+        Meter.CreateCounter<long>("orbit.identity.role_changes", "{change}", "Role grant and revoke operations by outcome.");
+
+    public static readonly Counter<long> UserSuspensions =
+        Meter.CreateCounter<long>("orbit.identity.user_suspensions", "{action}", "User suspension and reinstatement actions by outcome.");
+
+    public static readonly Counter<long> KeycloakAdminCalls =
+        Meter.CreateCounter<long>("orbit.identity.keycloak_admin_calls", "{call}", "Keycloak Admin REST API calls by operation and outcome.");
+
+    public static readonly Counter<long> ConsumerEvents =
+        Meter.CreateCounter<long>("orbit.identity.consumer_events", "{event}", "Cross-module integration events processed by Identity.");
 }
 
 internal static partial class IdentityLog
@@ -69,4 +81,46 @@ internal static partial class IdentityLog
         Level = LogLevel.Information,
         Message = "Keycloak webhook event '{EventId}' ({EventType}) outcome: {Outcome}.")]
     public static partial void WebhookProcessed(ILogger logger, Guid eventId, string eventType, string outcome);
+
+    [LoggerMessage(
+        EventId = 4108,
+        Level = LogLevel.Information,
+        Message = "Role '{RoleName}' granted to user '{UserId}'.")]
+    public static partial void RoleGranted(ILogger logger, Guid userId, string roleName);
+
+    [LoggerMessage(
+        EventId = 4109,
+        Level = LogLevel.Information,
+        Message = "Role '{RoleName}' revoked from user '{UserId}' (reason={Reason}).")]
+    public static partial void RoleRevoked(ILogger logger, Guid userId, string roleName, string reason);
+
+    [LoggerMessage(
+        EventId = 4110,
+        Level = LogLevel.Warning,
+        Message = "User '{UserId}' suspended (reason={Reason}).")]
+    public static partial void UserSuspended(ILogger logger, Guid userId, string reason);
+
+    [LoggerMessage(
+        EventId = 4111,
+        Level = LogLevel.Information,
+        Message = "User '{UserId}' reinstated.")]
+    public static partial void UserReinstated(ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 4112,
+        Level = LogLevel.Error,
+        Message = "Keycloak synchronization failed for user '{UserId}' during '{Operation}' ({ErrorCode}).")]
+    public static partial void KeycloakSyncFailed(ILogger logger, Guid userId, string operation, string errorCode);
+
+    [LoggerMessage(
+        EventId = 4113,
+        Level = LogLevel.Information,
+        Message = "Integration event '{EventId}' ({EventType}) for user '{UserId}' outcome: {Outcome}.")]
+    public static partial void ConsumerEventProcessed(ILogger logger, Guid eventId, string eventType, Guid userId, string outcome);
+
+    [LoggerMessage(
+        EventId = 4114,
+        Level = LogLevel.Information,
+        Message = "Staff invitation event '{EventId}' for store '{StoreId}' deferred because no registered user profile matched.")]
+    public static partial void StaffInvitationDeferred(ILogger logger, Guid eventId, Guid storeId);
 }

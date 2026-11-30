@@ -11,9 +11,13 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.UserProfiles;
 using Orbit.Modules.Identity.Contracts.IntegrationEvents;
+using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
+using Orbit.Modules.Identity.Infrastructure.Messaging;
 using Orbit.Modules.Identity.Infrastructure.Persistence;
+using Orbit.Modules.Identity.Infrastructure.Redis;
+using Orbit.Modules.Identity.Infrastructure.Roles;
 using Orbit.Modules.Identity.Infrastructure.UserProfiles;
 
 namespace Orbit.Modules.Identity.Infrastructure;
@@ -47,8 +51,11 @@ public static class IdentityModule
 
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<IUserProfileReadRepository, DapperUserProfileReadRepository>();
+        services.AddScoped<IRoleAssignmentRepository, RoleAssignmentRepository>();
+        services.AddScoped<IRoleAssignmentReadRepository, DapperRoleAssignmentReadRepository>();
         services.AddScoped<IIdentityOutbox, IdentityOutbox>();
         services.AddScoped<IIdentityInbox, IdentityInbox>();
+        services.TryAddSingleton<INotBeforeStore, NotBeforeStore>();
 
         if (configuration is not null)
         {
@@ -61,7 +68,14 @@ public static class IdentityModule
 
         services.AddScoped<IKeycloakWebhookValidator, KeycloakWebhookValidator>();
         services.AddSingleton<IKeycloakEventMapper, KeycloakEventMapper>();
-        services.AddHttpClient<IKeycloakUserProvisioner, KeycloakAdminClient>();
+        services.AddSingleton<KeycloakAdminTokenCache>();
+        services.AddTransient<KeycloakResilienceHandler>();
+        services.AddHttpClient<KeycloakAdminClient>()
+            .AddHttpMessageHandler<KeycloakResilienceHandler>();
+        services.AddTransient<IKeycloakUserProvisioner>(sp => sp.GetRequiredService<KeycloakAdminClient>());
+        services.AddTransient<IKeycloakRoleSynchronizer, KeycloakRoleSynchronizer>();
+
+        services.AddIdentityConsumers();
 
         services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IIdentityUnitOfWork>());
@@ -76,6 +90,8 @@ public static class IdentityModule
 
         registry.Register<UserRegisteredIntegrationEvent>(IdentityEventTypes.UserRegistered, version: 1);
         registry.Register<EmailVerifiedIntegrationEvent>(IdentityEventTypes.EmailVerified, version: 1);
+        registry.Register<UserSuspendedIntegrationEvent>(IdentityEventTypes.UserSuspended, version: 1);
+        registry.RegisterIdentityConsumedEvents();
 
         return registry;
     }

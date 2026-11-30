@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 using Orbit.Bff.Authentication;
+using Orbit.Bff.Observability;
 using Orbit.Bff.Proxy;
 using Orbit.Bff.Security;
 using Orbit.Bff.Sessions;
@@ -16,7 +17,7 @@ using StackExchange.Redis;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults();
+builder.AddBffObservability();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 
@@ -175,6 +176,7 @@ builder.Services.AddReverseProxy()
 
 WebApplication app = builder.Build();
 
+app.UseBffObservability();
 app.UseMiddleware<BffSecurityHeadersMiddleware>();
 app.UseMiddleware<BffCsrfMiddleware>();
 app.UseAuthentication();

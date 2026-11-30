@@ -1,13 +1,16 @@
+using Microsoft.AspNetCore.Builder;
+
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.ServiceDefaults;
+using Orbit.Worker.Observability;
 using Orbit.Worker.Outbox;
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults();
+builder.AddWorkerObservability();
 builder.Services.AddOrbitPersistence();
 
 IntegrationEventTypeRegistry eventTypeRegistry = new();
@@ -38,5 +41,9 @@ if (!string.IsNullOrWhiteSpace(rabbitMqConnectionString))
     builder.Services.AddOrbitOutboxPublisherWorker(new OutboxPublisherOptions());
 }
 
-using IHost host = builder.Build();
-host.Run();
+WebApplication app = builder.Build();
+
+app.UseWorkerObservability();
+app.MapDefaultEndpoints();
+
+await app.RunAsync();
