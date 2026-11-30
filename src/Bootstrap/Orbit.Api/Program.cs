@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.RateLimiting;
 
+using Orbit.Api.Observability;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
@@ -9,7 +10,7 @@ using Orbit.ServiceDefaults;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults();
+builder.AddApiObservability();
 builder.Services.AddProblemDetails();
 builder.Services.AddOrbitPersistence();
 builder.Services.AddAuthentication();
@@ -39,6 +40,7 @@ else if (!builder.Environment.IsDevelopment())
 
 WebApplication app = builder.Build();
 
+app.UseApiObservability();
 app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
