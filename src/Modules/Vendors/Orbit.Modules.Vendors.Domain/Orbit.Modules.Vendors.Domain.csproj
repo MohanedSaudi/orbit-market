@@ -8,6 +8,7 @@
     <InternalsVisibleTo Include="Orbit.Modules.Vendors.Application" />
     <InternalsVisibleTo Include="Orbit.Modules.Vendors.Infrastructure" />
     <InternalsVisibleTo Include="Orbit.Modules.Vendors.Domain.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Vendors.Application.Tests" />
   </ItemGroup>
 
 </Project>

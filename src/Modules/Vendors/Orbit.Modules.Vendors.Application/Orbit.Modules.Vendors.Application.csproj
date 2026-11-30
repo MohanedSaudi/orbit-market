@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Identity\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Vendors.Domain\Orbit.Modules.Vendors.Domain.csproj" />
   </ItemGroup>
@@ -9,6 +10,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Vendors.Infrastructure" />
     <InternalsVisibleTo Include="Orbit.Modules.Vendors.Presentation" />
+    <InternalsVisibleTo Include="Orbit.Modules.Vendors.Application.Tests" />
   </ItemGroup>
 
 </Project>

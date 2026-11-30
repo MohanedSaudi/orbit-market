@@ -309,10 +309,14 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.identity.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.vendors.application": {
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
         }
