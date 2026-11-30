@@ -9,8 +9,10 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Application.Abstractions;
+using Orbit.Modules.Identity.Application.PublicApi;
 using Orbit.Modules.Identity.Application.Sessions;
 using Orbit.Modules.Identity.Application.UserProfiles;
+using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.IntegrationEvents;
 using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.Security;
@@ -52,7 +54,8 @@ public static class IdentityModule
 
         services.AddScoped<IdentityUnitOfWork>();
         services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<IdentityUnitOfWork>());
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IdentityUnitOfWork>());
+        services.AddModuleUnitOfWork<IIdentityUnitOfWork, IIdentityUnitOfWork>();
+        services.AddScoped<IIdentityApi, IdentityApi>();
 
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<IUserProfileReadRepository, DapperUserProfileReadRepository>();

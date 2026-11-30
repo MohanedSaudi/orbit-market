@@ -21,8 +21,10 @@ using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.IntegrationEventHandlers;
+using Orbit.Modules.Identity.Application.PublicApi;
 using Orbit.Modules.Identity.Application.Roles.GetUserRoles;
 using Orbit.Modules.Identity.Application.UserProfiles.GetMyProfile;
+using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.Dtos;
 using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.Security;
@@ -139,7 +141,20 @@ internal sealed class InMemoryUserProfileRepository : IUserProfileRepository, IU
             return Task.FromResult<GetMyProfileResponse?>(null);
         }
 
-        return Task.FromResult<GetMyProfileResponse?>(new GetMyProfileResponse(
+        return Task.FromResult<GetMyProfileResponse?>(ToResponse(profile));
+    }
+
+    public Task<GetMyProfileResponse?> GetByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        UserProfile? profile = _profiles.FirstOrDefault(p => p.Id.Value == userId);
+        return Task.FromResult(profile is null ? null : ToResponse(profile));
+    }
+
+    private static GetMyProfileResponse ToResponse(UserProfile profile) =>
+        new(
             profile.Id.Value,
             profile.KeycloakSubjectId,
             profile.Email?.Value,
@@ -148,8 +163,7 @@ internal sealed class InMemoryUserProfileRepository : IUserProfileRepository, IU
             profile.EmailVerified,
             profile.EmailVerifiedAt,
             profile.Status.ToString(),
-            profile.CreatedAt));
-    }
+            profile.CreatedAt);
 }
 
 internal sealed class InMemoryRoleAssignmentRepository(
@@ -847,7 +861,8 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton<ISessionRevocationStore>(sessionRevocationStore);
         builder.Services.AddScoped<FakeIdentityUnitOfWork>();
         builder.Services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
-        builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
+        builder.Services.AddModuleUnitOfWork<IIdentityUnitOfWork, IIdentityUnitOfWork>();
+        builder.Services.AddScoped<IIdentityApi, IdentityApi>();
 
         builder.Services.Configure<KeycloakOptions>(options =>
         {

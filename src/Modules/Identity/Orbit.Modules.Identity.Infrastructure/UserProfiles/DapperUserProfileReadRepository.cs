@@ -26,20 +26,61 @@ internal sealed class DapperUserProfileReadRepository(
         LIMIT 1;
         """;
 
+    private const string GetByUserIdSql = """
+        SELECT id AS UserId,
+               keycloak_subject_id AS KeycloakSubjectId,
+               email AS Email,
+               phone_number AS PhoneNumber,
+               display_name AS DisplayName,
+               email_verified AS EmailVerified,
+               email_verified_at AS EmailVerifiedAt,
+               status AS Status,
+               created_at AS CreatedAt
+        FROM "identity".user_profiles
+        WHERE id = @UserId
+        LIMIT 1;
+        """;
+
     public async Task<GetMyProfileResponse?> GetByKeycloakSubjectIdAsync(
         string keycloakSubjectId,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keycloakSubjectId);
 
+        return await QuerySingleAsync(
+            GetBySubjectSql,
+            new { KeycloakSubjectId = keycloakSubjectId },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<GetMyProfileResponse?> GetByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (userId == Guid.Empty)
+        {
+            return null;
+        }
+
+        return await QuerySingleAsync(
+            GetByUserIdSql,
+            new { UserId = userId },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<GetMyProfileResponse?> QuerySingleAsync(
+        string sql,
+        object parameters,
+        CancellationToken cancellationToken)
+    {
         await using DbConnection connection = await connectionFactory
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
         UserProfileRow? row = await connection.QuerySingleOrDefaultAsync<UserProfileRow>(
             new CommandDefinition(
-                commandText: GetBySubjectSql,
-                parameters: new { KeycloakSubjectId = keycloakSubjectId },
+                commandText: sql,
+                parameters: parameters,
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
         if (row is null)

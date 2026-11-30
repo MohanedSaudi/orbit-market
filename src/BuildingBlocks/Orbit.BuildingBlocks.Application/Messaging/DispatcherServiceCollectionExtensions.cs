@@ -117,6 +117,7 @@ public static class DispatcherServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<DispatcherCache>();
         services.TryAddSingleton<DispatcherInstrumentation>();
+        services.TryAddSingleton<IUnitOfWorkResolver, ModuleUnitOfWorkResolver>();
         services.TryAddSingleton(typeof(INotificationPublisher), options.NotificationPublisherType);
         services.TryAddTransient<IDispatcher, Dispatcher>();
 
