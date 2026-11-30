@@ -73,6 +73,42 @@ public sealed partial class BffSecurityHeadersAndCsrfTests
     }
 
     [Fact]
+    public async Task BffApiRoute_RewritesUnversionedBffApiPathToApiV1WithBearerToken()
+    {
+        using BffTestHost host = new();
+        using HttpClient client = host.CreateBffClient();
+        SignedInSession session = await host.SignInAsync(client);
+
+        using HttpRequestMessage request = new(HttpMethod.Delete, "/bff/api/identity/sessions/sess-lost-phone");
+        request.Headers.Add("X-CSRF", "1");
+        request.Headers.Add("Origin", BffTestHost.TrustedOrigin);
+
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        CapturedDownstreamRequest forwarded = Assert.Single(host.DownstreamApi.CapturedRequests);
+        Assert.Equal(HttpMethod.Delete, forwarded.Method);
+        Assert.Equal("/api/v1/identity/sessions/sess-lost-phone", forwarded.RequestUri.PathAndQuery);
+        Assert.Equal($"Bearer {session.AccessToken}", forwarded.AuthorizationHeader);
+    }
+
+    [Fact]
+    public async Task BffApiVersionedRoute_PreservesV1PrefixWithoutDoubling()
+    {
+        using BffTestHost host = new();
+        using HttpClient client = host.CreateBffClient();
+        _ = await host.SignInAsync(client);
+
+        using HttpResponseMessage response = await client.GetAsync(
+            new Uri("/bff/api/v1/identity/profiles/me", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        CapturedDownstreamRequest forwarded = Assert.Single(host.DownstreamApi.CapturedRequests);
+        Assert.Equal("/api/v1/identity/profiles/me", forwarded.RequestUri.PathAndQuery);
+    }
+
+    [Fact]
     public async Task Logout_WithoutCsrfHeader_Returns403()
     {
         using BffTestHost host = new();
