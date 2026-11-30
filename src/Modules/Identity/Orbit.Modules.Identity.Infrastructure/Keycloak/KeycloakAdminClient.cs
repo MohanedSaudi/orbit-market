@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.Roles;
+using Orbit.Modules.Identity.Application.Sessions;
 using Orbit.Modules.Identity.Application.UserProfiles;
 
 namespace Orbit.Modules.Identity.Infrastructure.Keycloak;
@@ -137,6 +138,73 @@ internal sealed partial class KeycloakAdminClient(
         }
 
         return MapAdminFailure("set_user_enabled", response.StatusCode);
+    }
+
+    public async Task<Result> RevokeSessionAsync(
+        string keycloakSessionId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(keycloakSessionId);
+
+        if (!TryGetValidConfig(out KeycloakOptions cfg))
+        {
+            return SessionApplicationErrors.KeycloakSessionRevocationFailed;
+        }
+
+        string baseUrl = cfg.BaseUrl.TrimEnd('/');
+        Uri sessionUri = new($"{baseUrl}/admin/realms/{Uri.EscapeDataString(cfg.Realm)}/sessions/{Uri.EscapeDataString(keycloakSessionId.Trim())}");
+
+        using HttpResponseMessage? response = await SendAuthenticatedAsync(
+            cfg,
+            () => new HttpRequestMessage(HttpMethod.Delete, sessionUri),
+            cancellationToken).ConfigureAwait(false);
+
+        if (response is null)
+        {
+            return SessionApplicationErrors.KeycloakSessionRevocationFailed;
+        }
+
+        if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return Result.Success();
+        }
+
+        LogAdminHttpFailure(logger, "revoke_session", (int)response.StatusCode);
+        return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+            ? RoleApplicationErrors.KeycloakUnauthorized
+            : SessionApplicationErrors.KeycloakSessionRevocationFailed;
+    }
+
+    public async Task<Result> LogoutUserAsync(
+        string keycloakSubjectId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(keycloakSubjectId);
+
+        if (!TryGetValidConfig(out KeycloakOptions cfg))
+        {
+            return SessionApplicationErrors.KeycloakSessionRevocationFailed;
+        }
+
+        string baseUrl = cfg.BaseUrl.TrimEnd('/');
+        Uri logoutUri = new($"{baseUrl}/admin/realms/{Uri.EscapeDataString(cfg.Realm)}/users/{Uri.EscapeDataString(keycloakSubjectId.Trim())}/logout");
+
+        using HttpResponseMessage? response = await SendAuthenticatedAsync(
+            cfg,
+            () => new HttpRequestMessage(HttpMethod.Post, logoutUri),
+            cancellationToken).ConfigureAwait(false);
+
+        if (response is null)
+        {
+            return SessionApplicationErrors.KeycloakSessionRevocationFailed;
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            return Result.Success();
+        }
+
+        return MapAdminFailure("logout_user", response.StatusCode);
     }
 
     private async Task<Result> ModifyRealmRoleMappingAsync(

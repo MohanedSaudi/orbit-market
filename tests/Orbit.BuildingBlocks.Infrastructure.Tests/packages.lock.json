@@ -574,7 +574,8 @@
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Presentation": "[1.0.0, )",
-          "Orbit.ServiceDefaults": "[1.0.0, )"
+          "Orbit.ServiceDefaults": "[1.0.0, )",
+          "StackExchange.Redis": "[3.4.35, )"
         }
       },
       "orbit.bff": {
@@ -648,6 +649,7 @@
       "orbit.modules.identity.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Application": "[1.0.0, )",

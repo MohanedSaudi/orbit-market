@@ -27,4 +27,10 @@ internal sealed class KeycloakOptions
     public TimeSpan AdminRetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(200);
 
     public TimeSpan TokenExpirySafetyBuffer { get; set; } = TimeSpan.FromSeconds(30);
+
+    public IList<string> BackChannelLogoutAudiences { get; set; } = ["orbit-bff"];
+
+    public bool RequireHttpsMetadata { get; set; } = true;
+
+    public TimeSpan BackChannelLogoutClockSkew { get; set; } = TimeSpan.FromMinutes(2);
 }
