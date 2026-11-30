@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 using Orbit.Modules.Identity.Presentation.Roles;
+using Orbit.Modules.Identity.Presentation.Sessions;
 using Orbit.Modules.Identity.Presentation.UserProfiles;
 using Orbit.Modules.Identity.Presentation.Webhooks;
 
@@ -27,7 +28,11 @@ public static class IdentityEndpoints
 
         group.MapRegisterUserProfile();
         group.MapGetMyProfile();
+        group.MapListMySessions();
+        group.MapRevokeSession();
+        group.MapRevokeAllSessions();
         group.MapKeycloakWebhook();
+        group.MapBackChannelLogout();
 
         group.MapGrantRole();
         group.MapRevokeRole();

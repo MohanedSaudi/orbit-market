@@ -1,7 +1,9 @@
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.Authentication;
@@ -12,6 +14,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
@@ -20,7 +23,9 @@ using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.IntegrationEventHandlers;
 using Orbit.Modules.Identity.Application.Roles.GetUserRoles;
 using Orbit.Modules.Identity.Application.UserProfiles.GetMyProfile;
+using Orbit.Modules.Identity.Contracts.Dtos;
 using Orbit.Modules.Identity.Domain.Roles;
+using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
 using Orbit.Modules.Identity.Infrastructure.Messaging;
@@ -318,6 +323,143 @@ internal sealed class InMemoryNotBeforeStore : INotBeforeStore
     }
 }
 
+internal sealed class InMemoryUserSessionRepository(
+    TimeProvider timeProvider) : IUserSessionRepository, ISessionReadRepository
+{
+    private readonly List<UserSession> _sessions = [];
+
+    public IReadOnlyList<UserSession> Sessions => _sessions;
+
+    public Task<UserSession?> GetByIdAsync(UserSessionId id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_sessions.FirstOrDefault(s => s.Id == id));
+    }
+
+    public Task<UserSession?> GetByKeycloakSessionIdAsync(string keycloakSessionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_sessions.FirstOrDefault(s =>
+            string.Equals(s.KeycloakSessionId, keycloakSessionId, StringComparison.Ordinal)));
+    }
+
+    public Task<IReadOnlyList<UserSession>> GetActiveByUserIdAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<UserSession> active =
+        [
+            .. _sessions.Where(s => s.UserId == userId && s.Status == SessionStatus.Active)
+        ];
+        return Task.FromResult(active);
+    }
+
+    public Task AddAsync(UserSession session, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _sessions.Add(session);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<UserSessionDto>> GetActiveSessionsByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        IReadOnlyList<UserSessionDto> result =
+        [
+            .. _sessions
+                .Where(s => s.UserId.Value == userId && s.Status == SessionStatus.Active && s.ExpiresAt > now)
+                .OrderByDescending(s => s.StartedAt)
+                .Select(s => new UserSessionDto(
+                    s.Id.Value,
+                    s.UserId.Value,
+                    s.KeycloakSessionId,
+                    s.Status.ToString(),
+                    s.DeviceInfo,
+                    s.IpAddress,
+                    s.StartedAt,
+                    s.LastRotatedAt,
+                    s.ExpiresAt,
+                    s.RevokedAt))
+        ];
+        return Task.FromResult(result);
+    }
+}
+
+internal sealed class InMemorySessionRevocationStore : ISessionRevocationStore
+{
+    private readonly Dictionary<string, TimeSpan> _revokedSids = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, TimeSpan> RevokedSids => _revokedSids;
+
+    public List<string> WriteOrderLog { get; } = [];
+
+    public Task RevokeSessionAsync(string keycloakSessionId, TimeSpan ttl, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _revokedSids[keycloakSessionId] = ttl;
+        WriteOrderLog.Add($"sid:{keycloakSessionId}");
+        return Task.CompletedTask;
+    }
+
+    public Task RevokeSessionsAsync(
+        IReadOnlyCollection<string> keycloakSessionIds,
+        TimeSpan ttl,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (string sid in keycloakSessionIds)
+        {
+            _revokedSids[sid] = ttl;
+            WriteOrderLog.Add($"sid:{sid}");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IsSessionRevokedAsync(string keycloakSessionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_revokedSids.ContainsKey(keycloakSessionId));
+    }
+}
+
+internal sealed class FakeKeycloakSessionClient : IKeycloakSessionClient
+{
+    public List<string> RevokedSessionIds { get; } = [];
+
+    public List<string> LoggedOutSubjects { get; } = [];
+
+    public Error? NextFailure { get; set; }
+
+    public Task<Result> RevokeSessionAsync(string keycloakSessionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (NextFailure is { } error)
+        {
+            NextFailure = null;
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        RevokedSessionIds.Add(keycloakSessionId);
+        return Task.CompletedTask.ContinueWith(_ => Result.Success(), cancellationToken, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
+    public Task<Result> LogoutUserAsync(string keycloakSubjectId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (NextFailure is { } error)
+        {
+            NextFailure = null;
+            return Task.FromResult(Result.Failure(error));
+        }
+
+        LoggedOutSubjects.Add(keycloakSubjectId);
+        return Task.FromResult(Result.Success());
+    }
+}
+
 /// <summary>
 /// Test <see cref="IIdentityUnitOfWork"/> mirroring production commit semantics: dispatches domain events
 /// via <see cref="IDispatcher"/> and clears them on commit, rolling back (no dispatch) if not committed.
@@ -325,6 +467,7 @@ internal sealed class InMemoryNotBeforeStore : INotBeforeStore
 internal sealed class FakeIdentityUnitOfWork(
     InMemoryUserProfileRepository profileRepository,
     InMemoryRoleAssignmentRepository roleAssignmentRepository,
+    InMemoryUserSessionRepository sessionRepository,
     IDispatcher dispatcher) : IIdentityUnitOfWork
 {
     public int CommitCount { get; private set; }
@@ -333,13 +476,14 @@ internal sealed class FakeIdentityUnitOfWork(
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult<IUnitOfWorkTransaction>(
-            new FakeTransaction(this, profileRepository, roleAssignmentRepository, dispatcher));
+            new FakeTransaction(this, profileRepository, roleAssignmentRepository, sessionRepository, dispatcher));
     }
 
     private sealed class FakeTransaction(
         FakeIdentityUnitOfWork owner,
         InMemoryUserProfileRepository profileRepository,
         InMemoryRoleAssignmentRepository roleAssignmentRepository,
+        InMemoryUserSessionRepository sessionRepository,
         IDispatcher dispatcher) : IUnitOfWorkTransaction
     {
         public async Task CommitAsync(CancellationToken cancellationToken)
@@ -347,6 +491,7 @@ internal sealed class FakeIdentityUnitOfWork(
             List<IDomainEvent> pending = [];
             CollectDomainEvents(profileRepository.Profiles, pending);
             CollectDomainEvents(roleAssignmentRepository.Assignments, pending);
+            CollectDomainEvents(sessionRepository.Sessions, pending);
 
             foreach (IDomainEvent domainEvent in pending)
             {
@@ -420,6 +565,75 @@ internal sealed class TestHeaderAuthHandler(
     }
 }
 
+internal sealed class FakeKeycloakOidcBackchannelHandler : HttpMessageHandler
+{
+    private readonly RSA _rsa = RSA.Create(2048);
+    private readonly RsaSecurityKey _signingKey;
+
+    public FakeKeycloakOidcBackchannelHandler(string authority)
+    {
+        Authority = authority.TrimEnd('/');
+        _signingKey = new RsaSecurityKey(_rsa) { KeyId = "orbit-kc-test-kid-1" };
+    }
+
+    public string Authority { get; }
+
+    public SigningCredentials SigningCredentials => new(_signingKey, SecurityAlgorithms.RsaSha256);
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        string path = request.RequestUri!.AbsolutePath;
+        if (path.EndsWith("/.well-known/openid-configuration", StringComparison.Ordinal))
+        {
+            string discovery = JsonSerializer.Serialize(new
+            {
+                issuer = Authority,
+                jwks_uri = $"{Authority}/protocol/openid-connect/certs",
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(discovery, Encoding.UTF8, "application/json")
+            });
+        }
+
+        if (path.EndsWith("/protocol/openid-connect/certs", StringComparison.Ordinal))
+        {
+            RSAParameters parameters = _rsa.ExportParameters(includePrivateParameters: false);
+            string jwks = JsonSerializer.Serialize(new
+            {
+                keys = new[]
+                {
+                    new
+                    {
+                        kty = "RSA",
+                        use = "sig",
+                        kid = _signingKey.KeyId,
+                        alg = "RS256",
+                        n = Base64UrlEncoder.Encode(parameters.Modulus!),
+                        e = Base64UrlEncoder.Encode(parameters.Exponent!),
+                    }
+                }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(jwks, Encoding.UTF8, "application/json")
+            });
+        }
+
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _rsa.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+}
+
 internal sealed class IdentityEndpointTestHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
@@ -430,22 +644,30 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider,
         InMemoryUserProfileRepository profiles,
         InMemoryRoleAssignmentRepository roleAssignments,
+        InMemoryUserSessionRepository sessions,
         InMemoryIdentityOutbox outbox,
         InMemoryIdentityInbox inbox,
         FakeKeycloakUserProvisioner keycloakProvisioner,
         FakeKeycloakRoleSynchronizer keycloakRoleSynchronizer,
-        InMemoryNotBeforeStore notBeforeStore)
+        FakeKeycloakSessionClient keycloakSessionClient,
+        InMemoryNotBeforeStore notBeforeStore,
+        InMemorySessionRevocationStore sessionRevocationStore,
+        FakeKeycloakOidcBackchannelHandler oidcBackchannelHandler)
     {
         _app = app;
         Client = client;
         TimeProvider = timeProvider;
         Profiles = profiles;
         RoleAssignments = roleAssignments;
+        Sessions = sessions;
         Outbox = outbox;
         Inbox = inbox;
         KeycloakProvisioner = keycloakProvisioner;
         KeycloakRoleSynchronizer = keycloakRoleSynchronizer;
+        KeycloakSessionClient = keycloakSessionClient;
         NotBeforeStore = notBeforeStore;
+        SessionRevocationStore = sessionRevocationStore;
+        OidcBackchannelHandler = oidcBackchannelHandler;
     }
 
     public HttpClient Client { get; }
@@ -456,6 +678,8 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
 
     public InMemoryRoleAssignmentRepository RoleAssignments { get; }
 
+    public InMemoryUserSessionRepository Sessions { get; }
+
     public InMemoryIdentityOutbox Outbox { get; }
 
     public InMemoryIdentityInbox Inbox { get; }
@@ -464,7 +688,13 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
 
     public FakeKeycloakRoleSynchronizer KeycloakRoleSynchronizer { get; }
 
+    public FakeKeycloakSessionClient KeycloakSessionClient { get; }
+
     public InMemoryNotBeforeStore NotBeforeStore { get; }
+
+    public InMemorySessionRevocationStore SessionRevocationStore { get; }
+
+    public FakeKeycloakOidcBackchannelHandler OidcBackchannelHandler { get; }
 
     public IServiceProvider Services => _app.Services;
 
@@ -476,11 +706,15 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider = new(initialTime ?? new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
         InMemoryUserProfileRepository profiles = new();
         InMemoryRoleAssignmentRepository roleAssignments = new(profiles);
+        InMemoryUserSessionRepository sessions = new(timeProvider);
         InMemoryIdentityOutbox outbox = new();
         InMemoryIdentityInbox inbox = new();
         FakeKeycloakUserProvisioner keycloakProvisioner = new();
         FakeKeycloakRoleSynchronizer keycloakRoleSynchronizer = new();
+        FakeKeycloakSessionClient keycloakSessionClient = new();
         InMemoryNotBeforeStore notBeforeStore = new();
+        InMemorySessionRevocationStore sessionRevocationStore = new();
+        FakeKeycloakOidcBackchannelHandler oidcBackchannelHandler = new("http://localhost:8080/realms/orbit");
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -492,11 +726,16 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton(roleAssignments);
         builder.Services.AddSingleton<IRoleAssignmentRepository>(roleAssignments);
         builder.Services.AddSingleton<IRoleAssignmentReadRepository>(roleAssignments);
+        builder.Services.AddSingleton(sessions);
+        builder.Services.AddSingleton<IUserSessionRepository>(sessions);
+        builder.Services.AddSingleton<ISessionReadRepository>(sessions);
         builder.Services.AddSingleton<IIdentityOutbox>(outbox);
         builder.Services.AddSingleton<IIdentityInbox>(inbox);
         builder.Services.AddSingleton<IKeycloakUserProvisioner>(keycloakProvisioner);
         builder.Services.AddSingleton<IKeycloakRoleSynchronizer>(keycloakRoleSynchronizer);
+        builder.Services.AddSingleton<IKeycloakSessionClient>(keycloakSessionClient);
         builder.Services.AddSingleton<INotBeforeStore>(notBeforeStore);
+        builder.Services.AddSingleton<ISessionRevocationStore>(sessionRevocationStore);
         builder.Services.AddScoped<FakeIdentityUnitOfWork>();
         builder.Services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
         builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FakeIdentityUnitOfWork>());
@@ -507,8 +746,14 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
             options.Realm = "orbit";
             options.WebhookSigningSecret = webhookSecret;
             options.WebhookMaxSkew = TimeSpan.FromMinutes(5);
+            options.RequireHttpsMetadata = false;
+            options.BackChannelLogoutAudiences = ["orbit-bff"];
         });
 
+        builder.Services.AddHttpClient(BackChannelLogoutTokenValidator.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => oidcBackchannelHandler);
+
+        builder.Services.AddSingleton<IBackChannelLogoutTokenValidator, BackChannelLogoutTokenValidator>();
         builder.Services.AddScoped<IKeycloakWebhookValidator, KeycloakWebhookValidator>();
         builder.Services.AddSingleton<IKeycloakEventMapper, KeycloakEventMapper>();
         builder.Services.AddIdentityConsumers();
@@ -547,11 +792,15 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
             timeProvider,
             profiles,
             roleAssignments,
+            sessions,
             outbox,
             inbox,
             keycloakProvisioner,
             keycloakRoleSynchronizer,
-            notBeforeStore);
+            keycloakSessionClient,
+            notBeforeStore,
+            sessionRevocationStore,
+            oidcBackchannelHandler);
     }
 
     public async ValueTask DisposeAsync()
@@ -559,5 +808,6 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         Client.Dispose();
         await _app.StopAsync();
         await _app.DisposeAsync();
+        OidcBackchannelHandler.Dispose();
     }
 }

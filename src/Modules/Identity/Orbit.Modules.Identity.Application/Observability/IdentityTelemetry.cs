@@ -36,6 +36,9 @@ internal static class IdentityTelemetry
 
     public static readonly Counter<long> ConsumerEvents =
         Meter.CreateCounter<long>("orbit.identity.consumer_events", "{event}", "Cross-module integration events processed by Identity.");
+
+    public static readonly Counter<long> Revocations =
+        Meter.CreateCounter<long>("orbit.auth.revocations", "{revocation}", "Session and token revocations by source and outcome.");
 }
 
 internal static partial class IdentityLog
@@ -123,4 +126,34 @@ internal static partial class IdentityLog
         Level = LogLevel.Information,
         Message = "Staff invitation event '{EventId}' for store '{StoreId}' deferred because no registered user profile matched.")]
     public static partial void StaffInvitationDeferred(ILogger logger, Guid eventId, Guid storeId);
+
+    [LoggerMessage(
+        EventId = 4115,
+        Level = LogLevel.Information,
+        Message = "Session '{SessionId}' revoked for user '{UserId}' (reason={Reason}).")]
+    public static partial void SessionRevoked(ILogger logger, Guid sessionId, Guid userId, string reason);
+
+    [LoggerMessage(
+        EventId = 4116,
+        Level = LogLevel.Warning,
+        Message = "Cross-user session revocation blocked (actorUserId={ActorUserId}, targetSessionId={SessionId}).")]
+    public static partial void SessionOwnershipViolation(ILogger logger, Guid actorUserId, Guid sessionId);
+
+    [LoggerMessage(
+        EventId = 4117,
+        Level = LogLevel.Information,
+        Message = "All sessions revoked for user '{UserId}' (count={RevokedCount}, reason={Reason}).")]
+    public static partial void AllSessionsRevoked(ILogger logger, Guid userId, int revokedCount, string reason);
+
+    [LoggerMessage(
+        EventId = 4118,
+        Level = LogLevel.Information,
+        Message = "Back-channel logout processed (hasSid={HasSid}, hasSub={HasSub}, revokedCount={RevokedCount}).")]
+    public static partial void BackChannelLogoutProcessed(ILogger logger, bool hasSid, bool hasSub, int revokedCount);
+
+    [LoggerMessage(
+        EventId = 4119,
+        Level = LogLevel.Warning,
+        Message = "Back-channel logout rejected ({Reason}).")]
+    public static partial void BackChannelLogoutRejected(ILogger logger, string reason);
 }

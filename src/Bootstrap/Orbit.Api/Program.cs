@@ -1,20 +1,49 @@
 using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Orbit.Api.Middleware;
 using Orbit.Api.Observability;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
 using Orbit.ServiceDefaults;
 
+using StackExchange.Redis;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddApiObservability();
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddOrbitPersistence();
 builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();
+
+builder.Services.Configure<SessionRevocationMiddlewareOptions>(
+    builder.Configuration.GetSection(SessionRevocationMiddlewareOptions.SectionName));
+
+string? redisConnectionString = builder.Configuration.GetConnectionString("redis");
+if (!string.IsNullOrWhiteSpace(redisConnectionString))
+{
+    ConfigurationOptions redisConfig = ConfigurationOptions.Parse(redisConnectionString);
+    redisConfig.AbortOnConnectFail = false;
+    ConnectionMultiplexer redisMultiplexer = ConnectionMultiplexer.Connect(redisConfig);
+
+    builder.Services.TryAddSingleton<IConnectionMultiplexer>(redisMultiplexer);
+    builder.Services.TryAddSingleton<IRevocationCheckStore, RedisRevocationCheckStore>();
+}
+else if (builder.Environment.IsDevelopment())
+{
+    builder.Services.TryAddSingleton<IRevocationCheckStore, DevelopmentNoOpRevocationCheckStore>();
+}
+else
+{
+    throw new InvalidOperationException("ConnectionStrings:redis is required for Orbit.Api outside Development.");
+}
+
+builder.Services.AddSingleton<SessionRevocationMiddleware>();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -44,6 +73,7 @@ app.UseApiObservability();
 app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<SessionRevocationMiddleware>();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
