@@ -1,0 +1,31 @@
+<section class="account-card" aria-labelledby="login-heading">
+  <h2 id="login-heading" class="account-card__title">
+    {{ t('login.title') }}
+  </h2>
+  <p class="account-card__subtitle">
+    {{ t('login.subtitle') }}
+  </p>
+
+  <div class="account-card__actions">
+    <button
+      type="button"
+      class="orbit-btn orbit-btn--primary"
+      data-testid="bff-login-button"
+      (click)="signIn()"
+    >
+      {{ t('login.signInAction') }}
+    </button>
+    <button
+      type="button"
+      class="orbit-btn orbit-btn--secondary"
+      data-testid="bff-register-button"
+      (click)="register()"
+    >
+      {{ t('login.registerAction') }}
+    </button>
+  </div>
+
+  <p class="account-card__hint">
+    {{ t('login.verificationHint') }}
+  </p>
+</section>

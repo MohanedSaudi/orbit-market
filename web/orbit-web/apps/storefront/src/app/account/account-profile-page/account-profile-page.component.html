@@ -1,0 +1,106 @@
+<section class="profile-panel" aria-labelledby="profile-heading">
+  <header class="profile-panel__header">
+    <h2 id="profile-heading" class="profile-panel__title">
+      {{ t('profile.title') }}
+    </h2>
+    <button
+      type="button"
+      class="orbit-btn orbit-btn--ghost"
+      data-testid="sign-out-button"
+      [disabled]="signingOut()"
+      (click)="signOut()"
+    >
+      {{ t('profile.signOutAction') }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <p class="profile-panel__status" role="status" aria-live="polite">
+      {{ t('profile.loading') }}
+    </p>
+  } @else if (errorKey(); as errKey) {
+    <div class="profile-panel__alert" role="alert">
+      <p>{{ t(errKey) }}</p>
+      <button
+        type="button"
+        class="orbit-btn orbit-btn--secondary"
+        (click)="loadProfile()"
+      >
+        {{ t('profile.retryAction') }}
+      </button>
+    </div>
+  } @else if (profile(); as p) {
+    <dl class="profile-grid">
+      <div class="profile-grid__row">
+        <dt>{{ t('profile.displayName') }}</dt>
+        <dd>{{ p.displayName || t('profile.notProvided') }}</dd>
+      </div>
+      <div class="profile-grid__row">
+        <dt>{{ t('profile.email') }}</dt>
+        <dd>{{ p.email || t('profile.notProvided') }}</dd>
+      </div>
+      <div class="profile-grid__row">
+        <dt>{{ t('profile.phone') }}</dt>
+        <dd>{{ p.phoneNumber || t('profile.notProvided') }}</dd>
+      </div>
+      <div class="profile-grid__row">
+        <dt>{{ t('profile.accountStatus') }}</dt>
+        <dd>{{ statusLabel(p.status) }}</dd>
+      </div>
+      <div class="profile-grid__row">
+        <dt>{{ t('profile.emailStatus') }}</dt>
+        <dd>
+          <span
+            class="status-badge"
+            [class.status-badge--verified]="p.emailVerified"
+            [class.status-badge--unverified]="!p.emailVerified"
+            data-testid="email-verified-badge"
+          >
+            {{
+              p.emailVerified
+                ? t('profile.emailVerified')
+                : t('profile.emailUnverified')
+            }}
+          </span>
+        </dd>
+      </div>
+    </dl>
+
+    @if (!p.emailVerified) {
+      <p
+        class="profile-panel__warning"
+        role="status"
+        data-testid="checkout-blocked-notice"
+      >
+        {{ t('profile.checkoutBlockedNotice') }}
+      </p>
+    }
+
+    <section class="security-box" aria-labelledby="security-heading">
+      <h3 id="security-heading" class="security-box__title">
+        {{ t('profile.securityHeading') }}
+      </h3>
+      <p class="security-box__description">
+        {{ t('profile.mfaDescription') }}
+      </p>
+      <div class="security-box__actions">
+        <a
+          class="orbit-btn orbit-btn--primary"
+          data-testid="mfa-setup-link"
+          [href]="mfaEnrollmentUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ t('profile.mfaSetupLink') }}
+        </a>
+        <a
+          class="orbit-btn orbit-btn--secondary"
+          data-testid="manage-sessions-link"
+          routerLink="/account/sessions"
+        >
+          {{ t('profile.manageSessionsLink') }}
+        </a>
+      </div>
+    </section>
+  }
+</section>

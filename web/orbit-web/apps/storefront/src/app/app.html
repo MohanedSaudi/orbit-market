@@ -2,5 +2,32 @@
   titleKey="storefront.title"
   subtitleKey="storefront.subtitle"
 >
+  <nav class="storefront-nav" [attr.aria-label]="t('nav.label')">
+    <a
+      class="storefront-nav__link"
+      routerLink="/account"
+      routerLinkActive="storefront-nav__link--active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      {{ t('nav.account') }}
+    </a>
+    <a
+      class="storefront-nav__link"
+      routerLink="/account/sessions"
+      routerLinkActive="storefront-nav__link--active"
+    >
+      {{ t('nav.sessions') }}
+    </a>
+    @if (!authStore.isAuthenticated()) {
+    <a
+      class="storefront-nav__link"
+      routerLink="/account/login"
+      routerLinkActive="storefront-nav__link--active"
+    >
+      {{ t('nav.signIn') }}
+    </a>
+    }
+  </nav>
+
   <router-outlet />
 </orbit-portal-shell>
