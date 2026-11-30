@@ -54,8 +54,8 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
 
         IArchRule buildingBlocksDomainRule = Types()
-            .That().ResideInAssemblyMatching(@"^Orbit\.BuildingBlocks\.Domain$")
-            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"^Orbit\.(?!BuildingBlocks\.Domain$)")
+            .That().ResideInAssemblyMatching(@"^Orbit\.BuildingBlocks\.Domain(?:,|$)")
+            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"^Orbit\.(?!BuildingBlocks\.Domain(?:,|$))")
             .WithoutRequiringPositiveResults();
 
         fixture.CheckRule(buildingBlocksDomainRule);
@@ -65,11 +65,11 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
             name.StartsWith("Orbit.Modules.", StringComparison.Ordinal) &&
             name.EndsWith(".Domain", StringComparison.Ordinal)))
         {
-            string escapedSelf = Regex.Escape(assembly.GetName().Name!);
+            string escapedSelfSuffix = Regex.Escape(assembly.GetName().Name!["Orbit.".Length..]);
             IArchRule moduleDomainRule = Types()
                 .That().ResideInAssembly(assembly)
                 .Should().NotDependOnAnyTypesThat()
-                .ResideInAssemblyMatching($@"^Orbit\.(?!BuildingBlocks\.Domain$|{escapedSelf}$)")
+                .ResideInAssemblyMatching($@"^Orbit\.(?!BuildingBlocks\.Domain(?:,|$)|{escapedSelfSuffix}(?:,|$))")
                 .WithoutRequiringPositiveResults();
 
             fixture.CheckRule(moduleDomainRule);
@@ -91,8 +91,8 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
 
         IArchRule rule = Types()
-            .That().ResideInAssemblyMatching(@"\.Application$")
-            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"\.Infrastructure$")
+            .That().ResideInAssemblyMatching(@"\.Application(?:,|$)")
+            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"\.Infrastructure(?:,|$)")
             .WithoutRequiringPositiveResults();
 
         fixture.CheckRule(rule);
@@ -114,8 +114,8 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
 
         IArchRule rule = Types()
-            .That().ResideInAssemblyMatching(@"\.Presentation$")
-            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"\.(Domain|Infrastructure)$")
+            .That().ResideInAssemblyMatching(@"\.Presentation(?:,|$)")
+            .Should().NotDependOnAnyTypesThat().ResideInAssemblyMatching(@"\.(Domain|Infrastructure)(?:,|$)")
             .WithoutRequiringPositiveResults();
 
         fixture.CheckRule(rule);

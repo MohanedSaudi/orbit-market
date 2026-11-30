@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Identity.Application\Orbit.Modules.Identity.Application.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Identity.Domain\Orbit.Modules.Identity.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
