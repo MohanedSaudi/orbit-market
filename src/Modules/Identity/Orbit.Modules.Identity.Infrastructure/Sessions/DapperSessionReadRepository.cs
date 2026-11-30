@@ -39,7 +39,7 @@ internal sealed class DapperSessionReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        IEnumerable<UserSessionDto> rows = await connection.QueryAsync<UserSessionDto>(
+        IEnumerable<UserSessionRow> rows = await connection.QueryAsync<UserSessionRow>(
             new CommandDefinition(
                 commandText: GetActiveByUserSql,
                 parameters: new
@@ -50,6 +50,45 @@ internal sealed class DapperSessionReadRepository(
                 },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-        return rows.AsList();
+        List<UserSessionDto> result = [];
+        foreach (UserSessionRow row in rows)
+        {
+            result.Add(new UserSessionDto(
+                row.SessionId,
+                row.UserId,
+                row.KeycloakSessionId,
+                row.Status,
+                row.DeviceInfo,
+                row.IpAddress,
+                row.StartedAt,
+                row.LastRotatedAt,
+                row.ExpiresAt,
+                row.RevokedAt));
+        }
+
+        return result;
+    }
+
+    private sealed class UserSessionRow
+    {
+        public Guid SessionId { get; init; }
+
+        public Guid UserId { get; init; }
+
+        public string KeycloakSessionId { get; init; } = string.Empty;
+
+        public string Status { get; init; } = string.Empty;
+
+        public string? DeviceInfo { get; init; }
+
+        public string? IpAddress { get; init; }
+
+        public DateTimeOffset StartedAt { get; init; }
+
+        public DateTimeOffset? LastRotatedAt { get; init; }
+
+        public DateTimeOffset ExpiresAt { get; init; }
+
+        public DateTimeOffset? RevokedAt { get; init; }
     }
 }

@@ -21,7 +21,13 @@ builder.AddApiObservability();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddOrbitPersistence();
-builder.Services.AddAuthentication();
+builder.Services.AddHttpClient(KeycloakJwtBearerDefaults.HttpClientName);
+builder.Services.AddSingleton<KeycloakOidcConfigurationProvider>();
+builder.Services
+    .AddAuthentication(KeycloakJwtBearerDefaults.AuthenticationScheme)
+    .AddScheme<KeycloakJwtBearerOptions, KeycloakJwtBearerAuthenticationHandler>(
+        KeycloakJwtBearerDefaults.AuthenticationScheme,
+        options => builder.Configuration.GetSection(KeycloakJwtBearerOptions.SectionName).Bind(options));
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
@@ -89,3 +95,5 @@ app.MapDefaultEndpoints();
 app.MapIdentityEndpoints();
 
 app.Run();
+
+public partial class Program;

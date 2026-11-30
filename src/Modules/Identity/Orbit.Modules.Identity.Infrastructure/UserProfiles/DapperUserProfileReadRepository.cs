@@ -36,10 +36,47 @@ internal sealed class DapperUserProfileReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return await connection.QuerySingleOrDefaultAsync<GetMyProfileResponse>(
+        UserProfileRow? row = await connection.QuerySingleOrDefaultAsync<UserProfileRow>(
             new CommandDefinition(
                 commandText: GetBySubjectSql,
                 parameters: new { KeycloakSubjectId = keycloakSubjectId },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        if (row is null)
+        {
+            return null;
+        }
+
+        return new GetMyProfileResponse(
+            row.UserId,
+            row.KeycloakSubjectId,
+            row.Email,
+            row.PhoneNumber,
+            row.DisplayName,
+            row.EmailVerified,
+            row.EmailVerifiedAt,
+            row.Status,
+            row.CreatedAt);
+    }
+
+    private sealed class UserProfileRow
+    {
+        public Guid UserId { get; init; }
+
+        public string KeycloakSubjectId { get; init; } = string.Empty;
+
+        public string? Email { get; init; }
+
+        public string? PhoneNumber { get; init; }
+
+        public string? DisplayName { get; init; }
+
+        public bool EmailVerified { get; init; }
+
+        public DateTimeOffset? EmailVerifiedAt { get; init; }
+
+        public string Status { get; init; } = string.Empty;
+
+        public DateTimeOffset CreatedAt { get; init; }
     }
 }

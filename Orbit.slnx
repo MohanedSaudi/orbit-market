@@ -24,6 +24,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Application.Tests/Orbit.Modules.Identity.Application.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.IntegrationTests/Orbit.Modules.Identity.IntegrationTests.csproj" />
     <Project Path="tests/Orbit.Api.Tests/Orbit.Api.Tests.csproj" />
     <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
     <Project Path="tests/Orbit.Bff.Tests/Orbit.Bff.Tests.csproj" />
