@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Orbit.Modules.Identity.Domain\Orbit.Modules.Identity.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Identity.Application.Tests" />
+  </ItemGroup>
+
 </Project>

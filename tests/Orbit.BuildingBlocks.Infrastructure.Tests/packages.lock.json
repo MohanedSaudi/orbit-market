@@ -387,13 +387,45 @@
           "RabbitMQ.Client": "[7.3.0, )"
         }
       },
+      "orbit.modules.identity.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.identity.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.identity.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.identity.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Identity.Application": "[1.0.0, )",
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.servicedefaults": {
+        "type": "Project"
+      },
       "orbit.worker": {
         "type": "Project",
         "dependencies": {
           "Hangfire.AspNetCore": "[1.8.25, )",
           "Hangfire.Core": "[1.8.25, )",
           "Hangfire.PostgreSql": "[1.20.13, )",
-          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )"
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
+          "Orbit.ServiceDefaults": "[1.0.0, )"
         }
       },
       "FluentValidation": {

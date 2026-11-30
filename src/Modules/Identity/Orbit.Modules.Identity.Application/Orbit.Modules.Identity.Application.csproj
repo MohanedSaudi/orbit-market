@@ -9,6 +9,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Identity.Infrastructure" />
     <InternalsVisibleTo Include="Orbit.Modules.Identity.Presentation" />
+    <InternalsVisibleTo Include="Orbit.Modules.Identity.Application.Tests" />
   </ItemGroup>
 
 </Project>
