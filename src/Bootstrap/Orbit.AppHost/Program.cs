@@ -14,12 +14,15 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq")
 var redis = builder.AddRedis("redis")
     .WithDataVolume();
 
+var bffClientSecret = builder.AddParameter("orbit-bff-client-secret", secret: true);
+
 var keycloak = builder.AddKeycloak("keycloak", 8080)
     .WithImage("quay.io/keycloak/keycloak", "26.0")
+    .WithEnvironment("ORBIT_BFF_CLIENT_SECRET", bffClientSecret)
     .WithRealmImport("../../../infra/keycloak/orbit-realm.json")
     .WithDataVolume();
 
-builder.AddProject<Projects.Orbit_Api>("orbit-api")
+var orbitApi = builder.AddProject<Projects.Orbit_Api>("orbit-api")
     .WithReference(orbitDb)
     .WithReference(rabbitmq)
     .WithReference(redis)
@@ -40,8 +43,13 @@ builder.AddProject<Projects.Orbit_Worker>("orbit-worker")
     .WaitFor(redis);
 
 builder.AddProject<Projects.Orbit_Bff>("orbit-bff")
+    .WithReference(orbitApi)
     .WithReference(redis)
     .WithReference(keycloak)
+    .WithEnvironment("Bff__Oidc__Authority", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/orbit"))
+    .WithEnvironment("Bff__Oidc__ClientSecret", bffClientSecret)
+    .WithEnvironment("Bff__Oidc__RequireHttpsMetadata", "false")
+    .WaitFor(orbitApi)
     .WaitFor(redis)
     .WaitFor(keycloak);
 
