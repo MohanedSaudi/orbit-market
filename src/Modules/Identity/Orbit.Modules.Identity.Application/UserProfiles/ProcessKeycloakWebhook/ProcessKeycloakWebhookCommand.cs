@@ -6,6 +6,10 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.Observability;
+using Orbit.Modules.Identity.Application.Security.RaiseSecurityIncident;
+using Orbit.Modules.Identity.Application.Security.RecordAccountLocked;
+using Orbit.Modules.Identity.Application.Security.RecordMfaEnrolled;
+using Orbit.Modules.Identity.Application.Security.RecordPasswordChanged;
 using Orbit.Modules.Identity.Application.UserProfiles.RegisterUserProfile;
 using Orbit.Modules.Identity.Application.UserProfiles.VerifyEmail;
 
@@ -25,6 +29,10 @@ internal sealed class ProcessKeycloakWebhookCommandHandler(
     IKeycloakEventMapper eventMapper,
     IRequestHandler<RegisterUserProfileCommand, Result<RegisterUserProfileResponse>> registerHandler,
     IRequestHandler<VerifyEmailCommand, Result> verifyEmailHandler,
+    IRequestHandler<RaiseSecurityIncidentCommand, Result<Guid>> raiseSecurityIncidentHandler,
+    IRequestHandler<RecordPasswordChangedCommand, Result> recordPasswordChangedHandler,
+    IRequestHandler<RecordMfaEnrolledCommand, Result> recordMfaEnrolledHandler,
+    IRequestHandler<RecordAccountLockedCommand, Result<Guid>> recordAccountLockedHandler,
     ILogger<ProcessKeycloakWebhookCommandHandler> logger) : ICommandHandler<ProcessKeycloakWebhookCommand, WebhookProcessOutcome>
 {
     public async Task<Result<WebhookProcessOutcome>> HandleAsync(
@@ -62,6 +70,18 @@ internal sealed class ProcessKeycloakWebhookCommandHandler(
                 .ConfigureAwait(false),
             VerifyEmailCommand verifyCmd => await verifyEmailHandler
                 .HandleAsync(verifyCmd, cancellationToken)
+                .ConfigureAwait(false),
+            RaiseSecurityIncidentCommand incidentCmd => await raiseSecurityIncidentHandler
+                .HandleAsync(incidentCmd, cancellationToken)
+                .ConfigureAwait(false),
+            RecordPasswordChangedCommand passwordChangedCmd => await recordPasswordChangedHandler
+                .HandleAsync(passwordChangedCmd, cancellationToken)
+                .ConfigureAwait(false),
+            RecordMfaEnrolledCommand mfaEnrolledCmd => await recordMfaEnrolledHandler
+                .HandleAsync(mfaEnrolledCmd, cancellationToken)
+                .ConfigureAwait(false),
+            RecordAccountLockedCommand accountLockedCmd => await recordAccountLockedHandler
+                .HandleAsync(accountLockedCmd, cancellationToken)
                 .ConfigureAwait(false),
             _ => Result.Success()
         };

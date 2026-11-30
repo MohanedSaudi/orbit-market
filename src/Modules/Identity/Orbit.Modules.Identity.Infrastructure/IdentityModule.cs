@@ -13,6 +13,7 @@ using Orbit.Modules.Identity.Application.Sessions;
 using Orbit.Modules.Identity.Application.UserProfiles;
 using Orbit.Modules.Identity.Contracts.IntegrationEvents;
 using Orbit.Modules.Identity.Domain.Roles;
+using Orbit.Modules.Identity.Domain.Security;
 using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
@@ -20,6 +21,7 @@ using Orbit.Modules.Identity.Infrastructure.Messaging;
 using Orbit.Modules.Identity.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure.Redis;
 using Orbit.Modules.Identity.Infrastructure.Roles;
+using Orbit.Modules.Identity.Infrastructure.Security;
 using Orbit.Modules.Identity.Infrastructure.Sessions;
 using Orbit.Modules.Identity.Infrastructure.UserProfiles;
 
@@ -58,6 +60,8 @@ public static class IdentityModule
         services.AddScoped<IRoleAssignmentReadRepository, DapperRoleAssignmentReadRepository>();
         services.AddScoped<IUserSessionRepository, UserSessionRepository>();
         services.AddScoped<ISessionReadRepository, DapperSessionReadRepository>();
+        services.AddScoped<ISecurityIncidentRepository, SecurityIncidentRepository>();
+        services.AddScoped<ISecurityEventReadRepository, DapperSecurityEventReadRepository>();
         services.AddScoped<IIdentityOutbox, IdentityOutbox>();
         services.AddScoped<IIdentityInbox, IdentityInbox>();
         services.TryAddSingleton<INotBeforeStore, NotBeforeStore>();
@@ -103,6 +107,10 @@ public static class IdentityModule
         registry.Register<EmailVerifiedIntegrationEvent>(IdentityEventTypes.EmailVerified, version: 1);
         registry.Register<UserSuspendedIntegrationEvent>(IdentityEventTypes.UserSuspended, version: 1);
         registry.Register<SessionRevokedIntegrationEvent>(IdentityEventTypes.SessionRevoked, version: 1);
+        registry.Register<SecurityIncidentRaisedIntegrationEvent>(IdentityEventTypes.SecurityIncidentRaised, version: 1);
+        registry.Register<PasswordChangedIntegrationEvent>(IdentityEventTypes.PasswordChanged, version: 1);
+        registry.Register<MfaEnrolledIntegrationEvent>(IdentityEventTypes.MfaEnrolled, version: 1);
+        registry.Register<AccountLockedIntegrationEvent>(IdentityEventTypes.AccountLocked, version: 1);
         registry.RegisterIdentityConsumedEvents();
 
         return registry;

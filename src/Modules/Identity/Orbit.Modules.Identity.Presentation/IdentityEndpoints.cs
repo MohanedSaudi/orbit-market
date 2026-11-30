@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 using Orbit.Modules.Identity.Presentation.Roles;
+using Orbit.Modules.Identity.Presentation.Security;
 using Orbit.Modules.Identity.Presentation.Sessions;
 using Orbit.Modules.Identity.Presentation.UserProfiles;
 using Orbit.Modules.Identity.Presentation.Webhooks;
@@ -39,6 +40,7 @@ public static class IdentityEndpoints
         group.MapSuspendUser();
         group.MapReinstateUser();
         group.MapGetUserRoles();
+        group.MapListSecurityEvents();
 
         return group;
     }

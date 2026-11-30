@@ -25,6 +25,7 @@ using Orbit.Modules.Identity.Application.Roles.GetUserRoles;
 using Orbit.Modules.Identity.Application.UserProfiles.GetMyProfile;
 using Orbit.Modules.Identity.Contracts.Dtos;
 using Orbit.Modules.Identity.Domain.Roles;
+using Orbit.Modules.Identity.Domain.Security;
 using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
@@ -199,6 +200,103 @@ internal sealed class InMemoryRoleAssignmentRepository(
             assignment.IsSuspended,
             assignment.SuspendedAt,
             assignment.SuspensionReason));
+    }
+}
+
+internal sealed class InMemorySecurityIncidentRepository : ISecurityIncidentRepository, ISecurityEventReadRepository
+{
+    private readonly List<SecurityIncident> _incidents = [];
+
+    public IReadOnlyList<SecurityIncident> Incidents => _incidents;
+
+    public Task<SecurityIncident?> GetByIdAsync(SecurityIncidentId id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_incidents.FirstOrDefault(i => i.Id == id));
+    }
+
+    public Task<IReadOnlyList<SecurityIncident>> GetByUserIdAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<SecurityIncident> result =
+        [
+            .. _incidents
+                .Where(i => i.UserId == userId)
+                .OrderByDescending(i => i.OccurredAt)
+                .ThenByDescending(i => i.Id.Value),
+        ];
+        return Task.FromResult(result);
+    }
+
+    public Task AddAsync(SecurityIncident incident, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _incidents.Add(incident);
+        return Task.CompletedTask;
+    }
+
+    public Task<SecurityEventPage> ListAsync(
+        Guid? userId,
+        string? eventType,
+        int pageSize,
+        DateTimeOffset? cursorOccurredAt,
+        Guid? cursorId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IEnumerable<SecurityIncident> query = _incidents;
+        if (userId.HasValue)
+        {
+            query = query.Where(i => i.UserId.Value == userId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(eventType))
+        {
+            query = query.Where(i => string.Equals(i.Event.EventType, eventType, StringComparison.Ordinal));
+        }
+
+        if (cursorOccurredAt.HasValue && cursorId.HasValue)
+        {
+            query = query.Where(i =>
+                i.OccurredAt < cursorOccurredAt.Value ||
+                (i.OccurredAt == cursorOccurredAt.Value && i.Id.Value.CompareTo(cursorId.Value) < 0));
+        }
+
+        List<SecurityIncident> ordered =
+        [
+            .. query
+                .OrderByDescending(i => i.OccurredAt)
+                .ThenByDescending(i => i.Id.Value)
+                .Take(pageSize + 1),
+        ];
+
+        bool hasMore = ordered.Count > pageSize;
+        if (hasMore)
+        {
+            ordered.RemoveAt(ordered.Count - 1);
+        }
+
+        List<SecurityIncidentDto> items =
+        [
+            .. ordered.Select(static i => new SecurityIncidentDto(
+                i.Id.Value,
+                i.UserId.Value,
+                i.SessionId?.Value,
+                i.Severity.ToString(),
+                new SecurityEventDto(
+                    i.Event.EventType,
+                    i.Event.Summary,
+                    i.Event.IpAddress,
+                    i.Event.UserAgent,
+                    i.Event.OccurredAt),
+                i.OccurredAt,
+                i.ResolvedAt,
+                i.ResolutionNote)),
+        ];
+
+        SecurityIncidentDto? last = hasMore && items.Count > 0 ? items[^1] : null;
+        return Task.FromResult(new SecurityEventPage(items, last?.OccurredAt, last?.IncidentId, hasMore));
     }
 }
 
@@ -468,6 +566,7 @@ internal sealed class FakeIdentityUnitOfWork(
     InMemoryUserProfileRepository profileRepository,
     InMemoryRoleAssignmentRepository roleAssignmentRepository,
     InMemoryUserSessionRepository sessionRepository,
+    InMemorySecurityIncidentRepository securityIncidentRepository,
     IDispatcher dispatcher) : IIdentityUnitOfWork
 {
     public int CommitCount { get; private set; }
@@ -476,7 +575,7 @@ internal sealed class FakeIdentityUnitOfWork(
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult<IUnitOfWorkTransaction>(
-            new FakeTransaction(this, profileRepository, roleAssignmentRepository, sessionRepository, dispatcher));
+            new FakeTransaction(this, profileRepository, roleAssignmentRepository, sessionRepository, securityIncidentRepository, dispatcher));
     }
 
     private sealed class FakeTransaction(
@@ -484,6 +583,7 @@ internal sealed class FakeIdentityUnitOfWork(
         InMemoryUserProfileRepository profileRepository,
         InMemoryRoleAssignmentRepository roleAssignmentRepository,
         InMemoryUserSessionRepository sessionRepository,
+        InMemorySecurityIncidentRepository securityIncidentRepository,
         IDispatcher dispatcher) : IUnitOfWorkTransaction
     {
         public async Task CommitAsync(CancellationToken cancellationToken)
@@ -492,6 +592,7 @@ internal sealed class FakeIdentityUnitOfWork(
             CollectDomainEvents(profileRepository.Profiles, pending);
             CollectDomainEvents(roleAssignmentRepository.Assignments, pending);
             CollectDomainEvents(sessionRepository.Sessions, pending);
+            CollectDomainEvents(securityIncidentRepository.Incidents, pending);
 
             foreach (IDomainEvent domainEvent in pending)
             {
@@ -645,6 +746,7 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         InMemoryUserProfileRepository profiles,
         InMemoryRoleAssignmentRepository roleAssignments,
         InMemoryUserSessionRepository sessions,
+        InMemorySecurityIncidentRepository securityIncidents,
         InMemoryIdentityOutbox outbox,
         InMemoryIdentityInbox inbox,
         FakeKeycloakUserProvisioner keycloakProvisioner,
@@ -660,6 +762,7 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         Profiles = profiles;
         RoleAssignments = roleAssignments;
         Sessions = sessions;
+        SecurityIncidents = securityIncidents;
         Outbox = outbox;
         Inbox = inbox;
         KeycloakProvisioner = keycloakProvisioner;
@@ -679,6 +782,8 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
     public InMemoryRoleAssignmentRepository RoleAssignments { get; }
 
     public InMemoryUserSessionRepository Sessions { get; }
+
+    public InMemorySecurityIncidentRepository SecurityIncidents { get; }
 
     public InMemoryIdentityOutbox Outbox { get; }
 
@@ -707,6 +812,7 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         InMemoryUserProfileRepository profiles = new();
         InMemoryRoleAssignmentRepository roleAssignments = new(profiles);
         InMemoryUserSessionRepository sessions = new(timeProvider);
+        InMemorySecurityIncidentRepository securityIncidents = new();
         InMemoryIdentityOutbox outbox = new();
         InMemoryIdentityInbox inbox = new();
         FakeKeycloakUserProvisioner keycloakProvisioner = new();
@@ -729,6 +835,9 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton(sessions);
         builder.Services.AddSingleton<IUserSessionRepository>(sessions);
         builder.Services.AddSingleton<ISessionReadRepository>(sessions);
+        builder.Services.AddSingleton(securityIncidents);
+        builder.Services.AddSingleton<ISecurityIncidentRepository>(securityIncidents);
+        builder.Services.AddSingleton<ISecurityEventReadRepository>(securityIncidents);
         builder.Services.AddSingleton<IIdentityOutbox>(outbox);
         builder.Services.AddSingleton<IIdentityInbox>(inbox);
         builder.Services.AddSingleton<IKeycloakUserProvisioner>(keycloakProvisioner);
@@ -793,6 +902,7 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
             profiles,
             roleAssignments,
             sessions,
+            securityIncidents,
             outbox,
             inbox,
             keycloakProvisioner,

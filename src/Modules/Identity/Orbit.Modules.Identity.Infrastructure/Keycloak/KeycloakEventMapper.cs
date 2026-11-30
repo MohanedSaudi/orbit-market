@@ -3,9 +3,14 @@ using System.Text.Json;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
+using Orbit.Modules.Identity.Application.Security.RaiseSecurityIncident;
+using Orbit.Modules.Identity.Application.Security.RecordAccountLocked;
+using Orbit.Modules.Identity.Application.Security.RecordMfaEnrolled;
+using Orbit.Modules.Identity.Application.Security.RecordPasswordChanged;
 using Orbit.Modules.Identity.Application.UserProfiles;
 using Orbit.Modules.Identity.Application.UserProfiles.RegisterUserProfile;
 using Orbit.Modules.Identity.Application.UserProfiles.VerifyEmail;
+using Orbit.Modules.Identity.Domain.Security;
 
 namespace Orbit.Modules.Identity.Infrastructure.Keycloak;
 
@@ -56,15 +61,22 @@ internal sealed class KeycloakEventMapper(TimeProvider timeProvider) : IKeycloak
             }
 
             string? userId = TryGetString(root, "userId");
+            string? sessionId = TryGetString(root, "sessionId");
+            string? ipAddress = TryGetString(root, "ipAddress");
+            string? error = TryGetString(root, "error");
             string? email = null;
             string? displayName = null;
             string? phoneNumber = null;
+            string? credentialType = null;
+            string? reason = null;
 
             if (root.TryGetProperty("details", out JsonElement details) &&
                 details.ValueKind == JsonValueKind.Object)
             {
                 email = TryGetString(details, "email") ?? TryGetString(details, "username");
                 phoneNumber = TryGetString(details, "phone_number");
+                credentialType = TryGetString(details, "credential_type") ?? TryGetString(details, "custom_required_action");
+                reason = TryGetString(details, "reason");
 
                 string? firstName = TryGetString(details, "first_name");
                 string? lastName = TryGetString(details, "last_name");
@@ -79,7 +91,12 @@ internal sealed class KeycloakEventMapper(TimeProvider timeProvider) : IKeycloak
                 email,
                 displayName,
                 phoneNumber,
-                rawBody));
+                rawBody,
+                sessionId,
+                ipAddress,
+                error,
+                credentialType,
+                reason));
         }
         catch (JsonException)
         {
@@ -121,7 +138,95 @@ internal sealed class KeycloakEventMapper(TimeProvider timeProvider) : IKeycloak
             return new VerifyEmailCommand(envelope.UserId);
         }
 
+        if (string.Equals(envelope.EventType, "UPDATE_PASSWORD", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envelope.EventType, "RESET_PASSWORD", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(envelope.UserId))
+            {
+                return null;
+            }
+
+            string? currentSessionId = string.Equals(envelope.EventType, "RESET_PASSWORD", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : envelope.SessionId;
+
+            return new RecordPasswordChangedCommand(
+                KeycloakSubjectId: envelope.UserId,
+                CurrentKeycloakSessionId: currentSessionId,
+                IpAddress: envelope.IpAddress);
+        }
+
+        if (string.Equals(envelope.EventType, "UPDATE_TOTP", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envelope.EventType, "UPDATE_CREDENTIAL", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(envelope.UserId))
+            {
+                return null;
+            }
+
+            string factorType = string.Equals(envelope.EventType, "UPDATE_TOTP", StringComparison.OrdinalIgnoreCase)
+                ? "TOTP"
+                : envelope.CredentialType ?? "WebAuthn";
+
+            return new RecordMfaEnrolledCommand(
+                KeycloakSubjectId: envelope.UserId,
+                FactorType: factorType,
+                IpAddress: envelope.IpAddress);
+        }
+
+        if (string.Equals(envelope.EventType, "USER_DISABLED_BY_TEMPORARY_LOCKOUT", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envelope.EventType, "USER_DISABLED_BY_PERMANENT_LOCKOUT", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(envelope.UserId))
+            {
+                return null;
+            }
+
+            string lockoutReason = string.IsNullOrWhiteSpace(envelope.Reason)
+                ? $"Account locked by Keycloak ({envelope.EventType})."
+                : envelope.Reason;
+
+            return new RecordAccountLockedCommand(
+                KeycloakSubjectId: envelope.UserId,
+                Reason: lockoutReason,
+                IpAddress: envelope.IpAddress);
+        }
+
+        if (string.Equals(envelope.EventType, "REFRESH_TOKEN_ERROR", StringComparison.OrdinalIgnoreCase) &&
+            IsRefreshTokenReuseError(envelope.Error, envelope.Reason))
+        {
+            if (string.IsNullOrWhiteSpace(envelope.UserId))
+            {
+                return null;
+            }
+
+            string summary = string.IsNullOrWhiteSpace(envelope.Reason)
+                ? "Refresh token reuse detected."
+                : envelope.Reason;
+
+            return new RaiseSecurityIncidentCommand(
+                KeycloakSubjectId: envelope.UserId,
+                EventType: SecurityEventTypes.RefreshTokenReuse,
+                Severity: IncidentSeverity.Critical,
+                Summary: summary,
+                KeycloakSessionId: envelope.SessionId,
+                IpAddress: envelope.IpAddress);
+        }
+
         return null;
+    }
+
+    private static bool IsRefreshTokenReuseError(string? error, string? reason)
+    {
+        if (string.Equals(error, "invalid_token", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(error, "invalid_grant", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(reason) &&
+               (reason.Contains("reuse", StringComparison.OrdinalIgnoreCase) ||
+                reason.Contains("stale", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string? TryGetString(JsonElement element, string propertyName)

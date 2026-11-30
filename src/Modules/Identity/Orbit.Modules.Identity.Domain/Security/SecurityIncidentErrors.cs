@@ -19,4 +19,8 @@ internal static class SecurityIncidentErrors
     public static readonly Error AlreadyResolved = Error.Conflict(
         "Identity.SecurityIncident.AlreadyResolved",
         "Security incident has already been resolved.");
+
+    public static readonly Error FactorTypeRequired = Error.Validation(
+        "Identity.SecurityEvent.FactorTypeRequired",
+        "MFA factor type is required.");
 }
