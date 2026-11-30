@@ -1,0 +1,118 @@
+<section class="sessions-panel" aria-labelledby="sessions-heading">
+  <header class="sessions-panel__header">
+    <div>
+      <h2 id="sessions-heading" class="sessions-panel__title">
+        {{ t('sessions.title') }}
+      </h2>
+      <p class="sessions-panel__subtitle">
+        {{ t('sessions.subtitle') }}
+      </p>
+    </div>
+
+    <div class="sessions-panel__header-actions">
+      <a class="orbit-btn orbit-btn--secondary" routerLink="/account">
+        {{ t('sessions.backToAccount') }}
+      </a>
+      @if (sessions().length > 0) {
+        <button
+          type="button"
+          class="orbit-btn orbit-btn--danger"
+          data-testid="revoke-all-sessions"
+          [disabled]="revokingAll() || revokingSessionId() !== null"
+          (click)="revokeAllSessions()"
+        >
+          {{
+            revokingAll()
+              ? t('sessions.revokingAllAction')
+              : t('sessions.revokeAllAction')
+          }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (feedbackKey(); as successKey) {
+    <p class="sessions-panel__feedback" role="status" aria-live="polite">
+      {{ t(successKey) }}
+    </p>
+  }
+
+  @if (errorKey(); as errKey) {
+    <div class="sessions-panel__alert" role="alert">
+      <p>{{ t(errKey) }}</p>
+      <button
+        type="button"
+        class="orbit-btn orbit-btn--secondary"
+        (click)="loadSessions()"
+      >
+        {{ t('sessions.retryAction') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="sessions-panel__status" role="status" aria-live="polite">
+      {{ t('sessions.loading') }}
+    </p>
+  } @else if (sessions().length === 0) {
+    <p class="sessions-panel__empty" data-testid="sessions-empty">
+      {{ t('sessions.empty') }}
+    </p>
+  } @else {
+    <ul class="session-list">
+      @for (session of sessions(); track session.sessionId) {
+        <li class="session-card" data-testid="session-item">
+          <div class="session-card__info">
+            <div class="session-card__heading">
+              <strong class="session-card__device">
+                {{ session.deviceInfo || t('sessions.unknownDevice') }}
+              </strong>
+              @if (isCurrentSession(session)) {
+                <span class="session-badge session-badge--current">
+                  {{ t('sessions.currentBadge') }}
+                </span>
+              }
+            </div>
+
+            <dl class="session-meta">
+              <div>
+                <dt>{{ t('sessions.ipLabel') }}</dt>
+                <dd>{{ session.ipAddress || '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('sessions.startedLabel') }}</dt>
+                <dd>{{ formatTimestamp(session.startedAt) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('sessions.expiresLabel') }}</dt>
+                <dd>{{ formatTimestamp(session.expiresAt) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('sessions.statusLabel') }}</dt>
+                <dd>{{ sessionStatusLabel(session.status) }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="session-card__actions">
+            <button
+              type="button"
+              class="orbit-btn orbit-btn--danger-outline"
+              [attr.data-testid]="'revoke-session-' + session.sessionId"
+              [disabled]="
+                revokingAll() || revokingSessionId() === session.sessionId
+              "
+              (click)="revokeSession(session.sessionId)"
+            >
+              {{
+                revokingSessionId() === session.sessionId
+                  ? t('sessions.revokingAction')
+                  : t('sessions.revokeAction')
+              }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

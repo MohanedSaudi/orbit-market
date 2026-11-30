@@ -42,4 +42,21 @@ describe('BffHttpClient', () => {
       /must be relative to \/bff\//i,
     );
   });
+
+  it('sends DELETE requests through /bff/ with credentials', () => {
+    let completed = false;
+
+    client.delete('api/identity/sessions/sess-1').subscribe({
+      complete: () => {
+        completed = true;
+      },
+    });
+
+    const req = httpTesting.expectOne('/bff/api/identity/sessions/sess-1');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(completed).toBe(true);
+  });
 });

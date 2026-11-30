@@ -1,0 +1,63 @@
+.account-card {
+  max-inline-size: 36rem;
+  padding-block: 1.5rem;
+  padding-inline: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+}
+
+.account-card__title {
+  margin-block-start: 0;
+  margin-block-end: 0.5rem;
+  font-size: 1.375rem;
+  color: #0f172a;
+}
+
+.account-card__subtitle {
+  margin-block-start: 0;
+  margin-block-end: 1.25rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.account-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.account-card__hint {
+  margin-block: 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid #0284c7;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.orbit-btn {
+  padding-block: 0.625rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orbit-btn:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.orbit-btn--primary {
+  border: 1px solid #0369a1;
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.orbit-btn--secondary {
+  border: 1px solid #94a3b8;
+  background-color: #f8fafc;
+  color: #0f172a;
+}

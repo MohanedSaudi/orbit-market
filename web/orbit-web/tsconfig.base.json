@@ -19,7 +19,8 @@
       "@orbit-web/shared/ui": ["./libs/shared/ui/src/index.ts"],
       "@orbit-web/shared/data-access": [
         "./libs/shared/data-access/src/index.ts"
-      ]
+      ],
+      "@orbit-web/shared/auth": ["./libs/shared/auth/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

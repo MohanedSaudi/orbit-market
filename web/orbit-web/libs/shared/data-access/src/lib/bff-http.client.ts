@@ -25,6 +25,16 @@ export class BffHttpClient {
     });
   }
 
+  delete<TResponse = void>(
+    path: string,
+    body?: unknown,
+  ): Observable<TResponse> {
+    return this.http.delete<TResponse>(this.resolveBffUrl(path), {
+      body,
+      withCredentials: true,
+    });
+  }
+
   private resolveBffUrl(path: string): string {
     const trimmed = path.trim();
     if (ABSOLUTE_URL_PATTERN.test(trimmed) || trimmed.startsWith('//')) {
