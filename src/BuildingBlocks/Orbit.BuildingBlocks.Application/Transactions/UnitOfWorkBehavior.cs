@@ -1,3 +1,8 @@
+using System.Reflection;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 
@@ -16,8 +21,77 @@ public interface IUnitOfWorkTransaction : IAsyncDisposable
     Task CommitAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Associates a request assembly with its module-scoped <see cref="IUnitOfWork"/> service type.</summary>
+public sealed record ModuleUnitOfWorkRegistration(Assembly RequestAssembly, Type UnitOfWorkServiceType);
+
+/// <summary>Resolves the module-scoped <see cref="IUnitOfWork"/> for a command request type.</summary>
+public interface IUnitOfWorkResolver
+{
+    IUnitOfWork Resolve(Type requestType, IServiceProvider serviceProvider);
+}
+
+internal sealed class ModuleUnitOfWorkResolver : IUnitOfWorkResolver
+{
+    private readonly Dictionary<Assembly, Type> _byAssembly = [];
+
+    public ModuleUnitOfWorkResolver(IEnumerable<ModuleUnitOfWorkRegistration> registrations)
+    {
+        ArgumentNullException.ThrowIfNull(registrations);
+
+        foreach (ModuleUnitOfWorkRegistration registration in registrations)
+        {
+            if (_byAssembly.TryGetValue(registration.RequestAssembly, out Type? existing))
+            {
+                if (existing != registration.UnitOfWorkServiceType)
+                {
+                    throw new InvalidOperationException(
+                        $"Assembly '{registration.RequestAssembly.GetName().Name}' already registered unit of work '{existing.Name}'; "
+                        + $"cannot also register '{registration.UnitOfWorkServiceType.Name}'.");
+                }
+
+                continue;
+            }
+
+            _byAssembly[registration.RequestAssembly] = registration.UnitOfWorkServiceType;
+        }
+    }
+
+    public IUnitOfWork Resolve(Type requestType, IServiceProvider serviceProvider)
+    {
+        ArgumentNullException.ThrowIfNull(requestType);
+        ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        if (_byAssembly.TryGetValue(requestType.Assembly, out Type? unitOfWorkType))
+        {
+            return (IUnitOfWork)serviceProvider.GetRequiredService(unitOfWorkType);
+        }
+
+        return serviceProvider.GetRequiredService<IUnitOfWork>();
+    }
+}
+
+public static class UnitOfWorkServiceCollectionExtensions
+{
+    /// <summary>
+    /// Binds all commands declared in <typeparamref name="TRequestAssemblyMarker"/>'s assembly to
+    /// <typeparamref name="TUnitOfWork"/> so multiple modules coexist without shadowing each other's <see cref="IUnitOfWork"/>.
+    /// </summary>
+    public static IServiceCollection AddModuleUnitOfWork<TRequestAssemblyMarker, TUnitOfWork>(
+        this IServiceCollection services)
+        where TUnitOfWork : class, IUnitOfWork
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton<IUnitOfWorkResolver, ModuleUnitOfWorkResolver>();
+        services.AddSingleton(new ModuleUnitOfWorkRegistration(typeof(TRequestAssemblyMarker).Assembly, typeof(TUnitOfWork)));
+        return services;
+    }
+}
+
 /// <summary>Wraps the command handler in a transaction and commits only successful results.</summary>
-internal sealed class UnitOfWorkBehavior<TRequest, TResponse>(IUnitOfWork unitOfWork) : IPipelineBehavior<TRequest, TResponse>
+internal sealed class UnitOfWorkBehavior<TRequest, TResponse>(
+    IServiceProvider serviceProvider,
+    IUnitOfWorkResolver unitOfWorkResolver) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>, IBaseCommand
     where TResponse : Result
 {
@@ -27,10 +101,11 @@ internal sealed class UnitOfWorkBehavior<TRequest, TResponse>(IUnitOfWork unitOf
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(continuation);
-        var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        IUnitOfWork unitOfWork = unitOfWorkResolver.Resolve(typeof(TRequest), serviceProvider);
+        IUnitOfWorkTransaction transaction = await unitOfWork.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var response = await continuation(cancellationToken).ConfigureAwait(false);
+            TResponse response = await continuation(cancellationToken).ConfigureAwait(false);
             if (response.IsSuccess)
             {
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

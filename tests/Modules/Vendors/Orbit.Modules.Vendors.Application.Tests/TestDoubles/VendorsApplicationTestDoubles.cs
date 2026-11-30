@@ -378,7 +378,7 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         builder.Services.AddScoped<IVendorsApi, VendorsApi>();
         builder.Services.AddScoped<InMemoryVendorsUnitOfWork>();
         builder.Services.AddScoped<IVendorsUnitOfWork>(sp => sp.GetRequiredService<InMemoryVendorsUnitOfWork>());
-        builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<InMemoryVendorsUnitOfWork>());
+        builder.Services.AddModuleUnitOfWork<IVendorsUnitOfWork, IVendorsUnitOfWork>();
 
         builder.Services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IVendorsUnitOfWork>());
