@@ -1,0 +1,186 @@
+<section
+  class="orbit-onboarding"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  aria-labelledby="onboarding-title"
+>
+  <header class="orbit-onboarding__header">
+    <h2 id="onboarding-title" class="orbit-onboarding__title">
+      {{ t('onboarding.title') }}
+    </h2>
+    <p class="orbit-onboarding__subtitle">{{ t('onboarding.subtitle') }}</p>
+  </header>
+
+  @if (hasSubmitted()) {
+    <div
+      class="orbit-onboarding__status-card"
+      role="status"
+      aria-live="polite"
+      data-testid="application-status-card"
+    >
+      <div class="orbit-onboarding__status-row">
+        <span class="orbit-onboarding__status-label">
+          {{ t('onboarding.statusHeading') }}
+        </span>
+        <span
+          class="orbit-onboarding__badge"
+          data-testid="application-status-badge"
+        >
+          {{ t('onboarding.statusPending') }}
+        </span>
+      </div>
+      <p class="orbit-onboarding__notice">
+        {{ t('onboarding.submittedNotice') }}
+      </p>
+      <p class="orbit-onboarding__app-id">
+        <span>{{ t('onboarding.applicationIdLabel') }}:</span>
+        <code>{{ submittedApplicationId() }}</code>
+      </p>
+      <button
+        type="button"
+        class="orbit-onboarding__secondary-btn"
+        (click)="resetForm()"
+      >
+        {{ t('onboarding.submitNewAction') }}
+      </button>
+    </div>
+  } @else {
+    <form
+      class="orbit-onboarding__form"
+      data-testid="onboarding-form"
+      (submit)="submit($event)"
+      novalidate
+    >
+      @if (formError()) {
+        <div
+          class="orbit-onboarding__alert"
+          role="alert"
+          data-testid="onboarding-form-error"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="orbit-onboarding__field-group">
+        <label class="orbit-onboarding__label" for="business-name">
+          {{ t('onboarding.businessNameLabel') }}
+        </label>
+        <input
+          id="business-name"
+          type="text"
+          class="orbit-onboarding__input"
+          data-testid="business-name-input"
+          [value]="businessName()"
+          [placeholder]="t('onboarding.businessNamePlaceholder')"
+          (input)="onBusinessNameInput($event)"
+          required
+        />
+      </div>
+
+      <div class="orbit-onboarding__field-group">
+        <label class="orbit-onboarding__label" for="business-name-ar">
+          {{ t('onboarding.businessNameArLabel') }}
+        </label>
+        <input
+          id="business-name-ar"
+          type="text"
+          class="orbit-onboarding__input"
+          data-testid="business-name-ar-input"
+          [value]="businessNameAr()"
+          [placeholder]="t('onboarding.businessNameArPlaceholder')"
+          (input)="onBusinessNameArInput($event)"
+        />
+      </div>
+
+      <fieldset class="orbit-onboarding__documents">
+        <legend class="orbit-onboarding__legend">
+          {{ t('onboarding.documentsHeading') }}
+        </legend>
+        <p class="orbit-onboarding__hint">
+          {{ t('onboarding.documentsHint') }}
+        </p>
+
+        <ul class="orbit-onboarding__doc-list">
+          @for (docType of documentTypes; track docType) {
+            @let file = selectedFile(docType);
+            @let errors = errorsForDocument(docType);
+            <li
+              class="orbit-onboarding__doc-item"
+              [class.orbit-onboarding__doc-item--invalid]="errors.length > 0"
+            >
+              <div class="orbit-onboarding__doc-header">
+                <label
+                  class="orbit-onboarding__doc-label"
+                  [for]="'doc-input-' + docType"
+                >
+                  {{ docLabel(docType) }}
+                </label>
+                <div class="orbit-onboarding__doc-controls">
+                  <input
+                    [id]="'doc-input-' + docType"
+                    type="file"
+                    accept=".pdf,image/*"
+                    class="orbit-onboarding__file-input"
+                    [attr.data-testid]="'doc-input-' + docType"
+                    [attr.aria-invalid]="errors.length > 0 ? 'true' : null"
+                    [attr.aria-describedby]="
+                      errors.length > 0 ? 'doc-error-' + docType : null
+                    "
+                    (change)="onFileSelected(docType, $event)"
+                  />
+                  @if (file) {
+                    <button
+                      type="button"
+                      class="orbit-onboarding__remove-btn"
+                      [attr.data-testid]="'doc-remove-' + docType"
+                      (click)="removeDocument(docType)"
+                    >
+                      {{ t('onboarding.removeFileAction') }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <p class="orbit-onboarding__file-meta">
+                @if (file) {
+                  <span>{{ file.fileName }} ({{ file.contentType }})</span>
+                } @else {
+                  <span>{{ t('onboarding.noFileSelected') }}</span>
+                }
+              </p>
+
+              @if (errors.length > 0) {
+                <div
+                  [id]="'doc-error-' + docType"
+                  class="orbit-onboarding__doc-error"
+                  role="alert"
+                  [attr.data-testid]="'doc-error-' + docType"
+                >
+                  @for (message of errors; track message) {
+                    <p class="orbit-onboarding__doc-error-line">
+                      {{ message }}
+                    </p>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </fieldset>
+
+      <div class="orbit-onboarding__actions">
+        <button
+          type="submit"
+          class="orbit-onboarding__submit-btn"
+          data-testid="submit-onboarding-btn"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            {{ t('onboarding.submittingAction') }}
+          } @else {
+            {{ t('onboarding.submitAction') }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</section>
