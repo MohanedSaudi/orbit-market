@@ -1,0 +1,343 @@
+<section
+  class="orbit-moderation"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  aria-labelledby="moderation-title"
+>
+  <header class="orbit-moderation__header">
+    <h2 id="moderation-title" class="orbit-moderation__title">
+      {{ t('moderation.title') }}
+    </h2>
+    <p class="orbit-moderation__subtitle">{{ t('moderation.subtitle') }}</p>
+  </header>
+
+  <div class="orbit-moderation__grid">
+    <!-- Pending Vendor Applications Queue -->
+    <section
+      class="orbit-moderation__panel"
+      aria-labelledby="vendors-queue-heading"
+    >
+      <div class="orbit-moderation__panel-header">
+        <h3 id="vendors-queue-heading" class="orbit-moderation__panel-title">
+          {{ t('moderation.vendorsHeading') }}
+        </h3>
+        <button
+          type="button"
+          class="orbit-moderation__secondary-btn"
+          (click)="loadPendingApplications()"
+          [disabled]="vendorsLoading()"
+        >
+          {{ t('moderation.vendorsRefresh') }}
+        </button>
+      </div>
+
+      @if (vendorActionMessage()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--success"
+          role="status"
+          aria-live="polite"
+        >
+          {{ vendorActionMessage() }}
+        </div>
+      }
+      @if (vendorActionError()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--error"
+          role="alert"
+        >
+          {{ vendorActionError() }}
+        </div>
+      }
+
+      @if (vendorsLoading()) {
+        <p class="orbit-moderation__state">
+          {{ t('moderation.vendorsLoading') }}
+        </p>
+      } @else if (vendorsLoadError()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--error"
+          role="alert"
+        >
+          {{ vendorsLoadError() }}
+        </div>
+      } @else if (pendingApplications().length === 0) {
+        <p class="orbit-moderation__state">
+          {{ t('moderation.vendorsEmpty') }}
+        </p>
+      } @else {
+        <ul class="orbit-moderation__list">
+          @for (app of pendingApplications(); track app.id) {
+            @let rejectErr = vendorReasonError(app.id);
+            <li class="orbit-moderation__card">
+              <div class="orbit-moderation__card-head">
+                <div>
+                  <strong class="orbit-moderation__card-title">
+                    {{ app.businessName }}
+                  </strong>
+                  @if (app.businessNameAr) {
+                    <span class="orbit-moderation__card-sub">
+                      {{ app.businessNameAr }}
+                    </span>
+                  }
+                </div>
+                <span class="orbit-moderation__badge">{{ app.status }}</span>
+              </div>
+
+              <dl class="orbit-moderation__meta">
+                <div class="orbit-moderation__meta-row">
+                  <dt>{{ t('moderation.applicantLabel') }}</dt>
+                  <dd>
+                    <code>{{ app.applicantUserId }}</code>
+                  </dd>
+                </div>
+                <div class="orbit-moderation__meta-row">
+                  <dt>{{ t('moderation.documentsCountLabel') }}</dt>
+                  <dd>{{ app.documents.length }}</dd>
+                </div>
+                @if (app.submittedAt) {
+                  <div class="orbit-moderation__meta-row">
+                    <dt>{{ t('moderation.submittedAtLabel') }}</dt>
+                    <dd>{{ app.submittedAt }}</dd>
+                  </div>
+                }
+              </dl>
+
+              <div class="orbit-moderation__reason-box">
+                <label
+                  class="orbit-moderation__label"
+                  [for]="'vendor-reject-reason-' + app.id"
+                >
+                  {{ t('moderation.rejectReasonLabel') }}
+                </label>
+                <input
+                  [id]="'vendor-reject-reason-' + app.id"
+                  type="text"
+                  class="orbit-moderation__input"
+                  [attr.data-testid]="'vendor-reject-reason-' + app.id"
+                  [value]="vendorReason(app.id)"
+                  [placeholder]="t('moderation.rejectReasonPlaceholder')"
+                  [attr.aria-invalid]="rejectErr ? 'true' : null"
+                  (input)="onVendorRejectReasonInput(app.id, $event)"
+                />
+                @if (rejectErr) {
+                  <p
+                    class="orbit-moderation__field-error"
+                    role="alert"
+                    [attr.data-testid]="'vendor-reject-error-' + app.id"
+                  >
+                    {{ rejectErr }}
+                  </p>
+                }
+              </div>
+
+              <div class="orbit-moderation__actions">
+                <button
+                  type="button"
+                  class="orbit-moderation__approve-btn"
+                  [attr.data-testid]="'approve-vendor-' + app.id"
+                  [disabled]="vendorBusyId() === app.id"
+                  (click)="approveVendor(app.id)"
+                >
+                  {{ t('moderation.approveAction') }}
+                </button>
+                <button
+                  type="button"
+                  class="orbit-moderation__reject-btn"
+                  [attr.data-testid]="'reject-vendor-' + app.id"
+                  [disabled]="vendorBusyId() === app.id"
+                  (click)="rejectVendor(app.id)"
+                >
+                  {{ t('moderation.rejectAction') }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- Submitted Products Moderation Queue -->
+    <section
+      class="orbit-moderation__panel"
+      aria-labelledby="products-queue-heading"
+    >
+      <div class="orbit-moderation__panel-header">
+        <h3 id="products-queue-heading" class="orbit-moderation__panel-title">
+          {{ t('moderation.productsHeading') }}
+        </h3>
+      </div>
+
+      <form
+        class="orbit-moderation__store-filter"
+        data-testid="load-products-form"
+        (submit)="onLoadProductsSubmit($event)"
+      >
+        <label class="orbit-moderation__label" for="moderation-store-id">
+          {{ t('moderation.storeIdLabel') }}
+        </label>
+        <div class="orbit-moderation__store-row">
+          <input
+            id="moderation-store-id"
+            type="text"
+            class="orbit-moderation__input"
+            data-testid="store-id-input"
+            [value]="storeIdInput()"
+            [placeholder]="t('moderation.storeIdPlaceholder')"
+            (input)="onStoreIdInput($event)"
+          />
+          <button
+            type="submit"
+            class="orbit-moderation__secondary-btn"
+            data-testid="load-products-btn"
+            [disabled]="productsLoading()"
+          >
+            {{ t('moderation.loadProductsAction') }}
+          </button>
+        </div>
+      </form>
+
+      @if (recentStoreIds().length > 0) {
+        <div class="orbit-moderation__chips">
+          @for (storeId of recentStoreIds(); track storeId) {
+            <button
+              type="button"
+              class="orbit-moderation__chip"
+              (click)="selectRecentStore(storeId)"
+            >
+              {{ storeId }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (productActionMessage()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--success"
+          role="status"
+          aria-live="polite"
+        >
+          {{ productActionMessage() }}
+        </div>
+      }
+      @if (productActionError()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--error"
+          role="alert"
+        >
+          {{ productActionError() }}
+        </div>
+      }
+
+      @if (!activeStoreId()) {
+        <p class="orbit-moderation__state">
+          {{ t('moderation.productsPrompt') }}
+        </p>
+      } @else if (productsLoading()) {
+        <p class="orbit-moderation__state">
+          {{ t('moderation.productsLoading') }}
+        </p>
+      } @else if (productsLoadError()) {
+        <div
+          class="orbit-moderation__banner orbit-moderation__banner--error"
+          role="alert"
+        >
+          {{ productsLoadError() }}
+        </div>
+      } @else if (submittedProducts().length === 0) {
+        <p class="orbit-moderation__state">
+          {{ t('moderation.productsEmpty') }}
+        </p>
+      } @else {
+        <ul class="orbit-moderation__list">
+          @for (product of submittedProducts(); track product.productId) {
+            @let prodErr = productReasonError(product.productId);
+            <li class="orbit-moderation__card">
+              <div class="orbit-moderation__card-head">
+                <div>
+                  <strong class="orbit-moderation__card-title">
+                    {{ productTitle(product) }}
+                  </strong>
+                  @if (product.brand) {
+                    <span class="orbit-moderation__card-sub">
+                      {{ product.brand }}
+                    </span>
+                  }
+                </div>
+                <span class="orbit-moderation__badge">{{
+                  product.status
+                }}</span>
+              </div>
+
+              <dl class="orbit-moderation__meta">
+                <div class="orbit-moderation__meta-row">
+                  <dt>{{ t('moderation.productSlugLabel') }}</dt>
+                  <dd>
+                    <code>{{ product.slug }}</code>
+                  </dd>
+                </div>
+                <div class="orbit-moderation__meta-row">
+                  <dt>{{ t('moderation.productVariantsLabel') }}</dt>
+                  <dd>{{ product.variantCount }}</dd>
+                </div>
+              </dl>
+
+              <div class="orbit-moderation__reason-box">
+                <label
+                  class="orbit-moderation__label"
+                  [for]="'product-reject-reason-' + product.productId"
+                >
+                  {{ t('moderation.rejectReasonLabel') }}
+                </label>
+                <input
+                  [id]="'product-reject-reason-' + product.productId"
+                  type="text"
+                  class="orbit-moderation__input"
+                  [attr.data-testid]="
+                    'product-reject-reason-' + product.productId
+                  "
+                  [value]="productReason(product.productId)"
+                  [placeholder]="t('moderation.rejectReasonPlaceholder')"
+                  [attr.aria-invalid]="prodErr ? 'true' : null"
+                  (input)="
+                    onProductRejectReasonInput(product.productId, $event)
+                  "
+                />
+                @if (prodErr) {
+                  <p
+                    class="orbit-moderation__field-error"
+                    role="alert"
+                    [attr.data-testid]="
+                      'product-reject-error-' + product.productId
+                    "
+                  >
+                    {{ prodErr }}
+                  </p>
+                }
+              </div>
+
+              <div class="orbit-moderation__actions">
+                <button
+                  type="button"
+                  class="orbit-moderation__approve-btn"
+                  [attr.data-testid]="'approve-product-' + product.productId"
+                  [disabled]="productBusyId() === product.productId"
+                  (click)="approveProduct(product.productId)"
+                >
+                  {{ t('moderation.approveAction') }}
+                </button>
+                <button
+                  type="button"
+                  class="orbit-moderation__reject-btn"
+                  [attr.data-testid]="'reject-product-' + product.productId"
+                  [disabled]="productBusyId() === product.productId"
+                  (click)="rejectProduct(product.productId)"
+                >
+                  {{ t('moderation.rejectAction') }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</section>
