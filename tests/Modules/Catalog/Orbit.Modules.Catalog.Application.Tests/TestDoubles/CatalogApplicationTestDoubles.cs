@@ -13,9 +13,12 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Catalog.Application.Abstractions;
+using Orbit.Modules.Catalog.Application.StoreCopies;
 using Orbit.Modules.Catalog.Contracts.Dtos;
 using Orbit.Modules.Catalog.Domain.Categories;
 using Orbit.Modules.Catalog.Domain.Products;
+using Orbit.Modules.Catalog.Domain.StoreCopies;
+using Orbit.Modules.Catalog.Infrastructure.Media;
 using Orbit.Modules.Catalog.Presentation;
 using Orbit.Modules.Vendors.Contracts;
 using Orbit.Modules.Vendors.Contracts.Dtos;
@@ -244,6 +247,68 @@ internal sealed class InMemoryProductRepository : IProductRepository, IProductRe
                     m.DisplayOrder,
                     m.IsPrimary)),
             ]);
+}
+
+internal sealed class InMemoryStoreSummaryRepository : IStoreSummaryRepository, IStoreSummaryReadRepository
+{
+    private readonly Dictionary<Guid, StoreSummary> _summaries = [];
+
+    public IReadOnlyCollection<StoreSummary> All => _summaries.Values;
+
+    public Task<StoreSummary?> GetByIdAsync(StoreSummaryId id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_summaries.GetValueOrDefault(id.Value));
+    }
+
+    public Task AddAsync(StoreSummary summary, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _summaries[summary.Id.Value] = summary;
+        return Task.CompletedTask;
+    }
+
+    public Task<StoreSummaryDto?> GetByIdAsync(Guid storeId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_summaries.TryGetValue(storeId, out StoreSummary? summary))
+        {
+            return Task.FromResult<StoreSummaryDto?>(null);
+        }
+
+        return Task.FromResult<StoreSummaryDto?>(new StoreSummaryDto(
+            summary.Id.Value,
+            summary.Name,
+            summary.NameAr,
+            summary.IsActive,
+            summary.RefreshedAt));
+    }
+}
+
+internal sealed class InMemoryBlobObjectStore : IBlobObjectStore
+{
+    private readonly Dictionary<string, (byte[] Bytes, string ContentType)> _objects = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, (byte[] Bytes, string ContentType)> Objects => _objects;
+
+    public bool FailNextPut { get; set; }
+
+    public Task PutAsync(
+        string storageKey,
+        ReadOnlyMemory<byte> content,
+        string contentType,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (FailNextPut)
+        {
+            FailNextPut = false;
+            throw new IOException("Simulated blob storage write failure.");
+        }
+
+        _objects[storageKey] = (content.ToArray(), contentType);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeVendorsApi : IVendorsApi
