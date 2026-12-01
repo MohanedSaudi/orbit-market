@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Presentation\Orbit.BuildingBlocks.Presentation.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Catalog.Application\Orbit.Modules.Catalog.Application.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Catalog.Contracts\Orbit.Modules.Catalog.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Catalog.Application.Tests" />
+  </ItemGroup>
+
+</Project>
