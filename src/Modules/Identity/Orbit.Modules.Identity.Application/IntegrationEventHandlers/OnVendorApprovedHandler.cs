@@ -75,6 +75,8 @@ internal sealed class OnVendorApprovedHandler(
                 $"Cannot grant VendorOwner to user '{userId.Value}': {grantResult.Error.Code} ({grantResult.Error.Description}).");
         }
 
+        assignment.ClearDomainEvents();
+
         Result syncResult = await keycloakRoleSynchronizer
             .GrantRoleAsync(profile.KeycloakSubjectId, RoleName.VendorOwner.Value, cancellationToken)
             .ConfigureAwait(false);
