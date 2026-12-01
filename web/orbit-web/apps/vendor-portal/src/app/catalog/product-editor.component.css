@@ -1,0 +1,198 @@
+.orbit-product-editor {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding-block: 1.5rem;
+  padding-inline: 1.5rem;
+  text-align: start;
+}
+
+.orbit-product-editor__header {
+  margin-block-end: 1.5rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 4px solid #0284c7;
+}
+
+.orbit-product-editor__heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 0.375rem;
+}
+
+.orbit-product-editor__title {
+  margin-block: 0;
+  font-size: 1.375rem;
+  color: #0f172a;
+}
+
+.orbit-product-editor__status-badge {
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 9999px;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.orbit-product-editor__subtitle {
+  margin-block: 0;
+  color: #475569;
+}
+
+.orbit-product-editor__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.orbit-product-editor__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.orbit-product-editor__alert {
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+
+.orbit-product-editor__alert--error {
+  border-inline-start: 4px solid #dc2626;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.orbit-product-editor__alert--success {
+  border-inline-start: 4px solid #16a34a;
+  background-color: #f0fdf4;
+  color: #166534;
+}
+
+.orbit-product-editor__field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.orbit-product-editor__label {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.orbit-product-editor__input {
+  padding-block: 0.625rem;
+  padding-inline: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  font: inherit;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.orbit-product-editor__input:focus-visible,
+.orbit-product-editor__submit-btn:focus-visible,
+.orbit-product-editor__secondary-btn:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.orbit-product-editor__fieldset {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding-block: 1rem;
+  padding-inline: 1rem;
+  margin-inline: 0;
+}
+
+.orbit-product-editor__legend {
+  padding-inline: 0.5rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.orbit-product-editor__hint {
+  margin-block: 0;
+  color: #475569;
+  font-size: 0.9375rem;
+}
+
+.orbit-product-editor__field-error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.orbit-product-editor__error-line {
+  margin-block: 0.25rem 0;
+}
+
+.orbit-product-editor__variant-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: 0.75rem;
+}
+
+.orbit-product-editor__variant-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.orbit-product-editor__variant-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding-block: 1rem;
+  padding-inline: 1rem;
+  background-color: #f8fafc;
+}
+
+.orbit-product-editor__variant-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 0.75rem;
+}
+
+.orbit-product-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.orbit-product-editor__secondary-btn {
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  background-color: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.orbit-product-editor__submit-btn {
+  padding-block: 0.625rem;
+  padding-inline: 1.5rem;
+  border: none;
+  border-radius: 0.375rem;
+  background-color: #0284c7;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orbit-product-editor__secondary-btn:disabled,
+.orbit-product-editor__submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

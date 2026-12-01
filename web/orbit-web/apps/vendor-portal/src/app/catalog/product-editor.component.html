@@ -1,0 +1,426 @@
+<section
+  class="orbit-product-editor"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  aria-labelledby="product-editor-title"
+>
+  <header class="orbit-product-editor__header">
+    <div class="orbit-product-editor__heading-row">
+      <h2 id="product-editor-title" class="orbit-product-editor__title">
+        {{ t('catalog.editorTitle') }}
+      </h2>
+      <span
+        class="orbit-product-editor__status-badge"
+        data-testid="product-status-badge"
+      >
+        {{ t('catalog.statusLabel') }}: {{ statusLabel() }}
+      </span>
+    </div>
+    <p class="orbit-product-editor__subtitle">
+      {{ t('catalog.editorSubtitle') }}
+    </p>
+  </header>
+
+  <form
+    class="orbit-product-editor__form"
+    (submit)="submitForModeration($event)"
+    novalidate
+  >
+    @if (formError()) {
+      <div
+        class="orbit-product-editor__alert orbit-product-editor__alert--error"
+        role="alert"
+        data-testid="product-form-error"
+      >
+        {{ formError() }}
+      </div>
+    }
+
+    @if (statusMessage()) {
+      <div
+        class="orbit-product-editor__alert orbit-product-editor__alert--success"
+        role="status"
+        aria-live="polite"
+        data-testid="product-form-status"
+      >
+        {{ statusMessage() }}
+      </div>
+    }
+
+    <div class="orbit-product-editor__field-group">
+      <label class="orbit-product-editor__label" for="product-category">
+        {{ t('catalog.categoryLabel') }} *
+      </label>
+      <select
+        id="product-category"
+        class="orbit-product-editor__input"
+        data-testid="category-select"
+        [value]="selectedCategoryId()"
+        (change)="onCategoryChange($event)"
+      >
+        <option value="">{{ t('catalog.categoryPlaceholder') }}</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ categoryLabel(category) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="orbit-product-editor__grid">
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-title-ar">
+          {{ t('catalog.titleArLabel') }} *
+        </label>
+        <input
+          id="product-title-ar"
+          type="text"
+          dir="rtl"
+          class="orbit-product-editor__input"
+          data-testid="title-ar-input"
+          [value]="titleAr()"
+          [attr.aria-invalid]="errorsFor('title.ar').length > 0"
+          [attr.aria-describedby]="
+            errorsFor('title.ar').length > 0 ? 'title-ar-error' : null
+          "
+          (input)="onTextSignalInput(titleAr, 'title.ar', $event)"
+        />
+        @if (errorsFor('title.ar').length > 0) {
+          <div
+            id="title-ar-error"
+            class="orbit-product-editor__field-error"
+            role="alert"
+            data-testid="title-ar-error"
+          >
+            @for (msg of errorsFor('title.ar'); track msg) {
+              <p class="orbit-product-editor__error-line">{{ msg }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-title-en">
+          {{ t('catalog.titleEnLabel') }} *
+        </label>
+        <input
+          id="product-title-en"
+          type="text"
+          dir="ltr"
+          class="orbit-product-editor__input"
+          data-testid="title-en-input"
+          [value]="titleEn()"
+          [attr.aria-invalid]="errorsFor('title.en').length > 0"
+          [attr.aria-describedby]="
+            errorsFor('title.en').length > 0 ? 'title-en-error' : null
+          "
+          (input)="onTextSignalInput(titleEn, 'title.en', $event)"
+        />
+        @if (errorsFor('title.en').length > 0) {
+          <div
+            id="title-en-error"
+            class="orbit-product-editor__field-error"
+            role="alert"
+            data-testid="title-en-error"
+          >
+            @for (msg of errorsFor('title.en'); track msg) {
+              <p class="orbit-product-editor__error-line">{{ msg }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-slug">
+          {{ t('catalog.slugLabel') }} *
+        </label>
+        <input
+          id="product-slug"
+          type="text"
+          dir="ltr"
+          class="orbit-product-editor__input"
+          data-testid="slug-input"
+          [value]="slug()"
+          [attr.aria-invalid]="errorsFor('slug').length > 0"
+          (input)="onTextSignalInput(slug, 'slug', $event)"
+        />
+        @if (errorsFor('slug').length > 0) {
+          <div
+            class="orbit-product-editor__field-error"
+            role="alert"
+            data-testid="slug-error"
+          >
+            @for (msg of errorsFor('slug'); track msg) {
+              <p class="orbit-product-editor__error-line">{{ msg }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-brand">
+          {{ t('catalog.brandLabel') }}
+        </label>
+        <input
+          id="product-brand"
+          type="text"
+          class="orbit-product-editor__input"
+          data-testid="brand-input"
+          [value]="brand()"
+          (input)="onTextSignalInput(brand, 'brand', $event)"
+        />
+      </div>
+    </div>
+
+    <div class="orbit-product-editor__grid">
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-description-ar">
+          {{ t('catalog.descriptionArLabel') }}
+        </label>
+        <textarea
+          id="product-description-ar"
+          dir="rtl"
+          rows="3"
+          class="orbit-product-editor__input"
+          data-testid="description-ar-input"
+          [value]="descriptionAr()"
+          (input)="onTextSignalInput(descriptionAr, 'description.ar', $event)"
+        ></textarea>
+      </div>
+
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-description-en">
+          {{ t('catalog.descriptionEnLabel') }}
+        </label>
+        <textarea
+          id="product-description-en"
+          dir="ltr"
+          rows="3"
+          class="orbit-product-editor__input"
+          data-testid="description-en-input"
+          [value]="descriptionEn()"
+          (input)="onTextSignalInput(descriptionEn, 'description.en', $event)"
+        ></textarea>
+      </div>
+    </div>
+
+    <fieldset class="orbit-product-editor__fieldset">
+      <legend class="orbit-product-editor__legend">
+        {{ t('catalog.attributesHeading') }}
+      </legend>
+
+      @if (attributeDefinitions().length === 0) {
+        <p class="orbit-product-editor__hint">
+          {{ t('catalog.attributesEmpty') }}
+        </p>
+      } @else {
+        <div class="orbit-product-editor__grid">
+          @for (def of attributeDefinitions(); track def.key) {
+            <div class="orbit-product-editor__field-group">
+              <label
+                class="orbit-product-editor__label"
+                [for]="'attr-' + def.key"
+              >
+                {{ attributeLabel(def) }}
+                @if (def.isRequired) {
+                  <span>*</span>
+                }
+              </label>
+
+              @if (def.allowedValues.length > 0) {
+                <select
+                  [id]="'attr-' + def.key"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'attr-input-' + def.key"
+                  [value]="attributeValue(def.key)"
+                  [attr.aria-invalid]="
+                    errorsFor('attributes.' + def.key).length > 0
+                  "
+                  (change)="onAttributeChange(def.key, $event)"
+                >
+                  <option value="">{{ t('catalog.selectOption') }}</option>
+                  @for (option of def.allowedValues; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              } @else if (def.dataType.toLowerCase() === 'boolean') {
+                <select
+                  [id]="'attr-' + def.key"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'attr-input-' + def.key"
+                  [value]="attributeValue(def.key)"
+                  [attr.aria-invalid]="
+                    errorsFor('attributes.' + def.key).length > 0
+                  "
+                  (change)="onAttributeChange(def.key, $event)"
+                >
+                  <option value="">{{ t('catalog.selectOption') }}</option>
+                  <option value="true">{{ t('catalog.booleanTrue') }}</option>
+                  <option value="false">{{ t('catalog.booleanFalse') }}</option>
+                </select>
+              } @else {
+                <input
+                  [id]="'attr-' + def.key"
+                  [type]="attributeInputType(def)"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'attr-input-' + def.key"
+                  [value]="attributeValue(def.key)"
+                  [attr.aria-invalid]="
+                    errorsFor('attributes.' + def.key).length > 0
+                  "
+                  (input)="onAttributeChange(def.key, $event)"
+                />
+              }
+
+              @if (errorsFor('attributes.' + def.key).length > 0) {
+                <div
+                  class="orbit-product-editor__field-error"
+                  role="alert"
+                  [attr.data-testid]="'attr-error-' + def.key"
+                >
+                  @for (msg of errorsFor('attributes.' + def.key); track msg) {
+                    <p class="orbit-product-editor__error-line">{{ msg }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </fieldset>
+
+    <fieldset class="orbit-product-editor__fieldset">
+      <legend class="orbit-product-editor__legend">
+        {{ t('catalog.variantsHeading') }}
+      </legend>
+
+      <div class="orbit-product-editor__variant-toolbar">
+        <button
+          type="button"
+          class="orbit-product-editor__secondary-btn"
+          data-testid="add-variant-btn"
+          (click)="addVariant()"
+        >
+          {{ t('catalog.addVariant') }}
+        </button>
+      </div>
+
+      @if (errorsFor('variants').length > 0) {
+        <div
+          class="orbit-product-editor__field-error"
+          role="alert"
+          data-testid="variants-error"
+        >
+          @for (msg of errorsFor('variants'); track msg) {
+            <p class="orbit-product-editor__error-line">{{ msg }}</p>
+          }
+        </div>
+      }
+
+      <ul class="orbit-product-editor__variant-list">
+        @for (variant of variants(); track $index) {
+          <li class="orbit-product-editor__variant-item">
+            <div class="orbit-product-editor__grid">
+              <div class="orbit-product-editor__field-group">
+                <label
+                  class="orbit-product-editor__label"
+                  [for]="'variant-sku-' + $index"
+                >
+                  {{ t('catalog.variantSkuLabel') }} *
+                </label>
+                <input
+                  [id]="'variant-sku-' + $index"
+                  type="text"
+                  dir="ltr"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'variant-sku-' + $index"
+                  [value]="variant.sku"
+                  [attr.aria-invalid]="duplicateSkuIndices().has($index)"
+                  (input)="onVariantFieldInput($index, 'sku', $event)"
+                />
+                @if (duplicateSkuIndices().has($index)) {
+                  <div
+                    class="orbit-product-editor__field-error"
+                    role="alert"
+                    [attr.data-testid]="'variant-sku-error-' + $index"
+                  >
+                    <p class="orbit-product-editor__error-line">
+                      {{ t('catalog.duplicateSkuError') }}
+                    </p>
+                  </div>
+                }
+              </div>
+
+              <div class="orbit-product-editor__field-group">
+                <label
+                  class="orbit-product-editor__label"
+                  [for]="'variant-title-ar-' + $index"
+                >
+                  {{ t('catalog.variantTitleArLabel') }} *
+                </label>
+                <input
+                  [id]="'variant-title-ar-' + $index"
+                  type="text"
+                  dir="rtl"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'variant-title-ar-' + $index"
+                  [value]="variant.titleAr"
+                  (input)="onVariantFieldInput($index, 'titleAr', $event)"
+                />
+              </div>
+
+              <div class="orbit-product-editor__field-group">
+                <label
+                  class="orbit-product-editor__label"
+                  [for]="'variant-title-en-' + $index"
+                >
+                  {{ t('catalog.variantTitleEnLabel') }} *
+                </label>
+                <input
+                  [id]="'variant-title-en-' + $index"
+                  type="text"
+                  dir="ltr"
+                  class="orbit-product-editor__input"
+                  [attr.data-testid]="'variant-title-en-' + $index"
+                  [value]="variant.titleEn"
+                  (input)="onVariantFieldInput($index, 'titleEn', $event)"
+                />
+              </div>
+            </div>
+
+            <div class="orbit-product-editor__variant-actions">
+              <button
+                type="button"
+                class="orbit-product-editor__secondary-btn"
+                [attr.data-testid]="'remove-variant-' + $index"
+                (click)="removeVariant($index)"
+              >
+                {{ t('catalog.removeVariant') }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </fieldset>
+
+    <div class="orbit-product-editor__actions">
+      <button
+        type="button"
+        class="orbit-product-editor__secondary-btn"
+        data-testid="save-draft-btn"
+        [disabled]="saving() || submitting() || hasDuplicateSkus()"
+        (click)="saveDraft()"
+      >
+        {{ saving() ? t('catalog.saving') : t('catalog.saveDraft') }}
+      </button>
+
+      <button
+        type="submit"
+        class="orbit-product-editor__submit-btn"
+        data-testid="submit-product-btn"
+        [disabled]="saving() || submitting() || hasDuplicateSkus()"
+      >
+        {{
+          submitting() ? t('catalog.submitting') : t('catalog.submitProduct')
+        }}
+      </button>
+    </div>
+  </form>
+</section>
