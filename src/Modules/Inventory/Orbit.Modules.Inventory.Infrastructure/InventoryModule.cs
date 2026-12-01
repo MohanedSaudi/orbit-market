@@ -10,10 +10,12 @@ using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Application.Abstractions;
 using Orbit.Modules.Inventory.Application.PublicApi;
+using Orbit.Modules.Inventory.Application.Reservations.ExpireReservations;
 using Orbit.Modules.Inventory.Contracts;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.StockItems;
+using Orbit.Modules.Inventory.Infrastructure.Jobs;
 using Orbit.Modules.Inventory.Infrastructure.Messaging;
 using Orbit.Modules.Inventory.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Infrastructure.Reservations;
@@ -56,6 +58,10 @@ public static class InventoryModule
         services.AddScoped<IReservationReadRepository, DapperReservationReadRepository>();
         services.AddScoped<IAtomicStockSqlSession, EfCoreAtomicStockSqlSession>();
         services.AddScoped<IAtomicStockUpdater, AtomicStockUpdater>();
+        services.AddScoped<IExpiredReservationSqlSession, EfCoreExpiredReservationSqlSession>();
+        services.AddScoped<IExpiredReservationBatchClaimer, PostgresExpiredReservationBatchClaimer>();
+        services.TryAddSingleton(new ExpireReservationsOptions());
+        services.AddTransient<ExpireReservationsJob>();
         services.AddScoped<IInventoryOutbox, InventoryOutbox>();
         services.AddScoped<IInventoryApi, InventoryApi>();
 

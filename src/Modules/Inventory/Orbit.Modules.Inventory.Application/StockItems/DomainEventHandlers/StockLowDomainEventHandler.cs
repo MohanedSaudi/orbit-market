@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.Modules.Inventory.Application.Abstractions;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
@@ -6,9 +8,10 @@ using Orbit.Modules.Inventory.Domain.StockItems.Events;
 namespace Orbit.Modules.Inventory.Application.StockItems.DomainEventHandlers;
 
 internal sealed class StockLowDomainEventHandler(
-    IInventoryOutbox outbox) : INotificationHandler<DomainEventNotification<StockLowDomainEvent>>
+    IInventoryOutbox outbox,
+    ILogger<StockLowDomainEventHandler>? logger = null) : INotificationHandler<DomainEventNotification<StockLowDomainEvent>>
 {
-    public Task HandleAsync(
+    public async Task HandleAsync(
         DomainEventNotification<StockLowDomainEvent> notification,
         CancellationToken cancellationToken)
     {
@@ -24,7 +27,7 @@ internal sealed class StockLowDomainEventHandler(
             domainEvent.Available,
             domainEvent.Threshold);
 
-        return outbox.EnqueueAsync(
+        await outbox.EnqueueAsync(
             domainEvent.EventId,
             InventoryEventTypes.StockLow,
             domainEvent.Version,
@@ -32,6 +35,18 @@ internal sealed class StockLowDomainEventHandler(
             domainEvent.StockItemId.Value.ToString("D"),
             aggregateVersion: domainEvent.OccurredAt.ToUnixTimeMilliseconds(),
             integrationEvent,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+
+        InventoryTelemetry.StockLowAlerts.Add(1);
+        if (logger is not null)
+        {
+            InventoryTelemetry.StockLowAlertRaised(
+                logger,
+                domainEvent.StockItemId.Value,
+                domainEvent.StoreId,
+                domainEvent.SkuId.Value,
+                domainEvent.Available,
+                domainEvent.Threshold);
+        }
     }
 }
