@@ -22,6 +22,12 @@ internal static partial class InventoryTelemetry
     public static readonly Counter<long> ReservationsReleased =
         Meter.CreateCounter<long>("inventory.reservations.released", description: "Reservations released.");
 
+    public static readonly Counter<long> ReservationsExpired =
+        Meter.CreateCounter<long>("inventory.reservations.expired", description: "Reservations expired by TTL job.");
+
+    public static readonly Counter<long> StockLowAlerts =
+        Meter.CreateCounter<long>("inventory.stock.low_alerts", description: "StockLow threshold-crossing alerts enqueued.");
+
     public static readonly Counter<long> StockAdjustments =
         Meter.CreateCounter<long>("inventory.stock.adjustments", description: "Manual or system stock adjustments.");
 
@@ -107,4 +113,35 @@ internal static partial class InventoryTelemetry
         Guid stockItemId,
         Guid skuId,
         int quantity);
+
+    [LoggerMessage(
+        EventId = 6108,
+        Level = LogLevel.Information,
+        Message = "Expired {ExpiredCount} reservation(s) in batch and released {UnitsReleased} unit(s) back to available stock.")]
+    public static partial void ReservationsExpiredBatch(
+        ILogger logger,
+        int expiredCount,
+        int unitsReleased);
+
+    [LoggerMessage(
+        EventId = 6109,
+        Level = LogLevel.Information,
+        Message = "ExpireReservationsJob completed: expired {TotalExpired} reservation(s), released {TotalUnitsReleased} unit(s) across {BatchesExecuted} batch(es).")]
+    public static partial void ExpireReservationsJobCompleted(
+        ILogger logger,
+        int totalExpired,
+        int totalUnitsReleased,
+        int batchesExecuted);
+
+    [LoggerMessage(
+        EventId = 6110,
+        Level = LogLevel.Warning,
+        Message = "StockLow alert enqueued for stock item {StockItemId} (store {StoreId}, SKU {SkuId}): available={Available}, threshold={Threshold}.")]
+    public static partial void StockLowAlertRaised(
+        ILogger logger,
+        Guid stockItemId,
+        Guid storeId,
+        Guid skuId,
+        int available,
+        int threshold);
 }

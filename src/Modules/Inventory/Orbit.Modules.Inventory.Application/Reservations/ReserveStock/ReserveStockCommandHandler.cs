@@ -147,6 +147,15 @@ internal sealed class ReserveStockCommandHandler(
                 aggregateVersion: occurredAt.ToUnixTimeMilliseconds(),
                 lowEvent,
                 cancellationToken).ConfigureAwait(false);
+
+            InventoryTelemetry.StockLowAlerts.Add(1);
+            InventoryTelemetry.StockLowAlertRaised(
+                logger,
+                snapshot.StockItemId.Value,
+                snapshot.StoreId,
+                snapshot.SkuId.Value,
+                snapshot.AvailableAfter,
+                snapshot.LowStockThreshold);
         }
 
         InventoryTelemetry.ReservationAttempts.Add(1, new KeyValuePair<string, object?>("outcome", "succeeded"));
