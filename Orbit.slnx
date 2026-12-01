@@ -36,6 +36,7 @@
     <Project Path="src/Modules/Vendors/Orbit.Modules.Vendors.Presentation/Orbit.Modules.Vendors.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Application.Tests/Orbit.Modules.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Domain.Tests/Orbit.Modules.Catalog.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Application.Tests/Orbit.Modules.Identity.Application.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
