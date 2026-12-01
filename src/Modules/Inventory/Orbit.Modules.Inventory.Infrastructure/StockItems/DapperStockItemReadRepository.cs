@@ -60,11 +60,13 @@ internal sealed class DapperStockItemReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return await connection.QuerySingleOrDefaultAsync<StockItemDto>(
+        StockItemRow? row = await connection.QuerySingleOrDefaultAsync<StockItemRow>(
             new CommandDefinition(
                 commandText: GetBySkuIdSql,
                 parameters: new { SkuId = skuId },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        return row?.ToDto();
     }
 
     public async Task<IReadOnlyList<StockItemDto>> GetBySkuIdsAsync(
@@ -83,12 +85,40 @@ internal sealed class DapperStockItemReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        IEnumerable<StockItemDto> rows = await connection.QueryAsync<StockItemDto>(
+        IEnumerable<StockItemRow> rows = await connection.QueryAsync<StockItemRow>(
             new CommandDefinition(
                 commandText: GetBySkuIdsSql,
                 parameters: new { SkuIds = filtered },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-        return [.. rows];
+        return [.. rows.Select(static r => r.ToDto())];
+    }
+
+    private sealed class StockItemRow
+    {
+        public Guid StockItemId { get; init; }
+        public Guid StoreId { get; init; }
+        public Guid SkuId { get; init; }
+        public Guid WarehouseId { get; init; }
+        public string SkuCode { get; init; } = string.Empty;
+        public int OnHand { get; init; }
+        public int Reserved { get; init; }
+        public int Available { get; init; }
+        public int LowStockThreshold { get; init; }
+        public bool IsActive { get; init; }
+        public DateTimeOffset UpdatedAt { get; init; }
+
+        public StockItemDto ToDto() => new(
+            StockItemId,
+            StoreId,
+            SkuId,
+            WarehouseId,
+            SkuCode,
+            OnHand,
+            Reserved,
+            Available,
+            LowStockThreshold,
+            IsActive,
+            UpdatedAt);
     }
 }
