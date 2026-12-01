@@ -20,6 +20,7 @@ using Orbit.Modules.Vendors.Contracts.Dtos;
 using Orbit.Modules.Vendors.Domain.Applications;
 using Orbit.Modules.Vendors.Domain.Stores;
 using Orbit.Modules.Vendors.Presentation;
+using Orbit.Modules.Vendors.Presentation.Stores;
 
 namespace Orbit.Modules.Vendors.Application.Tests.TestDoubles;
 
@@ -385,8 +386,8 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
 
         builder.Services.AddAuthentication(TestHeaderAuthHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, TestHeaderAuthHandler>(TestHeaderAuthHandler.SchemeName, _ => { });
-        builder.Services.AddAuthorization(options =>
-            options.AddPolicy(VendorsPolicies.AdminOnly, policy => policy.RequireRole("Admin")));
+        builder.Services.AddAuthorization();
+        builder.Services.AddVendorsAuthorization();
 
         WebApplication app = builder.Build();
         app.UseAuthentication();
