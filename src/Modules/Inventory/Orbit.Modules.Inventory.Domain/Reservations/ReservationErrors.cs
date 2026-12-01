@@ -55,4 +55,8 @@ internal static class ReservationErrors
     public static readonly Error ReservationNotFound = Error.NotFound(
         "Inventory.Reservation.NotFound",
         "Reservation was not found.");
+
+    public static readonly Error AlreadyExists = Error.Conflict(
+        "Inventory.Reservation.AlreadyExists",
+        "A reservation already exists for this order group.");
 }
