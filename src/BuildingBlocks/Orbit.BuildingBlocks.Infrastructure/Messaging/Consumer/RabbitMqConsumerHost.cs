@@ -1273,8 +1273,6 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
             eventTypeTag,
             new KeyValuePair<string, object?>("orbit.messaging.category", "infrastructure"));
 
-        _faultedQueues[registration.QueueName] = reasonCode;
-
         ConsumerLog.CriticalInfrastructureFailureSuspendingQueue(
             _logger,
             exception,
@@ -1283,9 +1281,14 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
             resolvedEventIdText,
             exception.Message);
 
-        // Preserve valid business message in queue (NEVER drain into DLQ!) and suspend affected queue consumer.
-        await TryNackRequeueAsync(originatingChannel, channelAckLock, delivery.DeliveryTag, cancellationToken).ConfigureAwait(false);
+        // Suspend affected queue consumer FIRST so ReceivedAsync and ProcessDeliveryGuardedAsync
+        // immediately reject any redelivered message before we requeue this delivery back to the broker.
         await queueSuspendCts.CancelAsync().ConfigureAwait(false);
+
+        // Preserve valid business message in queue (NEVER drain into DLQ!).
+        await TryNackRequeueAsync(originatingChannel, channelAckLock, delivery.DeliveryTag, cancellationToken).ConfigureAwait(false);
+
+        _faultedQueues[registration.QueueName] = reasonCode;
     }
 
     private async Task HandleRetryableFailureAsync(
