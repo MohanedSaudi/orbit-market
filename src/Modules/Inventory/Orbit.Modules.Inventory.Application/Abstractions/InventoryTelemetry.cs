@@ -1,0 +1,110 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
+using Microsoft.Extensions.Logging;
+
+namespace Orbit.Modules.Inventory.Application.Abstractions;
+
+internal static partial class InventoryTelemetry
+{
+    public const string ActivitySourceName = "Orbit.Modules.Inventory";
+    public const string MeterName = "Orbit.Modules.Inventory";
+
+    public static readonly ActivitySource ActivitySource = new(ActivitySourceName);
+    private static readonly Meter Meter = new(MeterName);
+
+    public static readonly Counter<long> ReservationAttempts =
+        Meter.CreateCounter<long>("inventory.reservations.attempts", description: "Stock reservation attempts by outcome.");
+
+    public static readonly Counter<long> ReservationsCommitted =
+        Meter.CreateCounter<long>("inventory.reservations.committed", description: "Reservations committed.");
+
+    public static readonly Counter<long> ReservationsReleased =
+        Meter.CreateCounter<long>("inventory.reservations.released", description: "Reservations released.");
+
+    public static readonly Counter<long> StockAdjustments =
+        Meter.CreateCounter<long>("inventory.stock.adjustments", description: "Manual or system stock adjustments.");
+
+    public static readonly Counter<long> CatalogEventsProcessed =
+        Meter.CreateCounter<long>("inventory.catalog_events.processed", description: "Catalog events processed by Inventory.");
+
+    [LoggerMessage(
+        EventId = 6101,
+        Level = LogLevel.Information,
+        Message = "Reserved stock for order group {OrderGroupId}: reservation {ReservationId} with {LineCount} SKU(s), expires {ExpiresAt}.")]
+    public static partial void StockReserved(
+        ILogger logger,
+        Guid orderGroupId,
+        Guid reservationId,
+        int lineCount,
+        DateTimeOffset expiresAt);
+
+    [LoggerMessage(
+        EventId = 6102,
+        Level = LogLevel.Warning,
+        Message = "Stock reservation failed for order group {OrderGroupId} on SKU {SkuId}: {ErrorCode} (requested {Requested}, available {Available}).")]
+    public static partial void StockReservationFailed(
+        ILogger logger,
+        Guid orderGroupId,
+        Guid skuId,
+        string errorCode,
+        int requested,
+        int available);
+
+    [LoggerMessage(
+        EventId = 6103,
+        Level = LogLevel.Information,
+        Message = "Committed reservation {ReservationId} for order group {OrderGroupId} ({LineCount} SKU(s)).")]
+    public static partial void ReservationCommitted(
+        ILogger logger,
+        Guid reservationId,
+        Guid orderGroupId,
+        int lineCount);
+
+    [LoggerMessage(
+        EventId = 6104,
+        Level = LogLevel.Information,
+        Message = "Released reservation {ReservationId} for order group {OrderGroupId} ({LineCount} SKU(s)): {Reason}.")]
+    public static partial void ReservationReleased(
+        ILogger logger,
+        Guid reservationId,
+        Guid orderGroupId,
+        int lineCount,
+        string reason);
+
+    [LoggerMessage(
+        EventId = 6105,
+        Level = LogLevel.Information,
+        Message = "Adjusted stock item {StockItemId} (SKU {SkuId}) by {Delta} ({Reason}); on-hand={OnHand}, available={Available}.")]
+    public static partial void StockAdjusted(
+        ILogger logger,
+        Guid stockItemId,
+        Guid skuId,
+        int delta,
+        string reason,
+        int onHand,
+        int available);
+
+    [LoggerMessage(
+        EventId = 6106,
+        Level = LogLevel.Information,
+        Message = "Processed ProductPublished event {EventId} for product {ProductId} (store {StoreId}): created {CreatedCount}, reactivated {ReactivatedCount} SKU(s).")]
+    public static partial void ProductPublishedProcessed(
+        ILogger logger,
+        Guid eventId,
+        Guid productId,
+        Guid storeId,
+        int createdCount,
+        int reactivatedCount);
+
+    [LoggerMessage(
+        EventId = 6107,
+        Level = LogLevel.Warning,
+        Message = "Atomic stock {Operation} affected 0 rows for stock item {StockItemId} (SKU {SkuId}, quantity {Quantity}).")]
+    public static partial void AtomicStockTransitionRejected(
+        ILogger logger,
+        string operation,
+        Guid stockItemId,
+        Guid skuId,
+        int quantity);
+}
