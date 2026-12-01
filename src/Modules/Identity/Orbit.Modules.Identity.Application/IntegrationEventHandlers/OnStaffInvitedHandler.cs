@@ -81,6 +81,8 @@ internal sealed class OnStaffInvitedHandler(
                 $"Cannot grant '{role.Value}' to invited user '{profile.Id.Value}': {grantResult.Error.Code}.");
         }
 
+        assignment.ClearDomainEvents();
+
         Result syncResult = await keycloakRoleSynchronizer
             .GrantRoleAsync(profile.KeycloakSubjectId, role.Value, cancellationToken)
             .ConfigureAwait(false);

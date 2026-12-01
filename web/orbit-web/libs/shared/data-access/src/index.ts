@@ -6,3 +6,5 @@ export * from './lib/vendors/vendors.models';
 export * from './lib/vendors/vendors-api.client';
 export * from './lib/catalog/catalog-moderation.models';
 export * from './lib/catalog/catalog-moderation-api.client';
+export * from './lib/catalog/catalog-authoring.models';
+export * from './lib/catalog/catalog-authoring-api.client';

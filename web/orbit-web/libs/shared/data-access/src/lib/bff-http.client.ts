@@ -25,6 +25,15 @@ export class BffHttpClient {
     });
   }
 
+  put<TResponse, TBody = unknown>(
+    path: string,
+    body: TBody,
+  ): Observable<TResponse> {
+    return this.http.put<TResponse>(this.resolveBffUrl(path), body, {
+      withCredentials: true,
+    });
+  }
+
   delete<TResponse = void>(
     path: string,
     body?: unknown,
