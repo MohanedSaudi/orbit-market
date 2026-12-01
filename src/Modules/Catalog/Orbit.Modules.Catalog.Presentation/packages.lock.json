@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "orbit.buildingblocks.application": {
+        "type": "Project",
+        "dependencies": {
+          "FluentValidation": "[12.2.0, )",
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.buildingblocks.domain": {
+        "type": "Project"
+      },
+      "orbit.buildingblocks.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.catalog.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.catalog.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.catalog.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
+      }
+    }
+  }
+}
