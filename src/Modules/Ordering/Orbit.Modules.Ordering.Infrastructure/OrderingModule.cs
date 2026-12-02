@@ -6,10 +6,12 @@ using Npgsql;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
+using Orbit.BuildingBlocks.Infrastructure.Idempotency;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Application.Abstractions;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
+using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.PublicApi;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
@@ -18,6 +20,7 @@ using Orbit.Modules.Ordering.Domain.Checkout;
 using Orbit.Modules.Ordering.Domain.Orders;
 using Orbit.Modules.Ordering.Infrastructure.Carts;
 using Orbit.Modules.Ordering.Infrastructure.Checkout;
+using Orbit.Modules.Ordering.Infrastructure.Gateways;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Ordering.Infrastructure.Orders;
 using Orbit.Modules.Ordering.Infrastructure.Persistence;
@@ -60,6 +63,18 @@ public static class OrderingModule
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
         services.AddScoped<IOrderingOutbox, OrderingOutbox>();
         services.AddScoped<IOrderingApi, OrderingApi>();
+
+        services.TryAddSingleton(new OrderingGatewayOptions());
+        services.TryAddSingleton<GatewayResiliencePolicy>();
+        services.AddScoped<IIdentityCheckoutGateway, IdentityGateway>();
+        services.AddScoped<IPricingCheckoutGateway, PricingGateway>();
+        services.AddScoped<IInventoryCheckoutGateway, InventoryGateway>();
+        services.AddScoped<IPaymentsCheckoutGateway, PaymentsGateway>();
+        services.AddScoped<CheckoutSagaCompensation>();
+
+        services.AddModulePostgresIdempotencyStore<IOrderingUnitOfWork>(
+            SchemaName,
+            sp => sp.GetRequiredService<IDbConnectionFactory>());
 
         services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IOrderingUnitOfWork>());

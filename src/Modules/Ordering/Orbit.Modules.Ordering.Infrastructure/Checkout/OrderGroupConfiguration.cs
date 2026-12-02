@@ -113,6 +113,13 @@ internal sealed class OrderGroupConfiguration : IEntityTypeConfiguration<OrderGr
                 id => id == null ? (Guid?)null : id.Value,
                 value => value.HasValue ? PriceSnapshotId.From(value.Value) : null);
 
+        builder.Property(x => x.PricingSnapshot)
+            .HasColumnName("pricing_snapshot")
+            .HasColumnType("jsonb")
+            .HasConversion(
+                snapshot => snapshot == null ? null : JsonSerializer.Serialize(snapshot, (JsonSerializerOptions?)null),
+                json => string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<CheckoutPricingSnapshot>(json, (JsonSerializerOptions?)null));
+
         builder.Property(x => x.CouponCode)
             .HasColumnName("coupon_code")
             .HasMaxLength(64);

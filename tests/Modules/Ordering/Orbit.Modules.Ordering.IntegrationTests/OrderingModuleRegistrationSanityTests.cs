@@ -9,6 +9,7 @@ using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
+using Orbit.Modules.Ordering.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Ordering.IntegrationTests;
 
@@ -33,6 +34,7 @@ public sealed class OrderingModuleRegistrationSanityTests
 
         IntegrationEventTypeRegistry registry = new();
         registry.RegisterOrderingIntegrationEvents();
+        registry.RegisterOrderingConsumedEvents();
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.CheckoutStarted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderGroupPlaced));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));

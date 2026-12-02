@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Identity\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Orbit.Modules.Inventory.Contracts\Orbit.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />
     <ProjectReference Include="..\..\Pricing\Orbit.Modules.Pricing.Contracts\Orbit.Modules.Pricing.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Ordering.Domain\Orbit.Modules.Ordering.Domain.csproj" />

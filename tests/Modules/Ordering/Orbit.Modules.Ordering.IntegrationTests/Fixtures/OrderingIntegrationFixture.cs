@@ -6,7 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Identity.Contracts;
+using Orbit.Modules.Identity.Contracts.Dtos;
+using Orbit.Modules.Inventory.Contracts;
+using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Ordering.Infrastructure;
+using Orbit.Modules.Ordering.Infrastructure.Messaging;
+using Orbit.Modules.Payments.Contracts;
+using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.Dtos;
 
@@ -58,8 +65,57 @@ public sealed class ControllablePricingApi : IPricingApi
             DateTimeOffset.UnixEpoch);
     }
 
-    public Task<PriceCartResultDto> PriceCartAsync(PriceCartRequestDto request, CancellationToken cancellationToken) =>
-        Task.FromResult(new PriceCartResultDto(false, null, "NotConfigured", "Not configured.", null));
+    public Task<PriceCartResultDto> PriceCartAsync(PriceCartRequestDto request, CancellationToken cancellationToken)
+    {
+        List<PriceSnapshotLineDto> lines = [];
+        foreach (PriceCartLineRequestDto line in request.Lines)
+        {
+            if (!_prices.TryGetValue(line.SkuId, out SkuPriceDto? skuPrice))
+            {
+                return Task.FromResult(new PriceCartResultDto(false, null, "Pricing.SkuNotFound", "SKU not priced.", line.SkuId));
+            }
+
+            long gross = skuPrice.UnitPriceMinorUnits * line.Quantity;
+            long tax = (long)Math.Round(gross * skuPrice.TaxRate / (1m + skuPrice.TaxRate), MidpointRounding.AwayFromZero);
+            lines.Add(new PriceSnapshotLineDto(
+                line.SkuId,
+                skuPrice.StoreId,
+                skuPrice.SkuCode,
+                line.Quantity,
+                skuPrice.UnitPriceMinorUnits,
+                gross,
+                0,
+                gross,
+                skuPrice.TaxRate,
+                tax,
+                0.10m,
+                skuPrice.CurrencyCode));
+        }
+
+        List<VendorShippingBreakdownDto> shippings =
+        [
+            .. lines.Select(l => l.StoreId).Distinct().Select(storeId => new VendorShippingBreakdownDto(storeId, 5_000, "EGP")),
+        ];
+
+        long totalNet = lines.Sum(l => l.NetAmountMinorUnits);
+        long totalTax = lines.Sum(l => l.TaxAmountMinorUnits);
+        long totalShipping = shippings.Sum(s => s.ShippingAmountMinorUnits);
+
+        var snapshot = new PriceSnapshotDto(
+            Guid.CreateVersion7(),
+            DateTimeOffset.UnixEpoch,
+            "EGP",
+            lines,
+            shippings,
+            totalNet,
+            0,
+            totalNet,
+            totalTax,
+            totalShipping,
+            totalNet + totalShipping);
+
+        return Task.FromResult(new PriceCartResultDto(true, snapshot, null, null, null));
+    }
 
     public Task<SkuPriceDto?> GetSkuPriceAsync(Guid skuId, CancellationToken cancellationToken) =>
         Task.FromResult(_prices.GetValueOrDefault(skuId));
@@ -80,6 +136,107 @@ public sealed class ControllablePricingApi : IPricingApi
     }
 }
 
+public sealed class ControllableIdentityApi : IIdentityApi
+{
+    public bool IsEmailVerified { get; set; } = true;
+
+    public void Reset() => IsEmailVerified = true;
+
+    public Task<UserProfileDto?> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult<UserProfileDto?>(null);
+
+    public Task<bool> IsEmailVerifiedAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(IsEmailVerified);
+
+    public Task<bool> IsUserSuspendedAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    public Task<IReadOnlyList<string>> GetUserRolesAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+}
+
+public sealed class ControllableInventoryApi(TimeProvider clock) : IInventoryApi
+{
+    public List<Guid> ReservedIds { get; } = [];
+
+    public List<Guid> ReleasedIds { get; } = [];
+
+    public void Reset()
+    {
+        ReservedIds.Clear();
+        ReleasedIds.Clear();
+    }
+
+    public Task<StockItemDto?> GetStockAsync(Guid skuId, CancellationToken cancellationToken) =>
+        Task.FromResult<StockItemDto?>(null);
+
+    public Task<IReadOnlyList<StockItemDto>> GetStockBySkuIdsAsync(IReadOnlyCollection<Guid> skuIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<StockItemDto>>([]);
+
+    public Task<ReserveStockResultDto> ReserveStockAsync(ReserveStockRequestDto request, CancellationToken cancellationToken)
+    {
+        Guid reservationId = Guid.CreateVersion7();
+        ReservedIds.Add(reservationId);
+        return Task.FromResult(new ReserveStockResultDto(
+            true,
+            reservationId,
+            clock.GetUtcNow().AddMinutes(10),
+            null,
+            null,
+            null));
+    }
+
+    public Task<ReservationOperationResultDto> CommitReservationAsync(Guid reservationId, CancellationToken cancellationToken) =>
+        Task.FromResult(new ReservationOperationResultDto(true, null, null));
+
+    public Task<ReservationOperationResultDto> ReleaseReservationAsync(Guid reservationId, string reason, CancellationToken cancellationToken)
+    {
+        ReleasedIds.Add(reservationId);
+        return Task.FromResult(new ReservationOperationResultDto(true, null, null));
+    }
+
+    public Task<ReservationDto?> GetReservationAsync(Guid reservationId, CancellationToken cancellationToken) =>
+        Task.FromResult<ReservationDto?>(null);
+}
+
+public sealed class ControllablePaymentsApi : IPaymentsApi
+{
+    public List<(Guid PaymentIntentId, string Reason)> Voided { get; } = [];
+
+    public void Reset() => Voided.Clear();
+
+    public Task<InitiatePaymentResultDto> InitiatePaymentAsync(InitiatePaymentRequestDto request, CancellationToken cancellationToken) =>
+        Task.FromResult(new InitiatePaymentResultDto(
+            true,
+            Guid.CreateVersion7(),
+            "AuthThenCapture",
+            "3ds-live-token",
+            "https://paymob.test/3ds/live",
+            null,
+            null));
+
+    public Task<PaymentOperationResultDto> CapturePaymentAsync(CapturePaymentRequestDto request, CancellationToken cancellationToken) =>
+        Task.FromResult(new PaymentOperationResultDto(true, request.PaymentIntentId, "Captured", request.AmountMinorUnits, 0, null, null));
+
+    public Task<PaymentOperationResultDto> VoidAuthorizationAsync(VoidAuthorizationRequestDto request, CancellationToken cancellationToken)
+    {
+        Voided.Add((request.PaymentIntentId, request.Reason));
+        return Task.FromResult(new PaymentOperationResultDto(true, request.PaymentIntentId, "Voided", 0, 0, null, null));
+    }
+
+    public Task<PaymentOperationResultDto> RefundPaymentAsync(RefundPaymentRequestDto request, CancellationToken cancellationToken) =>
+        Task.FromResult(new PaymentOperationResultDto(true, request.PaymentIntentId, "Refunded", 0, request.AmountMinorUnits, null, null));
+
+    public Task<PaymentIntentDto?> GetPaymentIntentAsync(Guid paymentIntentId, CancellationToken cancellationToken) =>
+        Task.FromResult<PaymentIntentDto?>(null);
+
+    public Task<VendorBalanceDto?> GetVendorBalanceAsync(Guid vendorId, string currencyCode, CancellationToken cancellationToken) =>
+        Task.FromResult<VendorBalanceDto?>(null);
+
+    public Task<TrialBalanceDto> GetTrialBalanceAsync(DateTimeOffset asOfUtc, string currencyCode, CancellationToken cancellationToken) =>
+        Task.FromResult(new TrialBalanceDto(asOfUtc, currencyCode, 0, 0, []));
+}
+
 public sealed class OrderingIntegrationFixture : IAsyncLifetime
 {
     public static readonly DateTimeOffset BaseUtcNow = new(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
@@ -93,9 +250,20 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
     private ServiceProvider? _serviceProvider;
     private NpgsqlDataSource? _dataSource;
 
+    public OrderingIntegrationFixture()
+    {
+        InventoryApi = new ControllableInventoryApi(Clock);
+    }
+
     public MutableTimeProvider Clock { get; } = new(BaseUtcNow);
 
     public ControllablePricingApi PricingApi { get; } = new();
+
+    public ControllableIdentityApi IdentityApi { get; } = new();
+
+    public ControllableInventoryApi InventoryApi { get; }
+
+    public ControllablePaymentsApi PaymentsApi { get; } = new();
 
     public IServiceProvider Services => _serviceProvider!;
 
@@ -115,8 +283,12 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IPricingApi>(PricingApi);
+        services.AddSingleton<IIdentityApi>(IdentityApi);
+        services.AddSingleton<IInventoryApi>(InventoryApi);
+        services.AddSingleton<IPaymentsApi>(PaymentsApi);
         services.AddOrbitPersistence();
         services.AddOrderingModule(cs);
+        services.AddOrderingConsumers();
         _serviceProvider = services.BuildServiceProvider();
 
         Type dbContextType = typeof(OrderingModule).Assembly.GetType(
@@ -146,10 +318,22 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
     {
         Clock.SetUtcNow(BaseUtcNow);
         PricingApi.Reset();
+        IdentityApi.Reset();
+        InventoryApi.Reset();
+        PaymentsApi.Reset();
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.outbox_messages, ordering.inbox_messages;",
+            "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.outbox_messages, ordering.inbox_messages, ordering.idempotency_records;",
             cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<string>> GetOutboxEventTypesAsync(CancellationToken ct)
+    {
+        await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
+        IEnumerable<string> types = await conn.QueryAsync<string>(new CommandDefinition(
+            "SELECT type FROM ordering.outbox_messages ORDER BY occurred_at, event_id;",
+            cancellationToken: ct)).ConfigureAwait(false);
+        return [.. types];
     }
 
     public async Task<string?> GetCartStatusAsync(Guid cartId, CancellationToken ct)

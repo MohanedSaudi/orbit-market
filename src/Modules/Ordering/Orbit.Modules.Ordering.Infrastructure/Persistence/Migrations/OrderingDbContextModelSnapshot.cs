@@ -29,6 +29,31 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Orbit.BuildingBlocks.Infrastructure.Idempotency.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("CompletedAt").HasColumnType("timestamp with time zone").HasColumnName("completed_at");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("ErrorCode").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("error_code");
+                    b.Property<string>("ErrorDescription").HasColumnType("text").HasColumnName("error_description");
+                    b.Property<int?>("ErrorType").HasColumnType("integer").HasColumnName("error_type");
+                    b.Property<string>("ErrorValidationErrors").HasColumnType("jsonb").HasColumnName("error_validation_errors");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone").HasColumnName("expires_at");
+                    b.Property<string>("IdempotencyKey").IsRequired().HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("idempotency_key");
+                    b.Property<bool?>("IsSuccess").HasColumnType("boolean").HasColumnName("is_success");
+                    b.Property<string>("RequestHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("request_hash");
+                    b.Property<string>("ResponsePayload").HasColumnType("jsonb").HasColumnName("response_payload");
+                    b.Property<string>("Scope").IsRequired().HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("scope");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.HasKey("Id");
+                    b.HasIndex("ExpiresAt").HasDatabaseName("ix_idempotency_records_expires_at");
+                    b.HasIndex("Scope", "IdempotencyKey").IsUnique().HasDatabaseName("ux_idempotency_records_scope_key");
+                    b.ToTable("idempotency_records", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_idempotency_records_status", "status IN ('InProgress', 'Completed')");
+                        });
+                });
+
             modelBuilder.Entity("Orbit.BuildingBlocks.Infrastructure.Persistence.InboxMessage", b =>
                 {
                     b.Property<Guid>("EventId").HasColumnType("uuid").HasColumnName("event_id");
@@ -127,6 +152,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PaymentVoidedAt").HasColumnType("timestamp with time zone").HasColumnName("payment_voided_at");
                     b.Property<Guid?>("PriceSnapshotId").HasColumnType("uuid").HasColumnName("price_snapshot_id");
                     b.Property<DateTimeOffset?>("PricedAt").HasColumnType("timestamp with time zone").HasColumnName("priced_at");
+                    b.Property<string>("PricingSnapshot").HasColumnType("jsonb").HasColumnName("pricing_snapshot");
                     b.Property<DateTimeOffset?>("RejectedAt").HasColumnType("timestamp with time zone").HasColumnName("rejected_at");
                     b.Property<DateTimeOffset>("StartedAt").HasColumnType("timestamp with time zone").HasColumnName("started_at");
                     b.Property<string>("Step").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("step");

@@ -271,6 +271,66 @@ public sealed class OrderGroupSagaTests
         Assert.Equal([subId], placed.SubOrderIds);
     }
 
+    [Fact]
+    public void RecordPricing_FreezesPricingSnapshotAndValidatesLines()
+    {
+        OrderGroup group = StartOrderGroup();
+        Guid storeA = Guid.CreateVersion7();
+        Guid storeB = Guid.CreateVersion7();
+
+        CheckoutPricingSnapshot snapshot = new(
+            PricedAt: _clock.GetUtcNow(),
+            CurrencyCode: "EGP",
+            Lines:
+            [
+                new CheckoutSnapshotLine(
+                    Guid.CreateVersion7(),
+                    storeA,
+                    "SKU-A1",
+                    2,
+                    10_000,
+                    20_000,
+                    0,
+                    20_000,
+                    0.14m,
+                    2_456,
+                    0.10m,
+                    "EGP"),
+                new CheckoutSnapshotLine(
+                    Guid.CreateVersion7(),
+                    storeB,
+                    "SKU-B1",
+                    1,
+                    15_000,
+                    15_000,
+                    0,
+                    15_000,
+                    0.14m,
+                    1_842,
+                    0.10m,
+                    "EGP"),
+            ],
+            VendorShippings:
+            [
+                new CheckoutVendorShipping(storeA, 5_000, "EGP"),
+                new CheckoutVendorShipping(storeB, 5_000, "EGP"),
+            ]);
+
+        Result result = group.RecordPricing(
+            PriceSnapshotId.New(_clock),
+            Money.FromMinorUnits(45_000, Currency.Egp).Value,
+            couponCode: null,
+            _clock,
+            snapshot);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(group.PricingSnapshot);
+        Assert.Equal(2, group.PricingSnapshot.Lines.Count);
+        Assert.Equal(2, group.PricingSnapshot.VendorShippings.Count);
+        Assert.Equal(5_000, group.PricingSnapshot.GetShippingFeeMinorUnits(storeA));
+        Assert.Equal(0, group.PricingSnapshot.GetShippingFeeMinorUnits(Guid.CreateVersion7()));
+    }
+
     private OrderGroup StartOrderGroup()
     {
         Address address = Address.Create("Omar", "+201001112233", "5 Zamalek", null, "Cairo", "EG-C").Value;

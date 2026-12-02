@@ -58,6 +58,8 @@ internal sealed class OrderGroup : AggregateRoot<OrderGroupId>
 
     public PriceSnapshotId? PriceSnapshotId { get; private set; }
 
+    public CheckoutPricingSnapshot? PricingSnapshot { get; private set; }
+
     public string? CouponCode { get; private set; }
 
     public Guid? PaymentIntentId { get; private set; }
@@ -155,7 +157,8 @@ internal sealed class OrderGroup : AggregateRoot<OrderGroupId>
         PriceSnapshotId priceSnapshotId,
         Money grandTotal,
         string? couponCode,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        CheckoutPricingSnapshot? pricingSnapshot = null)
     {
         ArgumentNullException.ThrowIfNull(priceSnapshotId);
         ArgumentNullException.ThrowIfNull(grandTotal);
@@ -176,8 +179,16 @@ internal sealed class OrderGroup : AggregateRoot<OrderGroupId>
             return CheckoutErrors.CurrencyMismatch;
         }
 
+        if (pricingSnapshot is not null &&
+            (!string.Equals(pricingSnapshot.CurrencyCode, Currency.Code, StringComparison.OrdinalIgnoreCase) ||
+             pricingSnapshot.Lines.Count == 0))
+        {
+            return CheckoutErrors.InvalidPricingSnapshot;
+        }
+
         DateTimeOffset now = timeProvider.GetUtcNow();
         PriceSnapshotId = priceSnapshotId;
+        PricingSnapshot = pricingSnapshot;
         GrandTotal = grandTotal;
         CouponCode = string.IsNullOrWhiteSpace(couponCode) ? null : couponCode.Trim().ToUpperInvariant();
         Step = CheckoutStep.Priced;

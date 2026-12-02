@@ -40,6 +40,45 @@ internal static class CheckoutErrors
     public static readonly Error CompensationIncomplete =
         Error.Conflict("Checkout.CompensationIncomplete", "All required compensation steps must finish before finalizing.");
 
+    public static readonly Error EmailNotVerified =
+        Error.Forbidden("Checkout.EmailNotVerified", "Email address must be verified before checkout.");
+
+    public static readonly Error CartNotFound =
+        Error.NotFound("Checkout.CartNotFound", "No active cart was found for the current buyer.");
+
+    public static readonly Error CartEmpty =
+        Error.Validation("Checkout.CartEmpty", "Cannot start checkout with an empty cart.");
+
+    public static readonly Error OrderGroupNotFound =
+        Error.NotFound("Checkout.OrderGroupNotFound", "The requested checkout order group was not found.");
+
+    public static readonly Error InvalidPricingSnapshot =
+        Error.Validation("Checkout.InvalidPricingSnapshot", "Checkout pricing snapshot must contain at least one line matching the checkout currency.");
+
+    public static readonly Error MissingPricingSnapshot =
+        Error.Conflict("Checkout.MissingPricingSnapshot", "Checkout pricing snapshot is missing for this order group.");
+
+    public static readonly Error PaymentIntentMismatch =
+        Error.Conflict("Checkout.PaymentIntentMismatch", "Payment intent identifier does not match the checkout order group.");
+
+    public static Error PricingFailed(string? code, string? description) =>
+        Error.Conflict(
+            string.IsNullOrWhiteSpace(code) ? "Checkout.PricingFailed" : code,
+            string.IsNullOrWhiteSpace(description) ? "Cart pricing failed." : description);
+
+    public static Error StockReservationFailed(string? code, string? description) =>
+        Error.Conflict(
+            string.IsNullOrWhiteSpace(code) ? "Checkout.StockReservationFailed" : code,
+            string.IsNullOrWhiteSpace(description) ? "Unable to reserve stock for one or more cart items." : description);
+
+    public static Error PaymentInitiationFailed(string? code, string? description) =>
+        Error.Failure(
+            string.IsNullOrWhiteSpace(code) ? "Checkout.PaymentInitiationFailed" : code,
+            string.IsNullOrWhiteSpace(description) ? "Unable to initiate payment for checkout." : description);
+
+    public static Error GatewayUnavailable(string gatewayName) =>
+        Error.Failure("Checkout.GatewayUnavailable", $"Upstream '{gatewayName}' service is temporarily unavailable.");
+
     public static Error StepAlreadyExecuted(CheckoutStep step) =>
         Error.Conflict("Checkout.StepAlreadyExecuted", $"Checkout saga step '{step}' has already been executed.");
 
