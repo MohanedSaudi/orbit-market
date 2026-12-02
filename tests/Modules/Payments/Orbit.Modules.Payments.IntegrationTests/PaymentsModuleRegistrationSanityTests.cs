@@ -1,0 +1,44 @@
+using Microsoft.Extensions.DependencyInjection;
+
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Contracts;
+using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Payments.Domain.Ledger;
+using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Infrastructure;
+using Orbit.Modules.Payments.Infrastructure.Ledger;
+
+namespace Orbit.Modules.Payments.IntegrationTests;
+
+public sealed class PaymentsModuleRegistrationSanityTests
+{
+    [Fact]
+    public void AddPaymentsModule_RegistersRepositoriesApiAndEventTypes()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddOrbitPersistence();
+        services.AddPaymentsModule("Host=localhost;Port=5432;Database=orbit_test;Username=orbit_payments");
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetService<IPaymentIntentRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ILedgerAccountRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IJournalEntryRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPaymentsApi>());
+
+        IntegrationEventTypeRegistry registry = new();
+        registry.RegisterPaymentsIntegrationEvents();
+
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PaymentAuthorized));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PaymentCaptured));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.RefundIssued));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.LedgerReversalPosted));
+
+        string triggerSql = BalanceCheckTriggerSql.LoadUpSql();
+        Assert.Contains("trg_journal_lines_balance_check", triggerSql, StringComparison.Ordinal);
+        Assert.Contains("trg_journal_entries_immutable", triggerSql, StringComparison.Ordinal);
+    }
+}

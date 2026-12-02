@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Payments.Domain\Orbit.Modules.Payments.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Payments.Infrastructure" />
+    <InternalsVisibleTo Include="Orbit.Modules.Payments.Presentation" />
+    <InternalsVisibleTo Include="Orbit.Modules.Payments.Application.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Payments.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

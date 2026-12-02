@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Domain.Ledger;
+using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Infrastructure.Messaging;
+
+namespace Orbit.Modules.Payments.Infrastructure.Persistence;
+
+internal sealed class PaymentsDbContext(
+    DbContextOptions<PaymentsDbContext> options,
+    TimeProvider timeProvider,
+    IOutboxContext? outboxContext = null,
+    ILogger<PaymentsDbContext>? logger = null,
+    IOutboxEventMapper? outboxEventMapper = null)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, logger, outboxEventMapper ?? new PaymentsOutboxEventMapper())
+{
+    public const string SchemaName = "payments";
+
+    public override string Schema => SchemaName;
+
+    public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
+
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+
+    protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PaymentsDbContext).Assembly);
+    }
+}
