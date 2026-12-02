@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
+using Orbit.Modules.Payments.Presentation.Webhooks;
+
 namespace Orbit.Modules.Payments.Presentation;
 
 public static class PaymentsPolicies
@@ -35,8 +37,12 @@ public static class PaymentsEndpoints
 
         // Per AR-04, internal payment & direct ledger-mutation commands (AuthorizePayment, CapturePayment,
         // VoidAuthorization, PostJournalEntry, ReleaseEscrow, ChargeCommission) are never exposed over HTTP.
-        return endpoints
+        RouteGroupBuilder group = endpoints
             .MapGroup("/api/v1/payments")
             .WithTags("Payments");
+
+        group.MapProviderWebhookEndpoint();
+
+        return group;
     }
 }

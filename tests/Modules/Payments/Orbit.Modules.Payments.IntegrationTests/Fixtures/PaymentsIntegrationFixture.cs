@@ -45,6 +45,8 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
 
     public MutableTimeProvider Clock { get; } = new(BaseUtcNow);
 
+    public string ConnectionString { get; private set; } = string.Empty;
+
     public IServiceProvider Services => _serviceProvider!;
 
     public async ValueTask InitializeAsync()
@@ -57,6 +59,7 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
             MaxPoolSize = 50,
             Timeout = 30,
         }.ConnectionString;
+        ConnectionString = cs;
         _dataSource = NpgsqlDataSource.Create(cs);
 
         ServiceCollection services = new();

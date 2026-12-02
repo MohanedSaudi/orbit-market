@@ -1,3 +1,9 @@
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Payments.Application.PaymentIntents.AuthorizePayment;
+using Orbit.Modules.Payments.Application.PaymentIntents.CapturePayment;
+using Orbit.Modules.Payments.Application.PaymentIntents.RefundPayment;
+using Orbit.Modules.Payments.Application.PaymentIntents.VoidAuthorization;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
@@ -5,25 +11,87 @@ using Orbit.Modules.Payments.Domain.PaymentIntents;
 namespace Orbit.Modules.Payments.Application.PublicApi;
 
 internal sealed class PaymentsApi(
+    IDispatcher dispatcher,
     IPaymentIntentRepository paymentIntentRepository,
     TimeProvider timeProvider) : IPaymentsApi
 {
-    public Task<InitiatePaymentResultDto> InitiatePaymentAsync(
+    public async Task<InitiatePaymentResultDto> InitiatePaymentAsync(
         InitiatePaymentRequestDto request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
 
-        // Provider gateway initiation (Paymob ACL) lands in ORB-045.
-        return Task.FromResult(new InitiatePaymentResultDto(
-            Succeeded: false,
-            PaymentIntentId: null,
-            CaptureMode: null,
-            ClientToken: null,
-            RedirectUrl: null,
-            ErrorCode: "Payments.NotImplemented",
-            ErrorDescription: "Payment provider initiation is implemented in ORB-045."));
+        Result<InitiatePaymentResultDto> result = await dispatcher.SendAsync(
+            new AuthorizePaymentCommand(
+                request.OrderGroupId,
+                request.BuyerId,
+                request.AmountMinorUnits,
+                request.CurrencyCode,
+                request.PaymentMethod,
+                request.IdempotencyKey),
+            cancellationToken).ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : new InitiatePaymentResultDto(
+                Succeeded: false,
+                PaymentIntentId: null,
+                CaptureMode: null,
+                ClientToken: null,
+                RedirectUrl: null,
+                ErrorCode: result.Error.Code,
+                ErrorDescription: result.Error.Description);
+    }
+
+    public async Task<PaymentOperationResultDto> CapturePaymentAsync(
+        CapturePaymentRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<PaymentOperationResultDto> result = await dispatcher.SendAsync(
+            new CapturePaymentCommand(
+                request.PaymentIntentId,
+                request.AmountMinorUnits,
+                request.CurrencyCode,
+                request.IdempotencyKey),
+            cancellationToken).ConfigureAwait(false);
+
+        return ToOperationResult(result, request.PaymentIntentId);
+    }
+
+    public async Task<PaymentOperationResultDto> VoidAuthorizationAsync(
+        VoidAuthorizationRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<PaymentOperationResultDto> result = await dispatcher.SendAsync(
+            new VoidAuthorizationCommand(
+                request.PaymentIntentId,
+                request.Reason,
+                request.IdempotencyKey),
+            cancellationToken).ConfigureAwait(false);
+
+        return ToOperationResult(result, request.PaymentIntentId);
+    }
+
+    public async Task<PaymentOperationResultDto> RefundPaymentAsync(
+        RefundPaymentRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<PaymentOperationResultDto> result = await dispatcher.SendAsync(
+            new RefundPaymentCommand(
+                request.PaymentIntentId,
+                request.AmountMinorUnits,
+                request.CurrencyCode,
+                request.Reason,
+                request.IdempotencyKey),
+            cancellationToken).ConfigureAwait(false);
+
+        return ToOperationResult(result, request.PaymentIntentId);
     }
 
     public async Task<PaymentIntentDto?> GetPaymentIntentAsync(
@@ -85,4 +153,18 @@ internal sealed class PaymentsApi(
             0,
             []));
     }
+
+    private static PaymentOperationResultDto ToOperationResult(
+        Result<PaymentOperationResultDto> result,
+        Guid paymentIntentId) =>
+        result.IsSuccess
+            ? result.Value
+            : new PaymentOperationResultDto(
+                Succeeded: false,
+                PaymentIntentId: paymentIntentId == Guid.Empty ? null : paymentIntentId,
+                Status: null,
+                CapturedAmountMinorUnits: 0,
+                RefundedAmountMinorUnits: 0,
+                ErrorCode: result.Error.Code,
+                ErrorDescription: result.Error.Description);
 }
