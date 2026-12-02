@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Catalog.Application.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Catalog.IntegrationTests" />
   </ItemGroup>
 
 </Project>
