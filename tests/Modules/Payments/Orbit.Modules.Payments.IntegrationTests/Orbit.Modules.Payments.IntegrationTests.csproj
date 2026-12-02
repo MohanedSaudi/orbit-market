@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Domain\Orbit.Modules.Payments.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Infrastructure\Orbit.Modules.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Presentation\Orbit.Modules.Payments.Presentation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

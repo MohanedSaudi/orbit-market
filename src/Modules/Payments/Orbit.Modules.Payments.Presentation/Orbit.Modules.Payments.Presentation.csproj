@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Payments.Application.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Payments.IntegrationTests" />
   </ItemGroup>
 
 </Project>

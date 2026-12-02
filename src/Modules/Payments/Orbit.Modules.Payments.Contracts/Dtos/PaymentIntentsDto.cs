@@ -17,6 +17,33 @@ public sealed record InitiatePaymentResultDto(
     string? ErrorCode,
     string? ErrorDescription);
 
+public sealed record CapturePaymentRequestDto(
+    Guid PaymentIntentId,
+    long AmountMinorUnits,
+    string CurrencyCode,
+    string IdempotencyKey);
+
+public sealed record VoidAuthorizationRequestDto(
+    Guid PaymentIntentId,
+    string Reason,
+    string IdempotencyKey);
+
+public sealed record RefundPaymentRequestDto(
+    Guid PaymentIntentId,
+    long AmountMinorUnits,
+    string CurrencyCode,
+    string Reason,
+    string IdempotencyKey);
+
+public sealed record PaymentOperationResultDto(
+    bool Succeeded,
+    Guid? PaymentIntentId,
+    string? Status,
+    long CapturedAmountMinorUnits,
+    long RefundedAmountMinorUnits,
+    string? ErrorCode,
+    string? ErrorDescription);
+
 public sealed record PaymentIntentDto(
     Guid PaymentIntentId,
     Guid OrderGroupId,

@@ -1,0 +1,57 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
+using Microsoft.Extensions.Logging;
+
+namespace Orbit.Modules.Payments.Application.Abstractions;
+
+internal static partial class PaymentsApplicationTelemetry
+{
+    public const string SourceName = "Orbit.Payments";
+
+    public static readonly ActivitySource ActivitySource = new(SourceName);
+
+    public static readonly Meter Meter = new(SourceName);
+
+    public static readonly Counter<long> PaymentOperations = Meter.CreateCounter<long>(
+        "orbit.payments.operations",
+        unit: "{operation}",
+        description: "Payments application command outcomes by operation.");
+
+    public static readonly Counter<long> WebhookProcessing = Meter.CreateCounter<long>(
+        "orbit.payments.webhooks.processed",
+        unit: "{webhook}",
+        description: "Provider webhook processing outcomes (processed, duplicate, failed).");
+
+    [LoggerMessage(
+        EventId = 4601,
+        Level = LogLevel.Information,
+        Message = "Payment operation completed. Operation={Operation} PaymentIntentId={PaymentIntentId} Status={Status}")]
+    public static partial void PaymentOperationCompleted(
+        ILogger logger,
+        string operation,
+        Guid paymentIntentId,
+        string status);
+
+    [LoggerMessage(
+        EventId = 4602,
+        Level = LogLevel.Information,
+        Message = "Processed provider webhook. Provider={Provider} EventType={EventType} PaymentIntentId={PaymentIntentId} Outcome={Outcome}")]
+    public static partial void WebhookProcessed(
+        ILogger logger,
+        string provider,
+        string eventType,
+        Guid paymentIntentId,
+        string outcome);
+
+    [LoggerMessage(
+        EventId = 4603,
+        Level = LogLevel.Warning,
+        Message = "Provider webhook processing failed. Provider={Provider} EventType={EventType} PaymentIntentId={PaymentIntentId} ErrorCode={ErrorCode}")]
+    public static partial void WebhookProcessingFailed(
+        ILogger logger,
+        string provider,
+        string eventType,
+        Guid paymentIntentId,
+        string errorCode);
+}

@@ -8,6 +8,18 @@ public interface IPaymentsApi
         InitiatePaymentRequestDto request,
         CancellationToken cancellationToken);
 
+    Task<PaymentOperationResultDto> CapturePaymentAsync(
+        CapturePaymentRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<PaymentOperationResultDto> VoidAuthorizationAsync(
+        VoidAuthorizationRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<PaymentOperationResultDto> RefundPaymentAsync(
+        RefundPaymentRequestDto request,
+        CancellationToken cancellationToken);
+
     Task<PaymentIntentDto?> GetPaymentIntentAsync(
         Guid paymentIntentId,
         CancellationToken cancellationToken);

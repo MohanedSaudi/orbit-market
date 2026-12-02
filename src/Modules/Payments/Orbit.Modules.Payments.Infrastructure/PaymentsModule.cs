@@ -13,12 +13,14 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.PaymentIntents;
 using Orbit.Modules.Payments.Application.PublicApi;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
+using Orbit.Modules.Payments.Infrastructure.Messaging;
 using Orbit.Modules.Payments.Infrastructure.PaymentIntents;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Infrastructure.Providers;
@@ -64,6 +66,9 @@ public static class PaymentsModule
         services.AddScoped<IPaymentIntentRepository, PaymentIntentRepository>();
         services.AddScoped<ILedgerAccountRepository, LedgerAccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
+        services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
+        services.AddScoped<IPlatformLedgerAccountProvider, PlatformLedgerAccountProvider>();
+        services.AddScoped<PaymentLedgerPoster>();
         services.AddScoped<IPaymentsApi, PaymentsApi>();
 
         services.AddSingleton<IProviderWebhookVerifier, ProviderWebhookVerifier>();
