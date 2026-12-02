@@ -1,0 +1,261 @@
+<section class="inventory-pricing-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="page-header">
+    <h2>{{ t('inventoryPricing.title') }}</h2>
+    <p class="subtitle">{{ t('inventoryPricing.subtitle') }}</p>
+  </header>
+
+  <div class="panels-grid">
+    <section class="panel" aria-labelledby="stock-section-heading">
+      <h3 id="stock-section-heading">
+        {{ t('inventoryPricing.stockSectionTitle') }}
+      </h3>
+
+      @if (stockError(); as err) {
+        <div class="alert alert-error" role="alert" data-testid="stock-error">
+          {{ err }}
+        </div>
+      }
+      @if (stockStatus(); as status) {
+        <div
+          class="alert alert-success"
+          aria-live="polite"
+          data-testid="stock-status"
+        >
+          {{ status }}
+        </div>
+      }
+
+      <form
+        class="form-stack"
+        (submit)="$event.preventDefault(); submitStockAdjustment()"
+      >
+        <div class="field">
+          <label for="stock-item-id">
+            {{ t('inventoryPricing.stockItemId') }}
+          </label>
+          <input
+            id="stock-item-id"
+            type="text"
+            [value]="stockItemId()"
+            (input)="stockItemId.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="stock-delta">{{ t('inventoryPricing.delta') }}</label>
+          <input
+            id="stock-delta"
+            type="number"
+            step="1"
+            [value]="stockDelta()"
+            (input)="stockDelta.set($any($event.target).value)"
+            required
+          />
+          @if (stockFieldErrors()['Delta']; as deltaErrors) {
+            <p class="field-error">{{ deltaErrors.join(' ') }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="stock-reason">{{ t('inventoryPricing.reason') }}</label>
+          <input
+            id="stock-reason"
+            type="text"
+            [value]="stockReason()"
+            (input)="stockReason.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="stock-reference">
+            {{ t('inventoryPricing.reference') }}
+          </label>
+          <input
+            id="stock-reference"
+            type="text"
+            [value]="stockReference()"
+            (input)="stockReference.set($any($event.target).value)"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="adjustingStock()"
+          data-testid="submit-stock-btn"
+        >
+          {{
+            adjustingStock()
+              ? t('inventoryPricing.adjusting')
+              : t('inventoryPricing.adjustStock')
+          }}
+        </button>
+      </form>
+
+      @if (lastStockItem(); as stock) {
+        <dl class="summary-grid" data-testid="stock-summary">
+          <div>
+            <dt>{{ t('inventoryPricing.skuCode') }}</dt>
+            <dd>{{ stock.skuCode }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.onHand') }}</dt>
+            <dd>{{ stock.onHand }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.reserved') }}</dt>
+            <dd>{{ stock.reserved }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.available') }}</dt>
+            <dd>{{ stock.available }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.lowStockThreshold') }}</dt>
+            <dd>{{ stock.lowStockThreshold }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.updatedAt') }}</dt>
+            <dd>{{ stock.updatedAt }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="price-section-heading">
+      <h3 id="price-section-heading">
+        {{ t('inventoryPricing.priceSectionTitle') }}
+      </h3>
+
+      @if (priceError(); as err) {
+        <div class="alert alert-error" role="alert" data-testid="price-error">
+          {{ err }}
+        </div>
+      }
+      @if (priceStatus(); as status) {
+        <div
+          class="alert alert-success"
+          aria-live="polite"
+          data-testid="price-status"
+        >
+          {{ status }}
+        </div>
+      }
+
+      <form
+        class="form-stack"
+        (submit)="$event.preventDefault(); submitPriceUpdate()"
+      >
+        <div class="field">
+          <label for="sku-id">{{ t('inventoryPricing.skuId') }}</label>
+          <div class="inline-row">
+            <input
+              id="sku-id"
+              type="text"
+              [value]="skuId()"
+              (input)="skuId.set($any($event.target).value)"
+              required
+            />
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="loadingPrice()"
+              (click)="lookupSkuPrice()"
+              data-testid="lookup-price-btn"
+            >
+              {{
+                loadingPrice()
+                  ? t('inventoryPricing.loadingPrice')
+                  : t('inventoryPricing.lookupPrice')
+              }}
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="unit-price-egp">
+            {{ t('inventoryPricing.unitPriceEgp') }}
+          </label>
+          <input
+            id="unit-price-egp"
+            type="text"
+            inputmode="decimal"
+            [value]="unitPriceEgp()"
+            (input)="unitPriceEgp.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="effective-from">
+            {{ t('inventoryPricing.effectiveFrom') }}
+          </label>
+          <input
+            id="effective-from"
+            type="text"
+            [value]="effectiveFrom()"
+            (input)="effectiveFrom.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="effective-to">
+            {{ t('inventoryPricing.effectiveTo') }}
+          </label>
+          <input
+            id="effective-to"
+            type="text"
+            [value]="effectiveTo()"
+            (input)="effectiveTo.set($any($event.target).value)"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="savingPrice()"
+          data-testid="submit-price-btn"
+        >
+          {{
+            savingPrice()
+              ? t('inventoryPricing.updatingPrice')
+              : t('inventoryPricing.updatePrice')
+          }}
+        </button>
+      </form>
+
+      @if (currentSkuPrice(); as price) {
+        <dl class="summary-grid" data-testid="price-summary">
+          <div>
+            <dt>{{ t('inventoryPricing.skuCode') }}</dt>
+            <dd>{{ price.skuCode }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.unitPriceEgp') }}</dt>
+            <dd>{{ formattedCurrentPrice() }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.taxRate') }}</dt>
+            <dd>{{ formattedTaxRatePercent() }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.pricedStatus') }}</dt>
+            <dd>
+              {{
+                price.isPriced
+                  ? t('inventoryPricing.priced')
+                  : t('inventoryPricing.unpriced')
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('inventoryPricing.updatedAt') }}</dt>
+            <dd>{{ price.updatedAt }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+  </div>
+</section>

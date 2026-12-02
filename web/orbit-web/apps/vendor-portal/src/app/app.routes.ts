@@ -12,6 +12,13 @@ export const appRoutes: Route[] = [
       import('./catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
   },
   {
+    path: 'inventory-pricing',
+    loadChildren: () =>
+      import('./inventory-pricing/inventory-pricing.routes').then(
+        (m) => m.INVENTORY_PRICING_ROUTES,
+      ),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'onboarding',
