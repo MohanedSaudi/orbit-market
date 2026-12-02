@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
+using Orbit.BuildingBlocks.Infrastructure.Idempotency;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Domain.Carts;
 using Orbit.Modules.Ordering.Domain.Checkout;
@@ -31,9 +32,12 @@ internal sealed class OrderingDbContext(
 
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
 
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration(SchemaName));
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrderingDbContext).Assembly);
     }
 }

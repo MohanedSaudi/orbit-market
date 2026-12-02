@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.Modules.Ordering.Presentation.Carts;
+using Orbit.Modules.Ordering.Presentation.Checkout;
 
 namespace Orbit.Modules.Ordering.Presentation;
 
@@ -42,6 +43,7 @@ public static class OrderingEndpoints
             .WithTags("Ordering");
 
         group.MapCartEndpoints();
+        group.MapCheckoutEndpoints();
 
         return group;
     }

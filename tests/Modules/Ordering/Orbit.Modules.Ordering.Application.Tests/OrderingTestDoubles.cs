@@ -1,7 +1,13 @@
+using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
+using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Ordering.Domain.Carts;
+using Orbit.Modules.Ordering.Domain.Checkout;
+using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.Dtos;
 
@@ -140,5 +146,192 @@ internal sealed class FakePricingApi : IPricingApi
                 .Select(id => PricesBySku[id]),
         ];
         return Task.FromResult(list);
+    }
+}
+
+internal sealed class FakeOrderGroupRepository : IOrderGroupRepository
+{
+    public List<OrderGroup> Items { get; } = [];
+
+    public Task<OrderGroup?> GetByIdAsync(OrderGroupId orderGroupId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(x => x.Id == orderGroupId));
+
+    public Task<OrderGroup?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(x => string.Equals(x.IdempotencyKey, idempotencyKey, StringComparison.Ordinal)));
+
+    public Task AddAsync(OrderGroup orderGroup, CancellationToken cancellationToken)
+    {
+        Items.Add(orderGroup);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeSubOrderRepository : ISubOrderRepository
+{
+    public List<SubOrder> Items { get; } = [];
+
+    public Task<SubOrder?> GetByIdAsync(SubOrderId subOrderId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(x => x.Id == subOrderId));
+
+    public Task<IReadOnlyList<SubOrder>> GetByOrderGroupIdAsync(OrderGroupId orderGroupId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SubOrder>>([.. Items.Where(x => x.OrderGroupId == orderGroupId)]);
+
+    public Task AddRangeAsync(IEnumerable<SubOrder> subOrders, CancellationToken cancellationToken)
+    {
+        Items.AddRange(subOrders);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeIdentityCheckoutGateway : IIdentityCheckoutGateway
+{
+    public bool IsVerified { get; set; } = true;
+
+    public int CallCount { get; private set; }
+
+    public Task<Result<bool>> IsEmailVerifiedAsync(Guid buyerId, CancellationToken cancellationToken)
+    {
+        CallCount++;
+        return Task.FromResult(Result.Success(IsVerified));
+    }
+}
+
+internal sealed class FakePricingCheckoutGateway(List<string> callSequence, TimeProvider clock) : IPricingCheckoutGateway
+{
+    public Dictionary<Guid, (Guid StoreId, string SkuCode, long UnitPriceMinorUnits)> StoreBySku { get; } = [];
+
+    public Error? Failure { get; set; }
+
+    public Task<Result<PriceCartResultDto>> PriceCartAsync(PriceCartRequestDto request, CancellationToken cancellationToken)
+    {
+        callSequence.Add("PriceCart");
+        if (Failure is not null)
+        {
+            return Task.FromResult(Result.Failure<PriceCartResultDto>(Failure));
+        }
+
+        List<PriceSnapshotLineDto> lines = [];
+        foreach (PriceCartLineRequestDto line in request.Lines)
+        {
+            (Guid storeId, string skuCode, long unitPrice) = StoreBySku[line.SkuId];
+            long gross = unitPrice * line.Quantity;
+            long tax = (long)Math.Round(gross * 0.14m / 1.14m, MidpointRounding.AwayFromZero);
+            lines.Add(new PriceSnapshotLineDto(
+                line.SkuId,
+                storeId,
+                skuCode,
+                line.Quantity,
+                unitPrice,
+                gross,
+                0,
+                gross,
+                0.14m,
+                tax,
+                0.10m,
+                "EGP"));
+        }
+
+        List<VendorShippingBreakdownDto> shippings =
+        [
+            .. lines.Select(l => l.StoreId).Distinct().Select(storeId => new VendorShippingBreakdownDto(storeId, 5_000, "EGP")),
+        ];
+
+        long totalNet = lines.Sum(l => l.NetAmountMinorUnits);
+        long totalTax = lines.Sum(l => l.TaxAmountMinorUnits);
+        long totalShipping = shippings.Sum(s => s.ShippingAmountMinorUnits);
+
+        var snapshot = new PriceSnapshotDto(
+            Guid.CreateVersion7(),
+            clock.GetUtcNow(),
+            "EGP",
+            lines,
+            shippings,
+            totalNet,
+            0,
+            totalNet,
+            totalTax,
+            totalShipping,
+            totalNet + totalShipping);
+
+        return Task.FromResult(Result.Success(new PriceCartResultDto(true, snapshot, null, null, null)));
+    }
+}
+
+internal sealed class FakeInventoryCheckoutGateway(List<string> callSequence, TimeProvider clock) : IInventoryCheckoutGateway
+{
+    public Error? ReserveFailure { get; set; }
+
+    public Guid LastReservedId { get; private set; }
+
+    public List<Guid> ReleasedReservationIds { get; } = [];
+
+    public Task<Result<ReserveStockResultDto>> ReserveStockAsync(ReserveStockRequestDto request, CancellationToken cancellationToken)
+    {
+        callSequence.Add("ReserveStock");
+        if (ReserveFailure is not null)
+        {
+            return Task.FromResult(Result.Failure<ReserveStockResultDto>(ReserveFailure));
+        }
+
+        LastReservedId = Guid.CreateVersion7();
+        return Task.FromResult(Result.Success(new ReserveStockResultDto(
+            true,
+            LastReservedId,
+            clock.GetUtcNow().AddMinutes(10),
+            null,
+            null,
+            null)));
+    }
+
+    public Task<Result<ReservationOperationResultDto>> ReleaseReservationAsync(
+        Guid reservationId,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        callSequence.Add("ReleaseReservation");
+        ReleasedReservationIds.Add(reservationId);
+        return Task.FromResult(Result.Success(new ReservationOperationResultDto(true, null, null)));
+    }
+}
+
+internal sealed class FakePaymentsCheckoutGateway(List<string> callSequence) : IPaymentsCheckoutGateway
+{
+    public Error? InitiateFailure { get; set; }
+
+    public List<Guid> VoidedPaymentIntentIds { get; } = [];
+
+    public List<string> VoidReasons { get; } = [];
+
+    public Task<Result<InitiatePaymentResultDto>> InitiatePaymentAsync(InitiatePaymentRequestDto request, CancellationToken cancellationToken)
+    {
+        callSequence.Add("InitiatePayment");
+        if (InitiateFailure is not null)
+        {
+            return Task.FromResult(Result.Failure<InitiatePaymentResultDto>(InitiateFailure));
+        }
+
+        return Task.FromResult(Result.Success(new InitiatePaymentResultDto(
+            true,
+            Guid.CreateVersion7(),
+            "AuthThenCapture",
+            "3ds-client-token",
+            "https://paymob.test/3ds",
+            null,
+            null)));
+    }
+
+    public Task<Result<PaymentOperationResultDto>> VoidAuthorizationAsync(VoidAuthorizationRequestDto request, CancellationToken cancellationToken)
+    {
+        callSequence.Add("VoidAuthorization");
+        VoidedPaymentIntentIds.Add(request.PaymentIntentId);
+        VoidReasons.Add(request.Reason);
+        return Task.FromResult(Result.Success(new PaymentOperationResultDto(
+            true,
+            request.PaymentIntentId,
+            "Voided",
+            0,
+            0,
+            null,
+            null)));
     }
 }
