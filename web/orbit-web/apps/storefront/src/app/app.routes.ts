@@ -8,7 +8,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'account',
+    loadChildren: () =>
+      import('./catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
   },
 ];

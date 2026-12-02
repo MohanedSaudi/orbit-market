@@ -1,0 +1,293 @@
+<section class="catalog-home" aria-labelledby="catalog-home-heading">
+  <header class="catalog-home__header">
+    <h2 id="catalog-home-heading" class="catalog-home__title">
+      {{ t('home.title') }}
+    </h2>
+    <p class="catalog-home__subtitle">{{ t('home.subtitle') }}</p>
+  </header>
+
+  <form
+    class="catalog-search-form"
+    role="search"
+    [attr.aria-label]="t('search.landmark')"
+    data-testid="catalog-search-form"
+    (submit)="onSearchSubmit($event)"
+  >
+    <div class="catalog-search-bar">
+      <div class="catalog-field catalog-field--grow">
+        <label class="catalog-field__label" for="catalog-search-query">
+          {{ t('search.queryLabel') }}
+        </label>
+        <input
+          id="catalog-search-query"
+          class="catalog-input"
+          type="search"
+          [value]="query()"
+          [placeholder]="t('search.queryPlaceholder')"
+          data-testid="search-query-input"
+          (input)="onQueryInput($event)"
+        />
+      </div>
+
+      <div class="catalog-search-actions">
+        <button
+          type="submit"
+          class="catalog-btn catalog-btn--primary"
+          data-testid="search-submit"
+        >
+          {{ t('search.submitAction') }}
+        </button>
+        <button
+          type="button"
+          class="catalog-btn catalog-btn--secondary"
+          data-testid="search-reset"
+          (click)="resetFilters()"
+        >
+          {{ t('search.resetAction') }}
+        </button>
+      </div>
+    </div>
+
+    <fieldset class="catalog-filters">
+      <legend class="catalog-filters__legend">
+        {{ t('filters.landmark') }}
+      </legend>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-category">
+          {{ t('filters.categoryLabel') }}
+        </label>
+        <select
+          id="catalog-filter-category"
+          class="catalog-input"
+          [value]="categoryId()"
+          data-testid="filter-category"
+          (change)="onCategoryChange($event)"
+        >
+          <option value="">{{ t('filters.allCategories') }}</option>
+          @for (cat of categoryOptions(); track cat.id) {
+            <option [value]="cat.id">{{ cat.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-brand">
+          {{ t('filters.brandLabel') }}
+        </label>
+        <input
+          id="catalog-filter-brand"
+          class="catalog-input"
+          type="text"
+          [value]="brand()"
+          [placeholder]="t('filters.brandPlaceholder')"
+          data-testid="filter-brand"
+          (input)="onBrandInput($event)"
+        />
+      </div>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-min-price">
+          {{ t('filters.minPriceLabel') }}
+        </label>
+        <input
+          id="catalog-filter-min-price"
+          class="catalog-input"
+          type="number"
+          min="0"
+          step="1"
+          inputmode="decimal"
+          [value]="minPrice()"
+          data-testid="filter-min-price"
+          (input)="onMinPriceInput($event)"
+        />
+      </div>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-max-price">
+          {{ t('filters.maxPriceLabel') }}
+        </label>
+        <input
+          id="catalog-filter-max-price"
+          class="catalog-input"
+          type="number"
+          min="0"
+          step="1"
+          inputmode="decimal"
+          [value]="maxPrice()"
+          data-testid="filter-max-price"
+          (input)="onMaxPriceInput($event)"
+        />
+      </div>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-rating">
+          {{ t('filters.minRatingLabel') }}
+        </label>
+        <select
+          id="catalog-filter-rating"
+          class="catalog-input"
+          [value]="minRating()"
+          data-testid="filter-min-rating"
+          (change)="onMinRatingChange($event)"
+        >
+          <option value="">{{ t('filters.anyRating') }}</option>
+          @for (rating of ratingOptions; track rating) {
+            <option [value]="rating">
+              {{ rating }}+ {{ t('filters.ratingOption') }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="catalog-field">
+        <label class="catalog-field__label" for="catalog-filter-sort">
+          {{ t('filters.sortLabel') }}
+        </label>
+        <select
+          id="catalog-filter-sort"
+          class="catalog-input"
+          [value]="sortBy()"
+          data-testid="filter-sort"
+          (change)="onSortChange($event)"
+        >
+          <option value="">{{ t('sort.default') }}</option>
+          <option value="relevance">{{ t('sort.relevance') }}</option>
+          <option value="newest">{{ t('sort.newest') }}</option>
+          <option value="price_asc">{{ t('sort.priceAsc') }}</option>
+          <option value="price_desc">{{ t('sort.priceDesc') }}</option>
+          <option value="rating_desc">{{ t('sort.ratingDesc') }}</option>
+        </select>
+      </div>
+    </fieldset>
+  </form>
+
+  @if (validationErrorKey(); as validationKey) {
+    <div class="catalog-alert" role="alert" data-testid="validation-alert">
+      <p class="catalog-alert__detail">{{ t(validationKey) }}</p>
+    </div>
+  }
+
+  @if (hasLoadError()) {
+    <div class="catalog-alert" role="alert" data-testid="problem-alert">
+      @if (problem()?.title; as title) {
+        <p class="catalog-alert__title">{{ title }}</p>
+      }
+      <p class="catalog-alert__detail">
+        {{ problem()?.detail || t('results.errorFallback') }}
+      </p>
+      @if (problemFieldErrors().length > 0) {
+        <ul class="catalog-alert__list">
+          @for (msg of problemFieldErrors(); track msg) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+      }
+      @if (problem()?.traceId; as traceId) {
+        <p class="catalog-alert__trace">
+          {{ t('pdp.traceIdLabel') }}: {{ traceId }}
+        </p>
+      }
+      <button
+        type="button"
+        class="catalog-btn catalog-btn--secondary"
+        (click)="retrySearch()"
+      >
+        {{ t('results.retryAction') }}
+      </button>
+    </div>
+  }
+
+  <section
+    class="catalog-results"
+    [attr.aria-label]="t('results.landmark')"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (loading()) {
+      <p class="catalog-status" role="status">{{ t('results.loading') }}</p>
+    } @else if (items().length === 0 && !hasLoadError()) {
+      <p class="catalog-status" data-testid="catalog-empty">
+        {{ t('results.empty') }}
+      </p>
+    } @else if (items().length > 0) {
+      <p class="catalog-count" data-testid="catalog-count">
+        {{ items().length }} {{ t('results.countLabel') }}
+      </p>
+
+      <div class="listing-grid">
+        @for (item of items(); track item.productId) {
+          <article class="listing-card" data-testid="listing-card">
+            <h3 class="listing-card__title">
+              <a
+                class="listing-card__link"
+                [routerLink]="['/listings', item.productId]"
+                [attr.data-testid]="'listing-link-' + item.productId"
+              >
+                {{ localizedTitle(item) }}
+              </a>
+            </h3>
+
+            @if (localizedStore(item); as store) {
+              <p class="listing-card__meta">{{ store }}</p>
+            }
+
+            @if (item.brand) {
+              <p class="listing-card__brand">{{ item.brand }}</p>
+            }
+
+            <div class="listing-card__price-box">
+              @if (formattedPrice(item); as price) {
+                <p class="listing-card__price">{{ price }}</p>
+                <p class="listing-card__vat">{{ t('results.vatInclusive') }}</p>
+              } @else {
+                <p class="listing-card__price">
+                  {{ t('results.priceUnavailable') }}
+                </p>
+              }
+            </div>
+
+            <p class="listing-card__rating">
+              {{ t('results.ratingLabel') }}:
+              {{ item.ratingAverage.toFixed(1) }} / 5 ({{ item.ratingCount }}
+              {{ t('results.reviewsSuffix') }})
+            </p>
+
+            <a
+              class="catalog-btn catalog-btn--secondary"
+              [routerLink]="['/listings', item.productId]"
+            >
+              {{ t('results.viewDetails') }}
+            </a>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <nav class="catalog-pagination" [attr.aria-label]="t('pagination.landmark')">
+    <button
+      type="button"
+      class="catalog-btn catalog-btn--secondary"
+      data-testid="pagination-prev"
+      [disabled]="!canGoPrevious()"
+      (click)="goToPreviousPage()"
+    >
+      {{ t('pagination.previous') }}
+    </button>
+
+    <span class="catalog-pagination__page" data-testid="pagination-page">
+      {{ t('pagination.pageLabel') }} {{ pageNumber() }}
+    </span>
+
+    <button
+      type="button"
+      class="catalog-btn catalog-btn--secondary"
+      data-testid="pagination-next"
+      [disabled]="!canGoNext()"
+      (click)="goToNextPage()"
+    >
+      {{ t('pagination.next') }}
+    </button>
+  </nav>
+</section>
