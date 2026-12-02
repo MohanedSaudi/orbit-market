@@ -1,0 +1,81 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+using Npgsql;
+
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Application.Transactions;
+using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Ordering.Application.Abstractions;
+using Orbit.Modules.Ordering.Application.PublicApi;
+using Orbit.Modules.Ordering.Contracts;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Ordering.Domain.Carts;
+using Orbit.Modules.Ordering.Domain.Checkout;
+using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Ordering.Infrastructure.Carts;
+using Orbit.Modules.Ordering.Infrastructure.Checkout;
+using Orbit.Modules.Ordering.Infrastructure.Orders;
+using Orbit.Modules.Ordering.Infrastructure.Persistence;
+
+namespace Orbit.Modules.Ordering.Infrastructure;
+
+public static class OrderingModule
+{
+    public const string ModuleName = "ordering";
+    public const string SchemaName = OrderingDbContext.SchemaName;
+
+    public static IServiceCollection AddOrderingModule(
+        this IServiceCollection services,
+        string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddDbContext<OrderingDbContext>(options =>
+            options.UseNpgsql(
+                connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", OrderingDbContext.SchemaName)));
+
+        services.TryAddSingleton<IDbConnectionFactory>(_ =>
+            new NpgsqlConnectionFactory(NpgsqlDataSource.Create(connectionString), ownsDataSources: true));
+
+        services.AddScoped<OrderingUnitOfWork>();
+        services.AddScoped<IOrderingUnitOfWork>(sp => sp.GetRequiredService<OrderingUnitOfWork>());
+        services.AddModuleUnitOfWork<IOrderingUnitOfWork, IOrderingUnitOfWork>();
+
+        services.AddScoped<ICartRepository, CartRepository>();
+        services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
+        services.AddScoped<ISubOrderRepository, SubOrderRepository>();
+        services.AddScoped<IOrderingOutbox, OrderingOutbox>();
+        services.AddScoped<IOrderingApi, OrderingApi>();
+
+        services.AddOrbitDispatcher(options =>
+            options.RegisterServicesFromAssemblyContaining<IOrderingUnitOfWork>());
+
+        return services;
+    }
+
+    public static IntegrationEventTypeRegistry RegisterOrderingIntegrationEvents(
+        this IntegrationEventTypeRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+
+        registry.Register<CheckoutStartedIntegrationEvent>(OrderingEventTypes.CheckoutStarted, version: 1);
+        registry.Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, version: 1);
+        registry.Register<OrderGroupRejectedIntegrationEvent>(OrderingEventTypes.OrderGroupRejected, version: 1);
+        registry.Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, version: 1);
+        registry.Register<OrderPackedIntegrationEvent>(OrderingEventTypes.OrderPacked, version: 1);
+        registry.Register<OrderShippedIntegrationEvent>(OrderingEventTypes.OrderShipped, version: 1);
+        registry.Register<OrderDeliveredIntegrationEvent>(OrderingEventTypes.OrderDelivered, version: 1);
+        registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, version: 1);
+        registry.Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, version: 1);
+        registry.Register<OrderCompletedIntegrationEvent>(OrderingEventTypes.OrderCompleted, version: 1);
+
+        return registry;
+    }
+}
