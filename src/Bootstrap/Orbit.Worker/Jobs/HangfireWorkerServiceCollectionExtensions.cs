@@ -100,11 +100,35 @@ public static class HangfireWorkerServiceCollectionExtensions
 
         return app.UseHangfireDashboard(resolvedOptions.DashboardPath, dashboardOptions);
     }
+
+    public static IServiceCollection AddOrbitRecurringJob<TJob>(
+        this IServiceCollection services,
+        string jobId,
+        string cronExpression,
+        bool enabled = true)
+        where TJob : class, IOrbitJob
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(cronExpression);
+
+        services.TryAddTransient<TJob>();
+        services.AddTransient<IOrbitJob>(sp => sp.GetRequiredService<TJob>());
+        services.AddSingleton(new RecurringJobRegistration(jobId, cronExpression, enabled));
+
+        return services;
+    }
 }
+
+public sealed record RecurringJobRegistration(
+    string JobId,
+    string CronExpression,
+    bool Enabled = true);
 
 internal sealed class HangfireRecurringJobsHostedService(
     IRecurringJobManager recurringJobManager,
-    HangfireJobOptions options) : IHostedService
+    HangfireJobOptions options,
+    IEnumerable<RecurringJobRegistration> recurringJobs) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -121,6 +145,23 @@ internal sealed class HangfireRecurringJobsHostedService(
         else
         {
             recurringJobManager.RemoveIfExists(OutboxCleanupOptions.DefaultJobId);
+        }
+
+        foreach (RecurringJobRegistration job in recurringJobs)
+        {
+            if (job.Enabled)
+            {
+                string registeredJobId = job.JobId;
+                recurringJobManager.AddOrUpdate<OrbitJobRunner>(
+                    registeredJobId,
+                    runner => runner.RunRegisteredJobAsync(registeredJobId, null, CancellationToken.None),
+                    job.CronExpression,
+                    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+            }
+            else
+            {
+                recurringJobManager.RemoveIfExists(job.JobId);
+            }
         }
 
         return Task.CompletedTask;

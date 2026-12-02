@@ -8,6 +8,8 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Application.Abstractions;
+using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
+using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.PublicApi;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
@@ -16,6 +18,7 @@ using Orbit.Modules.Ordering.Domain.Checkout;
 using Orbit.Modules.Ordering.Domain.Orders;
 using Orbit.Modules.Ordering.Infrastructure.Carts;
 using Orbit.Modules.Ordering.Infrastructure.Checkout;
+using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Ordering.Infrastructure.Orders;
 using Orbit.Modules.Ordering.Infrastructure.Persistence;
 
@@ -48,6 +51,11 @@ public static class OrderingModule
         services.AddModuleUnitOfWork<IOrderingUnitOfWork, IOrderingUnitOfWork>();
 
         services.AddScoped<ICartRepository, CartRepository>();
+        services.AddScoped<ICartReadRepository, DapperCartReadRepository>();
+        services.AddScoped<IExpiredCartSqlSession, EfCoreExpiredCartSqlSession>();
+        services.AddScoped<IExpiredCartBatchClaimer, PostgresExpiredCartBatchClaimer>();
+        services.TryAddSingleton(new ExpireCartsOptions());
+        services.AddTransient<ExpireCartsJob>();
         services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
         services.AddScoped<IOrderingOutbox, OrderingOutbox>();

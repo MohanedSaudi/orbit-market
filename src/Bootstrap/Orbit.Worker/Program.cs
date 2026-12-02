@@ -1,10 +1,17 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
+using Orbit.Modules.Ordering.Infrastructure;
+using Orbit.Modules.Ordering.Infrastructure.Jobs;
+using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
+using Orbit.Worker.Jobs;
 using Orbit.Worker.Observability;
 using Orbit.Worker.Outbox;
 
@@ -15,20 +22,44 @@ builder.Services.AddOrbitPersistence();
 
 IntegrationEventTypeRegistry eventTypeRegistry = new();
 eventTypeRegistry.RegisterIdentityIntegrationEvents();
+eventTypeRegistry.RegisterOrderingIntegrationEvents();
 builder.Services.AddSingleton<IIntegrationEventTypeRegistry>(eventTypeRegistry);
 
 string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit");
 if (!string.IsNullOrWhiteSpace(orbitConnectionString))
 {
     builder.Services.AddIdentityModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddOrderingModule(orbitConnectionString);
+
     builder.Services.AddOutboxSchema(
         IdentityModule.ModuleName,
         IdentityModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
+    builder.Services.AddOutboxSchema(
+        OrderingModule.ModuleName,
+        OrderingModule.SchemaName,
+        sp => sp.GetRequiredService<IDbConnectionFactory>());
+
+    builder.Services.AddOrbitRecurringJob<OrderingExpireCartsWorkerJob>(
+        ExpireCartsJob.JobId,
+        ExpireCartsJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {
     throw new InvalidOperationException("ConnectionStrings:orbit is required for Orbit.Worker outside Development.");
+}
+
+string? hangfireConnectionString = builder.Configuration.GetConnectionString("hangfire");
+if (!string.IsNullOrWhiteSpace(hangfireConnectionString))
+{
+    HangfireJobOptions hangfireOptions = new()
+    {
+        ConnectionString = hangfireConnectionString,
+    };
+    builder.Configuration.GetSection(HangfireJobOptions.SectionName).Bind(hangfireOptions);
+    builder.Services.AddOrbitHangfireWorker(hangfireOptions);
 }
 
 string? rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq");
@@ -36,7 +67,7 @@ if (!string.IsNullOrWhiteSpace(rabbitMqConnectionString))
 {
     builder.Services.AddOrbitRabbitMqPublisher(new RabbitMqOptions
     {
-        ConnectionString = rabbitMqConnectionString
+        ConnectionString = rabbitMqConnectionString,
     });
     builder.Services.AddOrbitOutboxPublisherWorker(new OutboxPublisherOptions());
 }

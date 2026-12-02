@@ -592,8 +592,63 @@
       "orbit.modules.inventory.contracts": {
         "type": "Project"
       },
+      "orbit.modules.ordering.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Domain": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.ordering.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.ordering.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Application": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.pricing.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.pricing.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.pricing.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.pricing.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Application": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Domain": "[1.0.0, )"
+        }
       },
       "orbit.modules.vendors.application": {
         "type": "Project",
@@ -645,6 +700,9 @@
           "Hangfire.PostgreSql": "[1.20.13, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Infrastructure": "[1.0.0, )",
           "Orbit.ServiceDefaults": "[1.0.0, )"
         }
       },
