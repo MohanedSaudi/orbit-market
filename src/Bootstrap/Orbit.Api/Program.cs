@@ -11,6 +11,10 @@ using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
+using Orbit.Modules.Ordering.Infrastructure;
+using Orbit.Modules.Ordering.Presentation;
+using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
 
 using StackExchange.Redis;
@@ -33,6 +37,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
     options.AddStepUpMfaPolicy();
 });
+builder.Services.AddOrderingAuthorization();
 builder.Services.AddSingleton<IAuthorizationHandler, StepUpAuthorizationHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StepUpAuthorizationMiddlewareResultHandler>();
 
@@ -76,6 +81,9 @@ string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit
 if (!string.IsNullOrWhiteSpace(orbitConnectionString))
 {
     builder.Services.AddIdentityModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddOrderingModule(orbitConnectionString);
 }
 else if (!builder.Environment.IsDevelopment())
 {
@@ -93,6 +101,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapIdentityEndpoints();
+app.MapOrderingEndpoints();
 
 app.Run();
 

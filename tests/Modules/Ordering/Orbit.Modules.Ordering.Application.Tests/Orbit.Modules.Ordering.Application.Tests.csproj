@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Domain\Orbit.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Application\Orbit.Modules.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Domain\Orbit.Modules.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\Orbit.Modules.Ordering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Presentation\Orbit.Modules.Ordering.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Contracts\Orbit.Modules.Pricing.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

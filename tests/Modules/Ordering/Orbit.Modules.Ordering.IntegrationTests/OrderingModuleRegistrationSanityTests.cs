@@ -1,0 +1,40 @@
+using Microsoft.Extensions.DependencyInjection;
+
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Application.Transactions;
+using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
+using Orbit.Modules.Ordering.Application.Carts.GetCart;
+using Orbit.Modules.Ordering.Contracts;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Ordering.Infrastructure;
+using Orbit.Modules.Ordering.Infrastructure.Jobs;
+
+namespace Orbit.Modules.Ordering.IntegrationTests;
+
+public sealed class OrderingModuleRegistrationSanityTests
+{
+    [Fact]
+    public void AddOrderingModule_RegistersApiCartReadRepoExpiryJobUnitOfWorkAndIntegrationEvents()
+    {
+        ServiceCollection services = [];
+        services.AddLogging();
+        services.AddOrbitPersistence();
+        services.AddOrderingModule("Host=localhost;Database=orbit_sanity;Username=orbit;Password=orbit");
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetService<IOrderingApi>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ICartReadRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IExpiredCartBatchClaimer>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ExpireCartsJob>());
+        Assert.NotNull(provider.GetService<IUnitOfWorkResolver>());
+
+        IntegrationEventTypeRegistry registry = new();
+        registry.RegisterOrderingIntegrationEvents();
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.CheckoutStarted));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderGroupPlaced));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
+    }
+}
