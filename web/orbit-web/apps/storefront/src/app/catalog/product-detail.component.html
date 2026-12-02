@@ -1,0 +1,156 @@
+<section class="pdp-page">
+  <nav class="pdp-breadcrumb" [attr.aria-label]="t('pdp.breadcrumbLandmark')">
+    <a class="pdp-back-link" routerLink="/" data-testid="pdp-back-link">
+      {{ t('pdp.backToCatalog') }}
+    </a>
+  </nav>
+
+  @if (loading()) {
+    <p class="pdp-status" role="status">{{ t('pdp.loading') }}</p>
+  } @else if (hasLoadError()) {
+    <div class="pdp-alert" role="alert" data-testid="pdp-error-alert">
+      @if (problem()?.title; as title) {
+        <p class="pdp-alert__title">{{ title }}</p>
+      }
+      <p class="pdp-alert__detail">
+        {{ problem()?.detail || t('pdp.errorFallback') }}
+      </p>
+      @if (problemFieldErrors().length > 0) {
+        <ul class="pdp-alert__list">
+          @for (msg of problemFieldErrors(); track msg) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+      }
+      @if (problem()?.traceId; as traceId) {
+        <p class="pdp-alert__trace">
+          {{ t('pdp.traceIdLabel') }}: {{ traceId }}
+        </p>
+      }
+      <button type="button" class="pdp-btn" (click)="retryLoad()">
+        {{ t('pdp.retryAction') }}
+      </button>
+    </div>
+  } @else if (listing(); as detail) {
+    <article class="pdp-card" aria-labelledby="pdp-title">
+      <header class="pdp-card__header">
+        <h2 id="pdp-title" class="pdp-card__title">
+          {{ listingTitle(detail) }}
+        </h2>
+
+        <dl class="pdp-meta">
+          @if (storeLabel(detail); as store) {
+            <div>
+              <dt>{{ t('pdp.storeLabel') }}</dt>
+              <dd>{{ store }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ t('pdp.categoryLabel') }}</dt>
+            <dd>{{ categoryLabel(detail) }}</dd>
+          </div>
+          @if (detail.brand) {
+            <div>
+              <dt>{{ t('pdp.brandLabel') }}</dt>
+              <dd>{{ detail.brand }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ t('pdp.ratingLabel') }}</dt>
+            <dd>
+              {{ detail.ratingAverage.toFixed(1) }} / 5 ({{
+                detail.ratingCount
+              }}
+              {{ t('results.reviewsSuffix') }})
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <div class="pdp-commerce">
+        <div class="pdp-price-block" data-testid="pdp-price">
+          @if (effectivePrice(); as price) {
+            <p class="pdp-price">{{ price }}</p>
+            <p class="pdp-vat">{{ t('results.vatInclusive') }}</p>
+          } @else {
+            <p class="pdp-price">{{ t('results.priceUnavailable') }}</p>
+          }
+        </div>
+
+        <p
+          class="pdp-stock-badge"
+          [class.pdp-stock-badge--in]="effectiveInStock()"
+          [class.pdp-stock-badge--out]="!effectiveInStock()"
+          data-testid="pdp-stock-badge"
+        >
+          @if (effectiveInStock()) {
+            {{ t('pdp.stockInStock') }} ({{ effectiveAvailableQuantity() }}
+            {{ t('pdp.availableUnits') }})
+          } @else {
+            {{ t('pdp.stockOutOfStock') }}
+          }
+        </p>
+
+        @if (selectedVariant(); as activeVariant) {
+          <p class="pdp-sku" data-testid="pdp-sku">
+            {{ t('pdp.skuLabel') }}: {{ activeVariant.sku }}
+          </p>
+        }
+      </div>
+
+      @if (detail.variants.length > 0) {
+        <section class="pdp-section" aria-labelledby="pdp-variants-heading">
+          <h3 id="pdp-variants-heading" class="pdp-section__heading">
+            {{ t('pdp.variantsHeading') }}
+          </h3>
+          <div class="pdp-variants">
+            @for (variant of detail.variants; track variant.variantId) {
+              <button
+                type="button"
+                class="pdp-variant-btn"
+                [class.pdp-variant-btn--selected]="
+                  variant.variantId === selectedVariant()?.variantId
+                "
+                [attr.aria-pressed]="
+                  variant.variantId === selectedVariant()?.variantId
+                "
+                [attr.data-testid]="'variant-btn-' + variant.variantId"
+                (click)="selectVariant(variant.variantId)"
+              >
+                <span class="pdp-variant-btn__title">
+                  {{ variantTitle(variant) }}
+                </span>
+                <span class="pdp-variant-btn__sku">{{ variant.sku }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (listingDescription(detail); as description) {
+        <section class="pdp-section" aria-labelledby="pdp-desc-heading">
+          <h3 id="pdp-desc-heading" class="pdp-section__heading">
+            {{ t('pdp.descriptionHeading') }}
+          </h3>
+          <p class="pdp-description">{{ description }}</p>
+        </section>
+      }
+
+      @if (mergedAttributes().length > 0) {
+        <section class="pdp-section" aria-labelledby="pdp-attrs-heading">
+          <h3 id="pdp-attrs-heading" class="pdp-section__heading">
+            {{ t('pdp.attributesHeading') }}
+          </h3>
+          <dl class="pdp-attrs">
+            @for (entry of mergedAttributes(); track entry[0]) {
+              <div class="pdp-attrs__row">
+                <dt>{{ entry[0] }}</dt>
+                <dd>{{ entry[1] }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    </article>
+  }
+</section>

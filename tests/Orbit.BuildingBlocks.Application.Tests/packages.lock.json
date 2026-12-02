@@ -179,6 +179,12 @@
       "orbit.buildingblocks.domain": {
         "type": "Project"
       },
+      "orbit.buildingblocks.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )"
+        }
+      },
       "FluentValidation": {
         "type": "CentralTransitive",
         "requested": "[12.2.0, )",
