@@ -42,6 +42,13 @@
     <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Infrastructure/Orbit.Modules.Ordering.Infrastructure.csproj" />
     <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Presentation/Orbit.Modules.Ordering.Presentation.csproj" />
   </Folder>
+  <Folder Name="/Modules/Payments/">
+    <Project Path="src/Modules/Payments/Orbit.Modules.Payments.Application/Orbit.Modules.Payments.Application.csproj" />
+    <Project Path="src/Modules/Payments/Orbit.Modules.Payments.Contracts/Orbit.Modules.Payments.Contracts.csproj" />
+    <Project Path="src/Modules/Payments/Orbit.Modules.Payments.Domain/Orbit.Modules.Payments.Domain.csproj" />
+    <Project Path="src/Modules/Payments/Orbit.Modules.Payments.Infrastructure/Orbit.Modules.Payments.Infrastructure.csproj" />
+    <Project Path="src/Modules/Payments/Orbit.Modules.Payments.Presentation/Orbit.Modules.Payments.Presentation.csproj" />
+  </Folder>
   <Folder Name="/Modules/Pricing/">
     <Project Path="src/Modules/Pricing/Orbit.Modules.Pricing.Application/Orbit.Modules.Pricing.Application.csproj" />
     <Project Path="src/Modules/Pricing/Orbit.Modules.Pricing.Contracts/Orbit.Modules.Pricing.Contracts.csproj" />
@@ -69,6 +76,8 @@
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.Application.Tests/Orbit.Modules.Ordering.Application.Tests.csproj" />
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.Domain.Tests/Orbit.Modules.Ordering.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.IntegrationTests/Orbit.Modules.Ordering.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Payments/Orbit.Modules.Payments.Domain.Tests/Orbit.Modules.Payments.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Payments/Orbit.Modules.Payments.IntegrationTests/Orbit.Modules.Payments.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Application.Tests/Orbit.Modules.Pricing.Application.Tests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Domain.Tests/Orbit.Modules.Pricing.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Vendors/Orbit.Modules.Vendors.Application.Tests/Orbit.Modules.Vendors.Application.Tests.csproj" />

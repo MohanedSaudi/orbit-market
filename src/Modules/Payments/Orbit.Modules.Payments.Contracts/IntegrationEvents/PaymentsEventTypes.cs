@@ -1,0 +1,14 @@
+namespace Orbit.Modules.Payments.Contracts.IntegrationEvents;
+
+public static class PaymentsEventTypes
+{
+    public const string PaymentAuthorized = "payments.payment-authorized";
+    public const string PaymentFailed = "payments.payment-failed";
+    public const string PaymentCaptured = "payments.payment-captured";
+    public const string PaymentVoided = "payments.payment-voided";
+    public const string RefundIssued = "payments.refund-issued";
+    public const string EscrowReleased = "payments.escrow-released";
+    public const string CommissionCharged = "payments.commission-charged";
+    public const string VendorBalanceCredited = "payments.vendor-balance-credited";
+    public const string LedgerReversalPosted = "payments.ledger-reversal-posted";
+}
