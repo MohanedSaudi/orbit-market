@@ -38,8 +38,11 @@ using Orbit.Worker.Outbox;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
+using StackExchange.Redis;
+
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
+using Testcontainers.Redis;
 
 namespace Orbit.Modules.Catalog.IntegrationTests.Fixtures;
 
@@ -62,10 +65,12 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres;
     private readonly RabbitMqContainer _rabbitMq;
+    private readonly RedisContainer _redis;
     private readonly ConcurrentQueue<ObservedCatalogEvent> _observedEvents = new();
 
     private WebApplication? _app;
     private NpgsqlDataSource? _dataSource;
+    private ConnectionMultiplexer? _redisMultiplexer;
     private RabbitMqConnectionProvider? _rabbitConnectionProvider;
     private RabbitMqEventPublisher? _rabbitEventPublisher;
     private OutboxBatchProcessor? _outboxBatchProcessor;
@@ -83,11 +88,18 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
             .WithUsername("orbit")
             .WithPassword("orbit_test_pass")
             .Build();
+
+        _redis = new RedisBuilder("redis:7-alpine")
+            .Build();
     }
 
     public string PostgresConnectionString => _postgres.GetConnectionString();
 
     public string RabbitMqConnectionString => _rabbitMq.GetConnectionString();
+
+    public string RedisConnectionString => _redis.GetConnectionString();
+
+    public IServiceProvider Services => _app!.Services;
 
     public IReadOnlyCollection<ObservedCatalogEvent> ObservedEvents => [.. _observedEvents];
 
@@ -97,9 +109,11 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
 
         await Task.WhenAll(
             _postgres.StartAsync(ct),
-            _rabbitMq.StartAsync(ct)).ConfigureAwait(false);
+            _rabbitMq.StartAsync(ct),
+            _redis.StartAsync(ct)).ConfigureAwait(false);
 
         _dataSource = NpgsqlDataSource.Create(PostgresConnectionString);
+        _redisMultiplexer = await ConnectionMultiplexer.ConnectAsync(RedisConnectionString).ConfigureAwait(false);
 
         RabbitMqOptions rabbitOptions = new()
         {
@@ -184,15 +198,23 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
             await _rabbitConnectionProvider.DisposeAsync().ConfigureAwait(false);
         }
 
+        if (_redisMultiplexer is not null)
+        {
+            await _redisMultiplexer.DisposeAsync().ConfigureAwait(false);
+        }
+
         if (_dataSource is not null)
         {
             await _dataSource.DisposeAsync().ConfigureAwait(false);
         }
 
         await Task.WhenAll(
+            _redis.DisposeAsync().AsTask(),
             _rabbitMq.DisposeAsync().AsTask(),
             _postgres.DisposeAsync().AsTask()).ConfigureAwait(false);
     }
+
+    public HttpClient CreateAnonymousClient() => _app!.GetTestClient();
 
     public HttpClient CreateClient(Guid userId, params string[] roles)
     {
@@ -266,7 +288,8 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
     public async Task<CategoryDto> CreateCategoryAsync(
         Guid adminUserId,
         string slug,
-        CancellationToken ct)
+        CancellationToken ct,
+        Guid? parentId = null)
     {
         using HttpClient adminClient = CreateClient(adminUserId, "Admin");
         var request = new
@@ -274,7 +297,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
             nameAr = "إلكترونيات",
             nameEn = "Electronics",
             slug,
-            parentId = (Guid?)null,
+            parentId,
             attributes = new[]
             {
                 new
@@ -298,6 +321,126 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
         CategoryDto? created = await response.Content.ReadFromJsonAsync<CategoryDto>(WebJsonOptions, ct).ConfigureAwait(false);
         Assert.NotNull(created);
         return created;
+    }
+
+    public async Task<ProductSummaryDto> CreateDraftCustomProductAsync(
+        Guid storeId,
+        Guid ownerUserId,
+        Guid categoryId,
+        string titleAr,
+        string titleEn,
+        string descriptionAr,
+        string descriptionEn,
+        string brand,
+        string slug,
+        string sku,
+        CancellationToken ct)
+    {
+        using HttpClient ownerClient = CreateClient(ownerUserId, "VendorOwner");
+
+        var draftRequest = new
+        {
+            categoryId,
+            titleAr,
+            titleEn,
+            slug,
+            descriptionAr,
+            descriptionEn,
+            brand,
+            attributes = new Dictionary<string, string> { ["brand_origin"] = "Egypt" },
+            variants = new[]
+            {
+                new
+                {
+                    sku,
+                    titleAr = "قياسي",
+                    titleEn = "Standard",
+                    attributes = new Dictionary<string, string> { ["color"] = "black" }
+                }
+            }
+        };
+
+        using HttpResponseMessage draftResp = await ownerClient.PostAsJsonAsync(
+            $"/api/v1/catalog/stores/{storeId:D}/products",
+            draftRequest,
+            ct).ConfigureAwait(false);
+        Assert.Equal(HttpStatusCode.Created, draftResp.StatusCode);
+
+        ProductSummaryDto? draft = await draftResp.Content.ReadFromJsonAsync<ProductSummaryDto>(WebJsonOptions, ct).ConfigureAwait(false);
+        Assert.NotNull(draft);
+        return draft;
+    }
+
+    public async Task<ProductSummaryDto> CreateSubmitAndApproveCustomProductAsync(
+        Guid storeId,
+        Guid ownerUserId,
+        Guid moderatorUserId,
+        Guid categoryId,
+        string titleAr,
+        string titleEn,
+        string descriptionAr,
+        string descriptionEn,
+        string brand,
+        string slug,
+        string sku,
+        CancellationToken ct)
+    {
+        ProductSummaryDto draft = await CreateDraftCustomProductAsync(
+            storeId,
+            ownerUserId,
+            categoryId,
+            titleAr,
+            titleEn,
+            descriptionAr,
+            descriptionEn,
+            brand,
+            slug,
+            sku,
+            ct).ConfigureAwait(false);
+
+        using HttpClient ownerClient = CreateClient(ownerUserId, "VendorOwner");
+        using HttpClient moderatorClient = CreateClient(moderatorUserId, "Moderator");
+
+        using HttpResponseMessage submitResp = await ownerClient.PostAsync(
+            $"/api/v1/catalog/products/{draft.ProductId:D}/submit",
+            content: null,
+            ct).ConfigureAwait(false);
+        Assert.Equal(HttpStatusCode.NoContent, submitResp.StatusCode);
+
+        using HttpResponseMessage approveResp = await moderatorClient.PostAsync(
+            $"/api/v1/catalog/products/{draft.ProductId:D}/approve",
+            content: null,
+            ct).ConfigureAwait(false);
+        Assert.Equal(HttpStatusCode.NoContent, approveResp.StatusCode);
+
+        return draft;
+    }
+
+    public async Task SetListingFacetMetadataAsync(
+        Guid productId,
+        long? minPriceMinor,
+        string currency,
+        decimal ratingAverage,
+        int ratingCount,
+        CancellationToken ct)
+    {
+        await using NpgsqlConnection conn = await OpenDbConnectionAsync(ct).ConfigureAwait(false);
+        await using NpgsqlCommand cmd = new(
+            """
+            UPDATE "catalog".products
+            SET min_price_minor = @MinPriceMinor,
+                currency = @Currency,
+                rating_average = @RatingAverage,
+                rating_count = @RatingCount
+            WHERE id = @ProductId;
+            """,
+            conn);
+        cmd.Parameters.AddWithValue("ProductId", productId);
+        cmd.Parameters.AddWithValue("MinPriceMinor", (object?)minPriceMinor ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("Currency", currency);
+        cmd.Parameters.AddWithValue("RatingAverage", ratingAverage);
+        cmd.Parameters.AddWithValue("RatingCount", ratingCount);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     public async Task<ProductSummaryDto> CreateSubmitAndApproveProductAsync(
@@ -483,6 +626,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
         builder.Services.AddVendorsAuthorization();
         builder.Services.AddCatalogAuthorization();
 
+        builder.Services.AddSingleton<IConnectionMultiplexer>(_redisMultiplexer!);
         builder.Services.AddSingleton<IIdentityApi, StubIdentityApi>();
         builder.Services.AddVendorsModule(PostgresConnectionString, builder.Configuration);
         builder.Services.AddCatalogModule(PostgresConnectionString, builder.Configuration);

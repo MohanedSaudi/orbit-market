@@ -2,23 +2,29 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 using Npgsql;
 
+using Orbit.BuildingBlocks.Application.Caching;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Application.Abstractions;
+using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Application.StoreCopies;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
 using Orbit.Modules.Catalog.Domain.Categories;
 using Orbit.Modules.Catalog.Domain.Products;
 using Orbit.Modules.Catalog.Domain.StoreCopies;
+using Orbit.Modules.Catalog.Infrastructure.Caching;
 using Orbit.Modules.Catalog.Infrastructure.Categories;
 using Orbit.Modules.Catalog.Infrastructure.Messaging;
 using Orbit.Modules.Catalog.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Infrastructure.Products;
 using Orbit.Modules.Catalog.Infrastructure.StoreCopies;
+
+using StackExchange.Redis;
 
 namespace Orbit.Modules.Catalog.Infrastructure;
 
@@ -34,7 +40,6 @@ public static class CatalogModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        _ = configuration;
 
         services.TryAddSingleton(TimeProvider.System);
 
@@ -54,9 +59,37 @@ public static class CatalogModule
         services.AddScoped<ICategoryReadRepository, DapperCategoryReadRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductReadRepository, DapperProductReadRepository>();
+        services.AddScoped<IListingSearchReadRepository, DapperListingSearchReadRepository>();
         services.AddScoped<IStoreSummaryRepository, StoreSummaryRepository>();
         services.AddScoped<IStoreSummaryReadRepository, DapperStoreSummaryReadRepository>();
         services.AddScoped<ICatalogOutbox, CatalogOutbox>();
+
+        string? redisConnectionString = configuration?.GetConnectionString("redis");
+        if (!string.IsNullOrWhiteSpace(redisConnectionString))
+        {
+            services.TryAddSingleton<IConnectionMultiplexer>(_ =>
+            {
+                ConfigurationOptions redisConfig = ConfigurationOptions.Parse(redisConnectionString);
+                redisConfig.AbortOnConnectFail = false;
+                return ConnectionMultiplexer.Connect(redisConfig);
+            });
+        }
+
+        services.TryAddSingleton<IQueryCache>(sp =>
+        {
+            IConnectionMultiplexer? redis = sp.GetService<IConnectionMultiplexer>();
+            return redis is null
+                ? new NoOpQueryCache()
+                : new ListingCache(redis, sp.GetRequiredService<ILogger<ListingCache>>());
+        });
+
+        services.TryAddSingleton<IListingCacheInvalidator>(sp =>
+        {
+            IConnectionMultiplexer? redis = sp.GetService<IConnectionMultiplexer>();
+            return redis is null
+                ? new NoOpListingCacheInvalidator()
+                : new CacheTagInvalidator(redis, sp.GetRequiredService<ILogger<CacheTagInvalidator>>());
+        });
 
         services.AddCatalogConsumers();
 

@@ -9,10 +9,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Orbit.BuildingBlocks.Application.Caching;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Catalog.Application.Abstractions;
+using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Application.StoreCopies;
 using Orbit.Modules.Catalog.Contracts.Dtos;
 using Orbit.Modules.Catalog.Domain.Categories;
@@ -438,6 +440,96 @@ internal sealed class TestHeaderAuthHandler(
     }
 }
 
+internal sealed class InMemoryListingSearchReadRepository : IListingSearchReadRepository
+{
+    private readonly List<ListingSearchRow> _rows = [];
+
+    public void Seed(ListingSearchRow row) => _rows.Add(row);
+
+    public Task<IReadOnlyList<ListingSearchRow>> SearchAsync(
+        ListingSearchCriteria criteria,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IEnumerable<ListingSearchRow> query = _rows;
+
+        if (!string.IsNullOrWhiteSpace(criteria.NormalizedQuery))
+        {
+            query = query.Where(r =>
+                ArabicTextNormalizer.Normalize(r.Listing.Title.Ar).Contains(criteria.NormalizedQuery, StringComparison.Ordinal) ||
+                r.Listing.Title.En.Contains(criteria.LowerQuery ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (criteria.CategoryId.HasValue)
+        {
+            query = query.Where(r => r.Listing.CategoryId == criteria.CategoryId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.NormalizedBrand))
+        {
+            query = query.Where(r =>
+                string.Equals(ArabicTextNormalizer.Normalize(r.Listing.Brand), criteria.NormalizedBrand, StringComparison.Ordinal));
+        }
+
+        if (criteria.MinPriceMinor.HasValue)
+        {
+            query = query.Where(r => r.Listing.MinPriceMinor.HasValue && r.Listing.MinPriceMinor.Value >= criteria.MinPriceMinor.Value);
+        }
+
+        if (criteria.MaxPriceMinor.HasValue)
+        {
+            query = query.Where(r => r.Listing.MinPriceMinor.HasValue && r.Listing.MinPriceMinor.Value <= criteria.MaxPriceMinor.Value);
+        }
+
+        if (criteria.MinRating.HasValue)
+        {
+            query = query.Where(r => r.Listing.RatingAverage >= criteria.MinRating.Value);
+        }
+
+        return Task.FromResult<IReadOnlyList<ListingSearchRow>>([.. query.Take(criteria.Limit)]);
+    }
+}
+
+internal sealed class InMemoryNoOpQueryCache : IQueryCache
+{
+    public Task<TResponse?> GetAsync<TResponse>(string key, CancellationToken cancellationToken)
+        where TResponse : Result
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<TResponse?>(null);
+    }
+
+    public Task SetAsync<TResponse>(
+        string key,
+        TResponse response,
+        TimeSpan? expiration,
+        CancellationToken cancellationToken)
+        where TResponse : Result
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemoryNoOpListingCacheInvalidator : IListingCacheInvalidator
+{
+    public Task<long> InvalidateTagsAsync(IReadOnlyCollection<string> tags, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(0L);
+    }
+
+    public Task<long> InvalidateProductAsync(
+        Guid productId,
+        Guid storeId,
+        Guid? categoryId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(0L);
+    }
+}
+
 internal sealed class CatalogEndpointTestHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
@@ -447,6 +539,7 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider,
         InMemoryCategoryRepository categories,
         InMemoryProductRepository products,
+        InMemoryListingSearchReadRepository listingSearch,
         InMemoryCatalogOutbox outbox,
         FakeVendorsApi vendorsApi)
     {
@@ -454,6 +547,7 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
         TimeProvider = timeProvider;
         Categories = categories;
         Products = products;
+        ListingSearch = listingSearch;
         Outbox = outbox;
         VendorsApi = vendorsApi;
         Client = app.GetTestClient();
@@ -464,6 +558,8 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
     public InMemoryCategoryRepository Categories { get; }
 
     public InMemoryProductRepository Products { get; }
+
+    public InMemoryListingSearchReadRepository ListingSearch { get; }
 
     public InMemoryCatalogOutbox Outbox { get; }
 
@@ -478,6 +574,7 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider = new(initialUtcNow ?? new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
         InMemoryCategoryRepository categories = new();
         InMemoryProductRepository products = new();
+        InMemoryListingSearchReadRepository listingSearch = new();
         InMemoryCatalogOutbox outbox = new();
         FakeVendorsApi vendorsApi = new();
 
@@ -492,6 +589,10 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton(products);
         builder.Services.AddSingleton<IProductRepository>(products);
         builder.Services.AddSingleton<IProductReadRepository>(products);
+        builder.Services.AddSingleton(listingSearch);
+        builder.Services.AddSingleton<IListingSearchReadRepository>(listingSearch);
+        builder.Services.AddSingleton<IQueryCache, InMemoryNoOpQueryCache>();
+        builder.Services.AddSingleton<IListingCacheInvalidator, InMemoryNoOpListingCacheInvalidator>();
         builder.Services.AddSingleton<ICatalogOutbox>(outbox);
         builder.Services.AddSingleton<IVendorsApi>(vendorsApi);
         builder.Services.AddScoped<InMemoryCatalogUnitOfWork>();
@@ -512,7 +613,7 @@ internal sealed class CatalogEndpointTestHost : IAsyncDisposable
         app.MapCatalogEndpoints();
 
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
-        return new CatalogEndpointTestHost(app, timeProvider, categories, products, outbox, vendorsApi);
+        return new CatalogEndpointTestHost(app, timeProvider, categories, products, listingSearch, outbox, vendorsApi);
     }
 
     public static HttpRequestMessage CreateRequest(

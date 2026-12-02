@@ -29,3 +29,19 @@ public sealed record ProductSummaryDto(
     IReadOnlyDictionary<string, string> Attributes,
     IReadOnlyList<VariantSummaryDto> Variants,
     IReadOnlyList<ProductMediaDto> Media);
+
+public sealed record ListingSummaryDto(
+    Guid ProductId,
+    Guid StoreId,
+    string? StoreName,
+    string? StoreNameAr,
+    Guid CategoryId,
+    LocalizedTextDto Title,
+    string Slug,
+    string? Brand,
+    long? MinPriceMinor,
+    string Currency,
+    decimal RatingAverage,
+    int RatingCount,
+    string? PrimaryImageStorageKey,
+    DateTimeOffset? PublishedAt);
