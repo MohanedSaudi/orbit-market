@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Ordering.Domain\Orbit.Modules.Ordering.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Ordering.Infrastructure" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ordering.Presentation" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ordering.Application.Tests" />
+  </ItemGroup>
+
+</Project>

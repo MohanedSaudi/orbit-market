@@ -35,6 +35,13 @@
     <Project Path="src/Modules/Inventory/Orbit.Modules.Inventory.Infrastructure/Orbit.Modules.Inventory.Infrastructure.csproj" />
     <Project Path="src/Modules/Inventory/Orbit.Modules.Inventory.Presentation/Orbit.Modules.Inventory.Presentation.csproj" />
   </Folder>
+  <Folder Name="/Modules/Ordering/">
+    <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Application/Orbit.Modules.Ordering.Application.csproj" />
+    <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Contracts/Orbit.Modules.Ordering.Contracts.csproj" />
+    <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Domain/Orbit.Modules.Ordering.Domain.csproj" />
+    <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Infrastructure/Orbit.Modules.Ordering.Infrastructure.csproj" />
+    <Project Path="src/Modules/Ordering/Orbit.Modules.Ordering.Presentation/Orbit.Modules.Ordering.Presentation.csproj" />
+  </Folder>
   <Folder Name="/Modules/Pricing/">
     <Project Path="src/Modules/Pricing/Orbit.Modules.Pricing.Application/Orbit.Modules.Pricing.Application.csproj" />
     <Project Path="src/Modules/Pricing/Orbit.Modules.Pricing.Contracts/Orbit.Modules.Pricing.Contracts.csproj" />
@@ -59,6 +66,7 @@
     <Project Path="tests/Modules/Inventory/Orbit.Modules.Inventory.Application.Tests/Orbit.Modules.Inventory.Application.Tests.csproj" />
     <Project Path="tests/Modules/Inventory/Orbit.Modules.Inventory.Domain.Tests/Orbit.Modules.Inventory.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Inventory/Orbit.Modules.Inventory.IntegrationTests/Orbit.Modules.Inventory.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.Domain.Tests/Orbit.Modules.Ordering.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Application.Tests/Orbit.Modules.Pricing.Application.Tests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Domain.Tests/Orbit.Modules.Pricing.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Vendors/Orbit.Modules.Vendors.Application.Tests/Orbit.Modules.Vendors.Application.Tests.csproj" />
