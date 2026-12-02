@@ -11,6 +11,8 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Application.Abstractions;
+using Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
+using Orbit.Modules.Catalog.Application.Products.GetListingDetails;
 using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Application.StoreCopies;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
@@ -59,6 +61,8 @@ public static class CatalogModule
         services.AddScoped<ICategoryReadRepository, DapperCategoryReadRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductReadRepository, DapperProductReadRepository>();
+        services.AddScoped<IListingDetailsReadRepository, DapperListingDetailsReadRepository>();
+        services.AddScoped<IListingReadCopyRepository, DapperListingReadCopyRepository>();
         services.AddScoped<IListingSearchReadRepository, DapperListingSearchReadRepository>();
         services.AddScoped<IStoreSummaryRepository, StoreSummaryRepository>();
         services.AddScoped<IStoreSummaryReadRepository, DapperStoreSummaryReadRepository>();

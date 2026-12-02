@@ -39,6 +39,7 @@ public static class CatalogEndpoints
         group.MapGetProduct();
         group.MapListVendorProducts();
         group.MapSearchListings();
+        group.MapGetListingDetails();
 
         return group;
     }

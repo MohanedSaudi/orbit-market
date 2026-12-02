@@ -29,6 +29,10 @@ using Orbit.Modules.Catalog.Infrastructure.Messaging;
 using Orbit.Modules.Catalog.Presentation;
 using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.Dtos;
+using Orbit.Modules.Inventory.Contracts;
+using Orbit.Modules.Inventory.Contracts.Dtos;
+using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.Modules.Vendors.Presentation;
@@ -67,6 +71,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
     private readonly RabbitMqContainer _rabbitMq;
     private readonly RedisContainer _redis;
     private readonly ConcurrentQueue<ObservedCatalogEvent> _observedEvents = new();
+    private readonly StubInventoryApi _inventoryApi = new();
 
     private WebApplication? _app;
     private NpgsqlDataSource? _dataSource;
@@ -133,7 +138,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
             NullLogger<RabbitMqTopologyInitializer>.Instance);
 
         await topologyInitializer.InitializeAsync(
-            publisherModules: [VendorsModule.ModuleName, CatalogModule.ModuleName],
+            publisherModules: [VendorsModule.ModuleName, CatalogModule.ModuleName, "pricing", "inventory"],
             consumerQueues:
             [
                 new ConsumerQueueTopology(
@@ -144,6 +149,19 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
                         VendorEventTypes.VendorProfileChanged,
                         VendorEventTypes.VendorSuspended,
                         VendorEventTypes.VendorReinstated
+                    ]),
+                new ConsumerQueueTopology(
+                    "pricing",
+                    CatalogConsumers.PricingQueueName,
+                    [
+                        PricingEventTypes.PriceChanged
+                    ]),
+                new ConsumerQueueTopology(
+                    "inventory",
+                    CatalogConsumers.InventoryQueueName,
+                    [
+                        InventoryEventTypes.StockAdjusted,
+                        InventoryEventTypes.ReservationReleased
                     ]),
             ],
             ct).ConfigureAwait(false);
@@ -507,14 +525,35 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
     public Task<int> FlushCatalogOutboxAsync(CancellationToken ct) =>
         FlushOutboxAsync(CatalogModule.ModuleName, CatalogModule.SchemaName, ct);
 
-    public async Task PublishRawEnvelopeToVendorsAsync(
+    public Task PublishRawEnvelopeToVendorsAsync(
+        IntegrationEventEnvelope envelope,
+        CancellationToken ct) =>
+        PublishRawEnvelopeAsync(VendorsModule.ModuleName, envelope, ct);
+
+    public Task PublishRawEnvelopeToPricingAsync(
+        IntegrationEventEnvelope envelope,
+        CancellationToken ct) =>
+        PublishRawEnvelopeAsync("pricing", envelope, ct);
+
+    public Task PublishRawEnvelopeToInventoryAsync(
+        IntegrationEventEnvelope envelope,
+        CancellationToken ct) =>
+        PublishRawEnvelopeAsync("inventory", envelope, ct);
+
+    public void ConfigureInventoryReservation(
+        ReservationDto reservation,
+        IReadOnlyList<StockItemDto> stockItems) =>
+        _inventoryApi.Configure(reservation, stockItems);
+
+    private async Task PublishRawEnvelopeAsync(
+        string publisherModule,
         IntegrationEventEnvelope envelope,
         CancellationToken ct)
     {
         ReadOnlyMemory<byte> body = new SystemTextJsonEnvelopeSerializer().SerializeEnvelope(envelope);
         await using IChannel channel = await _rabbitConnectionProvider!.CreatePublishChannelAsync(ct).ConfigureAwait(false);
         await channel.BasicPublishAsync(
-            exchange: $"orbit.{VendorsModule.ModuleName}",
+            exchange: $"orbit.{publisherModule}",
             routingKey: envelope.Type,
             mandatory: true,
             basicProperties: new BasicProperties
@@ -628,6 +667,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
 
         builder.Services.AddSingleton<IConnectionMultiplexer>(_redisMultiplexer!);
         builder.Services.AddSingleton<IIdentityApi, StubIdentityApi>();
+        builder.Services.AddSingleton<IInventoryApi>(_inventoryApi);
         builder.Services.AddVendorsModule(PostgresConnectionString, builder.Configuration);
         builder.Services.AddCatalogModule(PostgresConnectionString, builder.Configuration);
 
@@ -775,5 +815,56 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
 
         public Task<IReadOnlyList<string>> GetUserRolesAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>(["VendorOwner"]);
+    }
+
+    private sealed class StubInventoryApi : IInventoryApi
+    {
+        private readonly ConcurrentDictionary<Guid, ReservationDto> _reservations = new();
+        private readonly ConcurrentDictionary<Guid, StockItemDto> _stockBySku = new();
+
+        public void Configure(ReservationDto reservation, IReadOnlyList<StockItemDto> stockItems)
+        {
+            _reservations[reservation.ReservationId] = reservation;
+            foreach (StockItemDto item in stockItems)
+            {
+                _stockBySku[item.SkuId] = item;
+            }
+        }
+
+        public Task<StockItemDto?> GetStockAsync(Guid skuId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(_stockBySku.TryGetValue(skuId, out StockItemDto? item) ? item : null);
+        }
+
+        public Task<IReadOnlyList<StockItemDto>> GetStockBySkuIdsAsync(
+            IReadOnlyCollection<Guid> skuIds,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<StockItemDto> items =
+            [
+                .. skuIds
+                    .Select(id => _stockBySku.TryGetValue(id, out StockItemDto? item) ? item : null)
+                    .Where(static item => item is not null)
+                    .Cast<StockItemDto>(),
+            ];
+            return Task.FromResult(items);
+        }
+
+        public Task<ReserveStockResultDto> ReserveStockAsync(ReserveStockRequestDto request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ReservationOperationResultDto> CommitReservationAsync(Guid reservationId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ReservationOperationResultDto> ReleaseReservationAsync(Guid reservationId, string reason, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ReservationDto?> GetReservationAsync(Guid reservationId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(_reservations.TryGetValue(reservationId, out ReservationDto? reservation) ? reservation : null);
+        }
     }
 }

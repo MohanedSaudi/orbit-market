@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Domain.Categories;
 
 namespace Orbit.Modules.Catalog.Application.Categories.UpdateAttributeTemplate;
 
 internal sealed class UpdateAttributeTemplateCommandHandler(
     ICategoryRepository categoryRepository,
+    IListingCacheInvalidator cacheInvalidator,
     TimeProvider timeProvider,
     ILogger<UpdateAttributeTemplateCommandHandler> logger) : ICommandHandler<UpdateAttributeTemplateCommand>
 {
@@ -42,6 +44,10 @@ internal sealed class UpdateAttributeTemplateCommandHandler(
         {
             return updateResult.Error;
         }
+
+        await cacheInvalidator
+            .InvalidateTagsAsync([ListingCacheTags.CategoryTree], cancellationToken)
+            .ConfigureAwait(false);
 
         CategoryTelemetry.CategoryActions.Add(
             1,

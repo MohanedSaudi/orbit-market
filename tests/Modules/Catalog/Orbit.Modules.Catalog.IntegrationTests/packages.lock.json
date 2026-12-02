@@ -527,6 +527,8 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
@@ -586,6 +588,12 @@
           "Orbit.Modules.Identity.Domain": "[1.0.0, )",
           "StackExchange.Redis": "[3.4.35, )"
         }
+      },
+      "orbit.modules.inventory.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.pricing.contracts": {
+        "type": "Project"
       },
       "orbit.modules.vendors.application": {
         "type": "Project",

@@ -315,6 +315,8 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
@@ -326,6 +328,12 @@
         "dependencies": {
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
         }
+      },
+      "orbit.modules.inventory.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.pricing.contracts": {
+        "type": "Project"
       },
       "orbit.modules.vendors.contracts": {
         "type": "Project"

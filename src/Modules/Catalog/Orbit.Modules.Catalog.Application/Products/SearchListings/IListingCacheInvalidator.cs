@@ -3,6 +3,7 @@ namespace Orbit.Modules.Catalog.Application.Products.SearchListings;
 internal static class ListingCacheTags
 {
     public const string AllListings = "catalog:tag:listings";
+    public const string CategoryTree = "catalog:tag:category-tree";
 
     public static string ForCategory(Guid categoryId) => $"catalog:tag:category:{categoryId:D}";
 
