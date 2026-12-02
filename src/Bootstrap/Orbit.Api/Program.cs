@@ -11,8 +11,10 @@ using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
+using Orbit.Modules.Inventory.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Presentation;
+using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Pricing.Infrastructure;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
@@ -82,7 +84,9 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
 {
     builder.Services.AddIdentityModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddInventoryModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
 }
 else if (!builder.Environment.IsDevelopment())

@@ -12,8 +12,10 @@
     <ProjectReference Include="..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Infrastructure\Orbit.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Presentation\Orbit.Modules.Identity.Presentation.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\Orbit.Modules.Inventory.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\Orbit.Modules.Ordering.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ordering\Orbit.Modules.Ordering.Presentation\Orbit.Modules.Ordering.Presentation.csproj" />
+    <ProjectReference Include="..\..\Modules\Payments\Orbit.Modules.Payments.Infrastructure\Orbit.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\Orbit.Modules.Pricing.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\Orbit.Modules.Vendors.Infrastructure.csproj" />
     <ProjectReference Include="..\Orbit.ServiceDefaults\Orbit.ServiceDefaults.csproj" />
