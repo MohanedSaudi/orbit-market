@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Ledger;
@@ -28,6 +29,8 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<ILedgerAccountRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IJournalEntryRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPaymentsApi>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPaymentProviderGateway>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IProviderWebhookVerifier>());
 
         IntegrationEventTypeRegistry registry = new();
         registry.RegisterPaymentsIntegrationEvents();

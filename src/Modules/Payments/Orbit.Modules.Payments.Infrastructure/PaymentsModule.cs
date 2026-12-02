@@ -1,8 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using Npgsql;
+
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
@@ -16,6 +21,7 @@ using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
 using Orbit.Modules.Payments.Infrastructure.PaymentIntents;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Infrastructure.Providers;
 
 namespace Orbit.Modules.Payments.Infrastructure;
 
@@ -26,12 +32,22 @@ public static class PaymentsModule
 
     public static IServiceCollection AddPaymentsModule(
         this IServiceCollection services,
-        string connectionString)
+        string connectionString,
+        IConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.TryAddSingleton(TimeProvider.System);
+
+        if (configuration is not null)
+        {
+            services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
+        }
+        else
+        {
+            services.AddOptions<PaymentsOptions>();
+        }
 
         services.AddDbContext<PaymentsDbContext>(options =>
             options.UseNpgsql(
@@ -49,6 +65,20 @@ public static class PaymentsModule
         services.AddScoped<ILedgerAccountRepository, LedgerAccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<IPaymentsApi, PaymentsApi>();
+
+        services.AddSingleton<IProviderWebhookVerifier, ProviderWebhookVerifier>();
+        services.AddHttpClient<IPaymentProviderGateway, PaymentProviderGateway>((sp, client) =>
+        {
+            PaymentsOptions cfg = sp.GetRequiredService<IOptions<PaymentsOptions>>().Value;
+            if (cfg.RequestTimeout > TimeSpan.Zero)
+            {
+                client.Timeout = cfg.RequestTimeout;
+            }
+        });
+
+        services.AddOpenTelemetry()
+            .WithTracing(tracing => tracing.AddSource(PaymentsProviderTelemetry.SourceName))
+            .WithMetrics(metrics => metrics.AddMeter(PaymentsProviderTelemetry.SourceName));
 
         services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IPaymentsUnitOfWork>());
