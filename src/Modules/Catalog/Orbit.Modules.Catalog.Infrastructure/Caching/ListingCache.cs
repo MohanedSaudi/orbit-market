@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Caching;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Catalog.Application.Categories.GetCategoryTree;
+using Orbit.Modules.Catalog.Application.Products.GetListingDetails;
 using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Contracts.Dtos;
 
@@ -109,6 +111,18 @@ internal sealed class ListingCache(
             return searchValue is null ? null : (TResponse)(object)Result.Success(searchValue);
         }
 
+        if (typeof(TResponse) == typeof(Result<GetListingDetailsResponse>))
+        {
+            GetListingDetailsResponse? detailsValue = JsonSerializer.Deserialize<GetListingDetailsResponse>(json, SerializerOptions);
+            return detailsValue is null ? null : (TResponse)(object)Result.Success(detailsValue);
+        }
+
+        if (typeof(TResponse) == typeof(Result<GetCategoryTreeResponse>))
+        {
+            GetCategoryTreeResponse? treeValue = JsonSerializer.Deserialize<GetCategoryTreeResponse>(json, SerializerOptions);
+            return treeValue is null ? null : (TResponse)(object)Result.Success(treeValue);
+        }
+
         Type responseType = typeof(TResponse);
         if (!responseType.IsGenericType || responseType.GetGenericTypeDefinition() != typeof(Result<>))
         {
@@ -135,6 +149,18 @@ internal sealed class ListingCache(
             return true;
         }
 
+        if (response is Result<GetListingDetailsResponse> detailsResult)
+        {
+            value = detailsResult.Value;
+            return true;
+        }
+
+        if (response is Result<GetCategoryTreeResponse> treeResult)
+        {
+            value = treeResult.Value;
+            return true;
+        }
+
         Type responseType = typeof(TResponse);
         if (responseType.IsGenericType && responseType.GetGenericTypeDefinition() == typeof(Result<>))
         {
@@ -152,6 +178,11 @@ internal sealed class ListingCache(
 
     private static HashSet<string> ExtractTags(string key, object value)
     {
+        if (value is GetCategoryTreeResponse)
+        {
+            return new HashSet<string>(StringComparer.Ordinal) { ListingCacheTags.CategoryTree };
+        }
+
         HashSet<string> tags = new(StringComparer.Ordinal) { ListingCacheTags.AllListings };
 
         const string categoryMarker = ":c:";
@@ -174,6 +205,13 @@ internal sealed class ListingCache(
                 tags.Add(ListingCacheTags.ForStore(item.StoreId));
                 tags.Add(ListingCacheTags.ForProduct(item.ProductId));
             }
+        }
+        else if (value is GetListingDetailsResponse detailsResponse)
+        {
+            ListingDetailsDto listing = detailsResponse.Listing;
+            tags.Add(ListingCacheTags.ForCategory(listing.CategoryId));
+            tags.Add(ListingCacheTags.ForStore(listing.StoreId));
+            tags.Add(ListingCacheTags.ForProduct(listing.ListingId));
         }
 
         return tags;

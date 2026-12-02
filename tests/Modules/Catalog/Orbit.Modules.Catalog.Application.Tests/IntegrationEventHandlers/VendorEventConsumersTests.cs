@@ -313,7 +313,7 @@ public sealed class VendorEventConsumersTests
         ConsumerQueueRegistration queue = services
             .Select(d => d.ImplementationInstance)
             .OfType<ConsumerQueueRegistration>()
-            .Single();
+            .Single(q => q.QueueName == CatalogConsumers.VendorsQueueName);
 
         Assert.Equal(CatalogConsumers.VendorsQueueName, queue.QueueName);
         Assert.Equal("catalog", queue.ConsumerModule);

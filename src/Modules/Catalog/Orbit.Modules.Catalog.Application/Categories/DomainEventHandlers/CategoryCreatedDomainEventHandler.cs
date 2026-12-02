@@ -2,15 +2,17 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.Modules.Catalog.Application.Abstractions;
+using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Domain.Categories.Events;
 
 namespace Orbit.Modules.Catalog.Application.Categories.DomainEventHandlers;
 
 internal sealed class CategoryCreatedDomainEventHandler(
+    IListingCacheInvalidator cacheInvalidator,
     ILogger<CategoryCreatedDomainEventHandler> logger)
     : INotificationHandler<DomainEventNotification<CategoryCreatedDomainEvent>>
 {
-    public Task HandleAsync(
+    public async Task HandleAsync(
         DomainEventNotification<CategoryCreatedDomainEvent> notification,
         CancellationToken cancellationToken)
     {
@@ -18,7 +20,9 @@ internal sealed class CategoryCreatedDomainEventHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         CategoryCreatedDomainEvent domainEvent = notification.DomainEvent;
+        await cacheInvalidator
+            .InvalidateTagsAsync([ListingCacheTags.CategoryTree], cancellationToken)
+            .ConfigureAwait(false);
         CategoryTelemetry.CategoryCreatedEventHandled(logger, domainEvent.CategoryId.Value, domainEvent.Slug);
-        return Task.CompletedTask;
     }
 }
