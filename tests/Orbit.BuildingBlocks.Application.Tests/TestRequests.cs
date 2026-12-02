@@ -233,33 +233,31 @@ internal sealed class FakeUnitOfWork(InvocationLog log) : IUnitOfWork
 
 internal sealed class FakeIdempotencyStore(InvocationLog log) : IIdempotencyStore
 {
-    private readonly ConcurrentDictionary<string, Result> _completed = new();
+    private readonly ConcurrentDictionary<(string Scope, string Key), Result> _completed = new();
 
-    public Task<IdempotencyEntry<TResponse>> TryBeginAsync<TResponse>(IIdempotentCommand command, CancellationToken cancellationToken)
+    public Task<IdempotencyEntry<TResponse>> TryBeginAsync<TResponse>(IdempotencyRequest request, CancellationToken cancellationToken)
         where TResponse : Result
     {
         log.Add("Idempotency");
-        if (command.IdempotencyKey == "in-progress")
+        if (request.Key == "in-progress")
         {
-            return Task.FromResult(new IdempotencyEntry<TResponse>(
-                IdempotencyStatus.Rejected,
-                Error: Error.Conflict("Idempotency.InProgress", "A request with this key is in progress.")));
+            return Task.FromResult(IdempotencyEntry.InProgress<TResponse>(IdempotencyOptions.DefaultRetryAfterSeconds));
         }
 
-        return Task.FromResult(_completed.TryGetValue(command.IdempotencyKey, out var stored)
-            ? new IdempotencyEntry<TResponse>(IdempotencyStatus.Completed, (TResponse)stored)
-            : new IdempotencyEntry<TResponse>(IdempotencyStatus.Started));
+        return Task.FromResult(_completed.TryGetValue((request.Scope, request.Key), out var stored)
+            ? IdempotencyEntry.Completed((TResponse)stored)
+            : IdempotencyEntry.Started<TResponse>(Guid.CreateVersion7()));
     }
 
-    public Task CompleteAsync<TResponse>(IIdempotentCommand command, TResponse response, CancellationToken cancellationToken)
+    public Task CompleteAsync<TResponse>(IdempotencyRequest request, Guid reservationId, TResponse response, CancellationToken cancellationToken)
         where TResponse : Result
     {
         log.Add("IdempotencyComplete");
-        _completed[command.IdempotencyKey] = response;
+        _completed[(request.Scope, request.Key)] = response;
         return Task.CompletedTask;
     }
 
-    public Task ReleaseAsync(IIdempotentCommand command, CancellationToken cancellationToken)
+    public Task ReleaseAsync(IdempotencyRequest request, Guid reservationId, CancellationToken cancellationToken)
     {
         log.Add("IdempotencyRelease");
         return Task.CompletedTask;
