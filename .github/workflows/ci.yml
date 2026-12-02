@@ -144,12 +144,24 @@ jobs:
           else
             log_opts="-1"
           fi
+          gitleaks_image="ghcr.io/gitleaks/gitleaks:latest"
+          for attempt in 1 2 3; do
+            if docker pull "${gitleaks_image}"; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Failed to pull ${gitleaks_image} after ${attempt} attempts."
+              exit 1
+            fi
+            echo "::warning::docker pull ${gitleaks_image} failed (attempt ${attempt}/3); retrying..."
+            sleep $((attempt * 5))
+          done
           docker run --rm \
             -e GIT_CONFIG_COUNT=1 \
             -e GIT_CONFIG_KEY_0=safe.directory \
             -e GIT_CONFIG_VALUE_0=/repo \
             -v "${GITHUB_WORKSPACE}:/repo:ro" \
-            ghcr.io/gitleaks/gitleaks:latest \
+            "${gitleaks_image}" \
             git /repo --log-opts="${log_opts}" --no-banner --redact --verbose
 
       - name: Setup .NET and cache NuGet packages
