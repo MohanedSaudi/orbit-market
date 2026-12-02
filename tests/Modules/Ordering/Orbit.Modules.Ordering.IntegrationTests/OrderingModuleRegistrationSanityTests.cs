@@ -5,11 +5,14 @@ using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
+using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Ordering.Infrastructure.Messaging;
+using Orbit.Modules.Ordering.IntegrationTests.Fixtures;
+using Orbit.Modules.Pricing.Contracts;
 
 namespace Orbit.Modules.Ordering.IntegrationTests;
 
@@ -21,12 +24,19 @@ public sealed class OrderingModuleRegistrationSanityTests
         ServiceCollection services = [];
         services.AddLogging();
         services.AddOrbitPersistence();
+        services.AddSingleton<IPricingApi>(new ControllablePricingApi());
         services.AddOrderingModule("Host=localhost;Database=orbit_sanity;Username=orbit;Password=orbit");
 
-        using ServiceProvider provider = services.BuildServiceProvider();
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true,
+        });
         using IServiceScope scope = provider.CreateScope();
 
         Assert.NotNull(scope.ServiceProvider.GetService<IOrderingApi>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IInventoryCheckoutGateway>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPaymentsCheckoutGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICartReadRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IExpiredCartBatchClaimer>());
         Assert.NotNull(scope.ServiceProvider.GetService<ExpireCartsJob>());
