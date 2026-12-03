@@ -127,6 +127,13 @@ public sealed class ProviderWebhookIntegrationTests(PaymentsIntegrationFixture f
             "SELECT COUNT(*) FROM payments.inbox_messages;", cancellationToken: ct)));
         Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition(
             "SELECT COUNT(*) FROM payments.journal_entries;", cancellationToken: ct)));
+        Assert.Equal(2, await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(*) FROM payments.journal_lines;", cancellationToken: ct)));
+        (long debits, long credits) = await conn.QuerySingleAsync<(long, long)>(new CommandDefinition(
+            "SELECT COALESCE(SUM(debit_minor_units), 0), COALESCE(SUM(credit_minor_units), 0) FROM payments.journal_lines;",
+            cancellationToken: ct));
+        Assert.Equal(42_000, debits);
+        Assert.Equal(42_000, credits);
         Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition(
             "SELECT COUNT(*) FROM payments.outbox_messages WHERE type = @Type;",
             new { Type = PaymentsEventTypes.PaymentCaptured },
@@ -242,14 +249,109 @@ public sealed class ProviderWebhookIntegrationTests(PaymentsIntegrationFixture f
         }
     }
 
+    [Fact]
+    public async Task SecondCaptureWebhookWithDistinctEventId_AfterFullCapture_RejectsAndLeavesLedgerUnchanged()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await fixture.ResetDatabaseAsync(ct);
+        await using WebhookTestHost host = await WebhookTestHost.StartAsync(fixture, TestWebhookSecret, enableCardAuthThenCapture: false, ct);
+        Guid paymentIntentId = await InitiatePaymentAsync(host, 20_000, "Meeza", "idem-cap-distinct-1", ct);
+
+        using HttpResponseMessage first = await host.PostSignedWebhookAsync(
+            BuildWebhookPayload("paymob-evt-cap-1", "captured", paymentIntentId, "pm-tx-cap-1", 20_000, "EGP"), ct);
+        using HttpResponseMessage second = await host.PostSignedWebhookAsync(
+            BuildWebhookPayload("paymob-evt-cap-2", "captured", paymentIntentId, "pm-tx-cap-2", 20_000, "EGP"), ct);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+
+        await using NpgsqlConnection conn = await fixture.OpenConnectionAsync(ct);
+        Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM payments.inbox_messages;", cancellationToken: ct)));
+        Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM payments.journal_entries;", cancellationToken: ct)));
+        (long debits, long credits) = await conn.QuerySingleAsync<(long, long)>(new CommandDefinition(
+            "SELECT COALESCE(SUM(debit_minor_units), 0), COALESCE(SUM(credit_minor_units), 0) FROM payments.journal_lines;", cancellationToken: ct));
+        Assert.Equal(20_000, debits);
+        Assert.Equal(20_000, credits);
+    }
+
+    [Fact]
+    public async Task AuthorizedWebhookFollowedByLateAuthVoid_VoidsIntentWithZeroLedgerEntries_AndDuplicateVoidIsSafe()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await fixture.ResetDatabaseAsync(ct);
+        await using WebhookTestHost host = await WebhookTestHost.StartAsync(fixture, TestWebhookSecret, enableCardAuthThenCapture: true, ct);
+        Guid paymentIntentId = await InitiatePaymentAsync(host, 35_000, "Card", "idem-late-void-1", ct);
+
+        using HttpResponseMessage authRes = await host.PostSignedWebhookAsync(
+            BuildWebhookPayload("paymob-evt-late-auth-1", "authorized", paymentIntentId, "pm-tx-late-1", 35_000, "EGP"), ct);
+        Assert.Equal(HttpStatusCode.OK, authRes.StatusCode);
+
+        await using (AsyncServiceScope scope = host.CreateScope())
+        {
+            IPaymentsApi api = scope.ServiceProvider.GetRequiredService<IPaymentsApi>();
+            PaymentOperationResultDto voided = await api.VoidAuthorizationAsync(
+                new VoidAuthorizationRequestDto(paymentIntentId, "LatePaymentAuthorized", "late-void:test-1"), ct);
+            Assert.True(voided.Succeeded);
+            Assert.Equal("Voided", voided.Status);
+
+            PaymentOperationResultDto retry = await api.VoidAuthorizationAsync(
+                new VoidAuthorizationRequestDto(paymentIntentId, "LatePaymentAuthorized", "late-void:test-2"), ct);
+            Assert.False(retry.Succeeded);
+            Assert.Equal("Payment.InvalidStatusTransition", retry.ErrorCode);
+        }
+
+        await using NpgsqlConnection conn = await fixture.OpenConnectionAsync(ct);
+        Assert.Equal(0, await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM payments.journal_entries;", cancellationToken: ct)));
+        Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(*) FROM payments.outbox_messages WHERE type = @Type;", new { Type = PaymentsEventTypes.PaymentVoided }, cancellationToken: ct)));
+    }
+
+    [Fact]
+    public async Task DeclinedProviderWebhook_TransitionsToFailedStagesOutboxOnce_AndIgnoresDuplicate()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await fixture.ResetDatabaseAsync(ct);
+        await using WebhookTestHost host = await WebhookTestHost.StartAsync(fixture, TestWebhookSecret, enableCardAuthThenCapture: true, ct);
+        Guid paymentIntentId = await InitiatePaymentAsync(host, 18_000, "Card", "idem-declined-wh-1", ct);
+
+        string body = BuildWebhookPayload("paymob-evt-declined-1", "declined", paymentIntentId, "pm-tx-dec-1", 18_000, "EGP", "Insufficient funds");
+        using HttpResponseMessage first = await host.PostSignedWebhookAsync(body, ct);
+        using HttpResponseMessage second = await host.PostSignedWebhookAsync(body, ct);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Contains("duplicate", await second.Content.ReadAsStringAsync(ct), StringComparison.OrdinalIgnoreCase);
+
+        await using AsyncServiceScope verifyScope = host.CreateScope();
+        PaymentIntentDto? intent = await verifyScope.ServiceProvider.GetRequiredService<IPaymentsApi>().GetPaymentIntentAsync(paymentIntentId, ct);
+        Assert.Equal("Failed", intent?.Status);
+
+        await using NpgsqlConnection conn = await fixture.OpenConnectionAsync(ct);
+        Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM payments.inbox_messages;", cancellationToken: ct)));
+        Assert.Equal(0, await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM payments.journal_entries;", cancellationToken: ct)));
+        Assert.Equal(1, await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(*) FROM payments.outbox_messages WHERE type = @Type;", new { Type = PaymentsEventTypes.PaymentFailed }, cancellationToken: ct)));
+    }
+
+    private static async Task<Guid> InitiatePaymentAsync(WebhookTestHost host, long amountMinorUnits, string method, string key, CancellationToken ct)
+    {
+        await using AsyncServiceScope scope = host.CreateScope();
+        InitiatePaymentResultDto initiated = await scope.ServiceProvider.GetRequiredService<IPaymentsApi>().InitiatePaymentAsync(
+            new InitiatePaymentRequestDto(Guid.CreateVersion7(), Guid.CreateVersion7(), amountMinorUnits, "EGP", method, key), ct);
+        Assert.True(initiated.Succeeded);
+        return initiated.PaymentIntentId!.Value;
+    }
+
     private static string BuildWebhookPayload(
         string eventId,
         string type,
         Guid paymentIntentId,
         string providerTxId,
         long amountMinorUnits,
-        string currencyCode) =>
-        $$$"""{"event_id":"{{{eventId}}}","type":"{{{type}}}","obj":{"id":"{{{providerTxId}}}","special_reference":"{{{paymentIntentId:D}}}","amount_cents":{{{amountMinorUnits}}},"currency":"{{{currencyCode}}}"}}""";
+        string currencyCode,
+        string? failureReason = null) =>
+        failureReason is null
+            ? $$$"""{"event_id":"{{{eventId}}}","type":"{{{type}}}","obj":{"id":"{{{providerTxId}}}","special_reference":"{{{paymentIntentId:D}}}","amount_cents":{{{amountMinorUnits}}},"currency":"{{{currencyCode}}}"}}"""
+            : $$$"""{"event_id":"{{{eventId}}}","type":"{{{type}}}","obj":{"id":"{{{providerTxId}}}","special_reference":"{{{paymentIntentId:D}}}","amount_cents":{{{amountMinorUnits}}},"currency":"{{{currencyCode}}}","failure_reason":"{{{failureReason}}}"}}""";
 
     private sealed class WebhookTestHost : IAsyncDisposable
     {
