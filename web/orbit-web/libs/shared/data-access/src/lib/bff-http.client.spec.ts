@@ -59,4 +59,28 @@ describe('BffHttpClient', () => {
 
     expect(completed).toBe(true);
   });
+
+  it('forwards custom headers such as Idempotency-Key on POST requests with credentials', () => {
+    let responseBody: { orderGroupId: string } | undefined;
+
+    client
+      .post<{
+        orderGroupId: string;
+      }>(
+        'api/v1/ordering/checkout',
+        { paymentMethod: 'Card' },
+        { headers: { 'Idempotency-Key': 'idem-key-123' } },
+      )
+      .subscribe((res) => {
+        responseBody = res;
+      });
+
+    const req = httpTesting.expectOne('/bff/api/v1/ordering/checkout');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.headers.get('Idempotency-Key')).toBe('idem-key-123');
+    req.flush({ orderGroupId: 'og-1' });
+
+    expect(responseBody).toEqual({ orderGroupId: 'og-1' });
+  });
 });

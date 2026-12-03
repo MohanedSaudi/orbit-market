@@ -1,0 +1,205 @@
+<section class="cart-page" aria-labelledby="cart-page-title">
+  <header class="cart-header">
+    <h2 id="cart-page-title" class="cart-header__title">
+      {{ t('cart.title') }}
+    </h2>
+    <p class="cart-header__subtitle">{{ t('cart.subtitle') }}</p>
+  </header>
+
+  @if (cartStore.mergedNotice()) {
+    <div class="cart-notice" role="status" data-testid="cart-merged-banner">
+      {{ t('cart.mergedNotice') }}
+    </div>
+  }
+
+  @if (cartStore.problem(); as problem) {
+    <div class="cart-alert" role="alert" data-testid="cart-error-alert">
+      <p class="cart-alert__detail">
+        {{ problem.detail || t('cart.errorFallback') }}
+      </p>
+      @if (problemErrors().length > 0) {
+        <ul class="cart-alert__list">
+          @for (msg of problemErrors(); track msg) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+      }
+      @if (problem.traceId) {
+        <p class="cart-alert__trace">
+          {{ t('cart.traceIdLabel') }}: {{ problem.traceId }}
+        </p>
+      }
+      <button type="button" class="cart-btn" (click)="retry()">
+        {{ t('cart.retryAction') }}
+      </button>
+    </div>
+  }
+
+  @if (cartStore.loading()) {
+    <p class="cart-status" role="status">
+      {{ cartStore.merging() ? t('cart.merging') : t('cart.loading') }}
+    </p>
+  } @else if (cartStore.isEmpty()) {
+    <div class="cart-empty" data-testid="cart-empty-state">
+      <h3>{{ t('cart.emptyTitle') }}</h3>
+      <p>{{ t('cart.emptyBody') }}</p>
+      <a class="cart-btn cart-btn--primary" routerLink="/">
+        {{ t('cart.continueShopping') }}
+      </a>
+    </div>
+  } @else {
+    <div class="cart-layout">
+      <div class="cart-groups">
+        @for (group of cartStore.vendorGroups(); track group.storeId) {
+          <article
+            class="cart-vendor"
+            data-testid="cart-vendor-group"
+            [attr.aria-label]="
+              t('cart.vendorHeading') + ' ' + group.vendorIndex
+            "
+          >
+            <header class="cart-vendor__header">
+              <h3 class="cart-vendor__title">
+                {{ t('cart.vendorHeading') }} #{{ group.vendorIndex }}
+              </h3>
+              <span class="cart-vendor__subtotal">
+                {{ t('cart.vendorSubtotal') }}:
+                <strong>{{
+                  formatMoney(group.subtotalMinorUnits, group.currencyCode)
+                }}</strong>
+              </span>
+            </header>
+
+            <ul class="cart-items">
+              @for (item of group.items; track item.skuId) {
+                <li
+                  class="cart-item"
+                  [attr.data-testid]="'cart-item-' + item.skuId"
+                >
+                  <div class="cart-item__info">
+                    <p class="cart-item__sku">
+                      {{ t('cart.skuLabel') }}:
+                      <strong>{{ item.skuCode || item.skuId }}</strong>
+                    </p>
+                    <p class="cart-item__price">
+                      {{ t('cart.unitPriceLabel') }}:
+                      {{
+                        formatMoney(item.unitPriceMinorUnits, item.currencyCode)
+                      }}
+                    </p>
+                  </div>
+
+                  <div class="cart-item__controls">
+                    <button
+                      type="button"
+                      class="cart-qty-btn"
+                      [attr.aria-label]="t('cart.decreaseQuantity')"
+                      [attr.data-testid]="'cart-dec-' + item.skuId"
+                      [disabled]="cartStore.mutatingSkuId() === item.skuId"
+                      (click)="decrement(item)"
+                    >
+                      -
+                    </button>
+                    <span
+                      class="cart-qty-val"
+                      [attr.aria-label]="t('cart.quantityLabel')"
+                      [attr.data-testid]="'cart-qty-' + item.skuId"
+                    >
+                      {{ item.quantity }}
+                    </span>
+                    <button
+                      type="button"
+                      class="cart-qty-btn"
+                      [attr.aria-label]="t('cart.increaseQuantity')"
+                      [attr.data-testid]="'cart-inc-' + item.skuId"
+                      [disabled]="cartStore.mutatingSkuId() === item.skuId"
+                      (click)="increment(item)"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      class="cart-remove-btn"
+                      [attr.data-testid]="'cart-remove-' + item.skuId"
+                      [disabled]="cartStore.mutatingSkuId() === item.skuId"
+                      (click)="remove(item.skuId)"
+                    >
+                      {{ t('cart.removeItem') }}
+                    </button>
+                  </div>
+
+                  <div class="cart-item__total">
+                    <span class="cart-item__total-label">
+                      {{ t('cart.lineTotalLabel') }}
+                    </span>
+                    <strong>{{
+                      formatMoney(item.lineTotalMinorUnits, item.currencyCode)
+                    }}</strong>
+                  </div>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+
+      <aside class="cart-summary" aria-labelledby="cart-summary-title">
+        <h3 id="cart-summary-title" class="cart-summary__title">
+          {{ t('cart.summaryHeading') }}
+        </h3>
+
+        <dl class="cart-summary__rows">
+          <div class="cart-summary__row">
+            <dt>{{ t('cart.vendorsCountLabel') }}</dt>
+            <dd data-testid="cart-vendor-count">
+              {{ cartStore.vendorCount() }}
+            </dd>
+          </div>
+          <div class="cart-summary__row">
+            <dt>{{ t('cart.itemsCountLabel') }}</dt>
+            <dd data-testid="cart-item-count">
+              {{ cartStore.totalQuantity() }}
+            </dd>
+          </div>
+          <div class="cart-summary__row cart-summary__row--total">
+            <dt>{{ t('cart.subtotalLabel') }}</dt>
+            <dd data-testid="cart-subtotal">{{ formattedSubtotal() }}</dd>
+          </div>
+        </dl>
+
+        <p class="cart-summary__vat">{{ t('cart.vatInclusive') }}</p>
+
+        @if (cartStore.hasUnavailablePrices()) {
+          <p class="cart-summary__warn" role="alert">
+            {{ t('cart.priceUnavailableNotice') }}
+          </p>
+        }
+
+        @if (authStore.isAuthenticated()) {
+          <a
+            class="cart-btn cart-btn--primary cart-btn--full"
+            routerLink="/checkout"
+            [class.cart-btn--disabled]="cartStore.hasUnavailablePrices()"
+            [attr.aria-disabled]="
+              cartStore.hasUnavailablePrices() ? 'true' : null
+            "
+            data-testid="cart-proceed-checkout"
+          >
+            {{ t('cart.proceedCheckout') }}
+          </a>
+        } @else {
+          <p class="cart-summary__guest">{{ t('cart.guestNotice') }}</p>
+          <button
+            type="button"
+            class="cart-btn cart-btn--primary cart-btn--full"
+            [disabled]="cartStore.hasUnavailablePrices()"
+            data-testid="cart-guest-checkout"
+            (click)="signInToCheckout()"
+          >
+            {{ t('cart.signInToCheckout') }}
+          </button>
+        }
+      </aside>
+    </div>
+  }
+</section>

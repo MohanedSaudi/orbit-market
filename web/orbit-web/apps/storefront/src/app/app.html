@@ -5,6 +5,13 @@
   <nav class="storefront-nav" [attr.aria-label]="t('nav.label')">
     <a
       class="storefront-nav__link"
+      routerLink="/cart"
+      routerLinkActive="storefront-nav__link--active"
+    >
+      {{ t('nav.cart') }}
+    </a>
+    <a
+      class="storefront-nav__link"
       routerLink="/account"
       routerLinkActive="storefront-nav__link--active"
       [routerLinkActiveOptions]="{ exact: true }"

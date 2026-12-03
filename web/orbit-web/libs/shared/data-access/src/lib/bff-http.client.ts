@@ -1,9 +1,13 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 const BFF_PREFIX = '/bff/';
 const ABSOLUTE_URL_PATTERN = /^[a-zA-Z][a-zA-Z\d+\-.]*:/;
+
+export interface BffRequestOptions {
+  readonly headers?: HttpHeaders | Record<string, string | string[]>;
+}
 
 @Injectable({ providedIn: 'root' })
 export class BffHttpClient {
@@ -19,8 +23,10 @@ export class BffHttpClient {
   post<TResponse, TBody = unknown>(
     path: string,
     body: TBody,
+    options?: BffRequestOptions,
   ): Observable<TResponse> {
     return this.http.post<TResponse>(this.resolveBffUrl(path), body, {
+      headers: options?.headers,
       withCredentials: true,
     });
   }
