@@ -157,14 +157,19 @@ public sealed class ControllableIdentityApi : IIdentityApi
 
 public sealed class ControllableInventoryApi(TimeProvider clock) : IInventoryApi
 {
+    private readonly Lock _sync = new();
+
     public List<Guid> ReservedIds { get; } = [];
 
     public List<Guid> ReleasedIds { get; } = [];
 
     public void Reset()
     {
-        ReservedIds.Clear();
-        ReleasedIds.Clear();
+        lock (_sync)
+        {
+            ReservedIds.Clear();
+            ReleasedIds.Clear();
+        }
     }
 
     public Task<StockItemDto?> GetStockAsync(Guid skuId, CancellationToken cancellationToken) =>
@@ -176,7 +181,7 @@ public sealed class ControllableInventoryApi(TimeProvider clock) : IInventoryApi
     public Task<ReserveStockResultDto> ReserveStockAsync(ReserveStockRequestDto request, CancellationToken cancellationToken)
     {
         Guid reservationId = Guid.CreateVersion7();
-        ReservedIds.Add(reservationId);
+        lock (_sync) { ReservedIds.Add(reservationId); }
         return Task.FromResult(new ReserveStockResultDto(
             true,
             reservationId,
@@ -191,7 +196,7 @@ public sealed class ControllableInventoryApi(TimeProvider clock) : IInventoryApi
 
     public Task<ReservationOperationResultDto> ReleaseReservationAsync(Guid reservationId, string reason, CancellationToken cancellationToken)
     {
-        ReleasedIds.Add(reservationId);
+        lock (_sync) { ReleasedIds.Add(reservationId); }
         return Task.FromResult(new ReservationOperationResultDto(true, null, null));
     }
 
@@ -201,26 +206,42 @@ public sealed class ControllableInventoryApi(TimeProvider clock) : IInventoryApi
 
 public sealed class ControllablePaymentsApi : IPaymentsApi
 {
+    private readonly Lock _sync = new();
+    private int _initiateCallCount;
+
     public List<(Guid PaymentIntentId, string Reason)> Voided { get; } = [];
 
-    public void Reset() => Voided.Clear();
+    public int InitiateCallCount => Volatile.Read(ref _initiateCallCount);
 
-    public Task<InitiatePaymentResultDto> InitiatePaymentAsync(InitiatePaymentRequestDto request, CancellationToken cancellationToken) =>
-        Task.FromResult(new InitiatePaymentResultDto(
+    public Func<CancellationToken, Task>? OnInitiateAsync { get; set; }
+
+    public void Reset()
+    {
+        lock (_sync) { Voided.Clear(); }
+        Interlocked.Exchange(ref _initiateCallCount, 0);
+        OnInitiateAsync = null;
+    }
+
+    public async Task<InitiatePaymentResultDto> InitiatePaymentAsync(InitiatePaymentRequestDto request, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _initiateCallCount);
+        if (OnInitiateAsync is { } hook) { await hook(cancellationToken).ConfigureAwait(false); }
+        return new InitiatePaymentResultDto(
             true,
             Guid.CreateVersion7(),
             "AuthThenCapture",
             "3ds-live-token",
             "https://paymob.test/3ds/live",
             null,
-            null));
+            null);
+    }
 
     public Task<PaymentOperationResultDto> CapturePaymentAsync(CapturePaymentRequestDto request, CancellationToken cancellationToken) =>
         Task.FromResult(new PaymentOperationResultDto(true, request.PaymentIntentId, "Captured", request.AmountMinorUnits, 0, null, null));
 
     public Task<PaymentOperationResultDto> VoidAuthorizationAsync(VoidAuthorizationRequestDto request, CancellationToken cancellationToken)
     {
-        Voided.Add((request.PaymentIntentId, request.Reason));
+        lock (_sync) { Voided.Add((request.PaymentIntentId, request.Reason)); }
         return Task.FromResult(new PaymentOperationResultDto(true, request.PaymentIntentId, "Voided", 0, 0, null, null));
     }
 
@@ -342,6 +363,14 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         return await conn.QuerySingleOrDefaultAsync<string>(new CommandDefinition(
             "SELECT status FROM ordering.carts WHERE id = @CartId;",
             new { CartId = cartId },
+            cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    public async Task<int> GetIdempotencyRecordCountAsync(CancellationToken ct)
+    {
+        await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
+        return await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(*) FROM ordering.idempotency_records;",
             cancellationToken: ct)).ConfigureAwait(false);
     }
 }
