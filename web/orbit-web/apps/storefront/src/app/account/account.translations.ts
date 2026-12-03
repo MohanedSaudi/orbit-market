@@ -2,6 +2,7 @@ import { SupportedLocale } from '@orbit-web/shared/i18n';
 
 export type AccountTranslationKey =
   | 'nav.label'
+  | 'nav.cart'
   | 'nav.account'
   | 'nav.sessions'
   | 'nav.signIn'
@@ -61,6 +62,7 @@ export const ACCOUNT_TRANSLATIONS: Record<
 > = {
   'ar-EG': {
     'nav.label': 'التنقل في الحساب',
+    'nav.cart': 'سلة التسوق',
     'nav.account': 'حسابي',
     'nav.sessions': 'الجلسات النشطة',
     'nav.signIn': 'تسجيل الدخول',
@@ -122,6 +124,7 @@ export const ACCOUNT_TRANSLATIONS: Record<
   },
   en: {
     'nav.label': 'Account navigation',
+    'nav.cart': 'Cart',
     'nav.account': 'My Account',
     'nav.sessions': 'Active Sessions',
     'nav.signIn': 'Sign In',

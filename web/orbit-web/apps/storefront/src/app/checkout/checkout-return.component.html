@@ -1,0 +1,103 @@
+<section class="return-page" aria-labelledby="checkout-return-title">
+  <h2 id="checkout-return-title" class="return-title">
+    {{ t('return.title') }}
+  </h2>
+
+  @if (!orderGroupId()) {
+    <div class="return-card return-card--error" role="alert">
+      <p>{{ t('return.missingOrderGroup') }}</p>
+      <a class="return-btn" routerLink="/cart">{{
+        t('checkout.backToCart')
+      }}</a>
+    </div>
+  } @else {
+    @if (problem(); as problem) {
+      <div class="return-card return-card--error" role="alert">
+        <p>{{ problem.detail || t('checkout.errorFallback') }}</p>
+        @if (problem.traceId) {
+          <p class="return-trace">
+            {{ t('checkout.traceIdLabel') }}: {{ problem.traceId }}
+          </p>
+        }
+        <button type="button" class="return-btn" (click)="refreshStatus()">
+          {{ t('return.refreshStatus') }}
+        </button>
+      </div>
+    }
+
+    <div
+      class="return-card"
+      [class.return-card--success]="isCompleted()"
+      [class.return-card--error]="isFailed()"
+      role="status"
+      aria-live="polite"
+    >
+      @if (polling()) {
+        <p class="return-polling" data-testid="checkout-return-polling">
+          {{ t('return.pollingNotice') }}
+        </p>
+      }
+
+      @if (status(); as current) {
+        <p class="return-step" data-testid="checkout-return-step">
+          <strong>{{ stepLabel(current.step) }}</strong>
+        </p>
+
+        <dl class="return-meta">
+          <div>
+            <dt>{{ t('return.orderGroupLabel') }}</dt>
+            <dd dir="ltr">{{ current.orderGroupId }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('return.totalLabel') }}</dt>
+            <dd data-testid="checkout-return-total">{{ formattedTotal() }}</dd>
+          </div>
+        </dl>
+
+        @if (isCompleted() && current.subOrderIds.length > 0) {
+          <div class="return-suborders" data-testid="checkout-return-success">
+            <h3>{{ t('return.subOrdersHeading') }}</h3>
+            <ul>
+              @for (subId of current.subOrderIds; track subId) {
+                <li dir="ltr" data-testid="checkout-suborder-item">
+                  {{ subId }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (isFailed()) {
+          <div class="return-failed" data-testid="checkout-return-failed">
+            @if (current.failureReason) {
+              <p>
+                {{ t('return.failureReasonLabel') }}:
+                <strong>{{ current.failureReason }}</strong>
+              </p>
+            }
+          </div>
+        }
+      }
+
+      @if (timedOut()) {
+        <div class="return-timeout" data-testid="checkout-return-timeout">
+          <p>{{ t('return.timeoutNotice') }}</p>
+          <button type="button" class="return-btn" (click)="refreshStatus()">
+            {{ t('return.refreshStatus') }}
+          </button>
+        </div>
+      }
+
+      <div class="return-actions">
+        @if (isFailed()) {
+          <a class="return-btn return-btn--primary" routerLink="/checkout">
+            {{ t('return.retryCheckout') }}
+          </a>
+        }
+        <a class="return-btn" routerLink="/">
+          {{ t('return.continueShopping') }}
+        </a>
+      </div>
+    </div>
+  }
+</section>

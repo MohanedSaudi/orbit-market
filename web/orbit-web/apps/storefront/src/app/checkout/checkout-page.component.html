@@ -1,0 +1,287 @@
+<section class="checkout-page" aria-labelledby="checkout-page-title">
+  <header class="checkout-header">
+    <h2 id="checkout-page-title" class="checkout-header__title">
+      {{ t('checkout.title') }}
+    </h2>
+    <p class="checkout-header__subtitle">{{ t('checkout.subtitle') }}</p>
+  </header>
+
+  @if (cartStore.mergedNotice()) {
+    <div
+      class="checkout-notice"
+      role="status"
+      data-testid="checkout-merged-banner"
+    >
+      {{ t('checkout.mergedNotice') }}
+    </div>
+  }
+
+  @if (redirecting()) {
+    <div
+      class="checkout-notice"
+      role="status"
+      data-testid="checkout-redirecting"
+    >
+      {{ t('checkout.redirectingNotice') }}
+    </div>
+  }
+
+  @if (problem(); as problem) {
+    <div class="checkout-alert" role="alert" data-testid="checkout-error-alert">
+      <p class="checkout-alert__detail">
+        {{
+          inProgressConflict()
+            ? t('checkout.inProgressConflict')
+            : problem.detail || t('checkout.errorFallback')
+        }}
+      </p>
+      @if (problemErrors().length > 0) {
+        <ul class="checkout-alert__list">
+          @for (msg of problemErrors(); track msg) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+      }
+      @if (problem.traceId) {
+        <p class="checkout-alert__trace">
+          {{ t('checkout.traceIdLabel') }}: {{ problem.traceId }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (cartStore.loading()) {
+    <p class="checkout-status" role="status">{{ t('checkout.loadingCart') }}</p>
+  } @else if (cartStore.isEmpty()) {
+    <div class="checkout-empty" data-testid="checkout-empty-cart">
+      <p>{{ t('checkout.emptyCart') }}</p>
+      <a class="checkout-btn" routerLink="/cart">{{
+        t('checkout.backToCart')
+      }}</a>
+    </div>
+  } @else {
+    <div class="checkout-layout">
+      <form
+        class="checkout-form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        novalidate
+      >
+        <fieldset class="checkout-fieldset">
+          <legend class="checkout-legend">
+            {{ t('checkout.shippingHeading') }}
+          </legend>
+
+          <div class="checkout-field">
+            <label for="checkout-recipient">{{
+              t('checkout.recipientLabel')
+            }}</label>
+            <input
+              id="checkout-recipient"
+              type="text"
+              formControlName="recipientName"
+              autocomplete="name"
+              data-testid="checkout-recipient"
+            />
+            @if (
+              form.controls.recipientName.touched &&
+              form.controls.recipientName.invalid
+            ) {
+              <p class="checkout-field__error" role="alert">
+                {{ t('checkout.requiredFieldError') }}
+              </p>
+            }
+          </div>
+
+          <div class="checkout-field">
+            <label for="checkout-phone">{{ t('checkout.phoneLabel') }}</label>
+            <input
+              id="checkout-phone"
+              type="tel"
+              dir="ltr"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="+201012345678"
+              data-testid="checkout-phone"
+            />
+            <span class="checkout-field__hint">{{
+              t('checkout.phoneHint')
+            }}</span>
+            @if (form.controls.phone.touched && form.controls.phone.invalid) {
+              <p
+                class="checkout-field__error"
+                role="alert"
+                data-testid="checkout-phone-error"
+              >
+                {{
+                  form.controls.phone.hasError('egyptianPhone')
+                    ? t('checkout.phoneError')
+                    : t('checkout.requiredFieldError')
+                }}
+              </p>
+            }
+          </div>
+
+          <div class="checkout-field">
+            <label for="checkout-line1">{{ t('checkout.line1Label') }}</label>
+            <input
+              id="checkout-line1"
+              type="text"
+              formControlName="line1"
+              autocomplete="address-line1"
+              data-testid="checkout-line1"
+            />
+            @if (form.controls.line1.touched && form.controls.line1.invalid) {
+              <p class="checkout-field__error" role="alert">
+                {{ t('checkout.requiredFieldError') }}
+              </p>
+            }
+          </div>
+
+          <div class="checkout-field">
+            <label for="checkout-line2">{{ t('checkout.line2Label') }}</label>
+            <input
+              id="checkout-line2"
+              type="text"
+              formControlName="line2"
+              autocomplete="address-line2"
+              data-testid="checkout-line2"
+            />
+          </div>
+
+          <div class="checkout-grid-2">
+            <div class="checkout-field">
+              <label for="checkout-city">{{ t('checkout.cityLabel') }}</label>
+              <input
+                id="checkout-city"
+                type="text"
+                formControlName="city"
+                autocomplete="address-level2"
+                data-testid="checkout-city"
+              />
+              @if (form.controls.city.touched && form.controls.city.invalid) {
+                <p class="checkout-field__error" role="alert">
+                  {{ t('checkout.requiredFieldError') }}
+                </p>
+              }
+            </div>
+
+            <div class="checkout-field">
+              <label for="checkout-governorate">
+                {{ t('checkout.governorateLabel') }}
+              </label>
+              <select
+                id="checkout-governorate"
+                formControlName="governorateCode"
+                data-testid="checkout-governorate"
+              >
+                @for (gov of governorates; track gov.code) {
+                  <option [value]="gov.code">
+                    {{ governorateLabel(gov) }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="checkout-grid-2">
+            <div class="checkout-field">
+              <label for="checkout-postal">
+                {{ t('checkout.postalCodeLabel') }}
+              </label>
+              <input
+                id="checkout-postal"
+                type="text"
+                dir="ltr"
+                formControlName="postalCode"
+                autocomplete="postal-code"
+                data-testid="checkout-postal"
+              />
+            </div>
+
+            <div class="checkout-field">
+              <label for="checkout-coupon">{{
+                t('checkout.couponLabel')
+              }}</label>
+              <input
+                id="checkout-coupon"
+                type="text"
+                dir="ltr"
+                formControlName="couponCode"
+                data-testid="checkout-coupon"
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="checkout-fieldset">
+          <legend class="checkout-legend">
+            {{ t('checkout.paymentHeading') }}
+          </legend>
+
+          <div class="checkout-methods">
+            @for (method of paymentMethods; track method.value) {
+              <label class="checkout-method">
+                <input
+                  type="radio"
+                  formControlName="paymentMethod"
+                  [value]="method.value"
+                  [attr.data-testid]="'checkout-method-' + method.value"
+                />
+                <span>{{ t(method.labelKey) }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <button
+          type="submit"
+          class="checkout-btn checkout-btn--primary"
+          [disabled]="
+            submitting() || redirecting() || cartStore.hasUnavailablePrices()
+          "
+          data-testid="checkout-submit"
+        >
+          {{
+            submitting()
+              ? t('checkout.submittingAction')
+              : t('checkout.submitAction')
+          }}
+        </button>
+      </form>
+
+      <aside class="checkout-summary" aria-labelledby="checkout-summary-title">
+        <h3 id="checkout-summary-title" class="checkout-summary__title">
+          {{ t('checkout.summaryHeading') }}
+        </h3>
+
+        <ul class="checkout-vendors">
+          @for (group of cartStore.vendorGroups(); track group.storeId) {
+            <li class="checkout-vendor-row" data-testid="checkout-vendor-row">
+              <span>
+                {{ t('checkout.vendorRow') }} #{{ group.vendorIndex }} ({{
+                  group.totalQuantity
+                }})
+              </span>
+              <strong>{{
+                formatMoney(group.subtotalMinorUnits, group.currencyCode)
+              }}</strong>
+            </li>
+          }
+        </ul>
+
+        <div class="checkout-summary__total">
+          <span>{{ t('checkout.subtotalLabel') }}</span>
+          <strong data-testid="checkout-subtotal">{{
+            formattedSubtotal()
+          }}</strong>
+        </div>
+
+        <p class="checkout-summary__vat">{{ t('checkout.vatInclusive') }}</p>
+        <a class="checkout-back" routerLink="/cart">{{
+          t('checkout.backToCart')
+        }}</a>
+      </aside>
+    </div>
+  }
+</section>

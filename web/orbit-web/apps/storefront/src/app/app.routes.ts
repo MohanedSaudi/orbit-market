@@ -7,6 +7,15 @@ export const appRoutes: Route[] = [
       import('./account/account.routes').then((m) => m.ACCOUNT_ROUTES),
   },
   {
+    path: 'cart',
+    loadChildren: () => import('./cart/cart.routes').then((m) => m.CART_ROUTES),
+  },
+  {
+    path: 'checkout',
+    loadChildren: () =>
+      import('./checkout/checkout.routes').then((m) => m.CHECKOUT_ROUTES),
+  },
+  {
     path: '',
     loadChildren: () =>
       import('./catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
