@@ -297,7 +297,7 @@ public sealed class ProviderWebhookIntegrationTests(PaymentsIntegrationFixture f
             PaymentOperationResultDto retry = await api.VoidAuthorizationAsync(
                 new VoidAuthorizationRequestDto(paymentIntentId, "LatePaymentAuthorized", "late-void:test-2"), ct);
             Assert.False(retry.Succeeded);
-            Assert.Equal("Payment.InvalidStatusTransition", retry.ErrorCode);
+            Assert.Equal("Payments.InvalidStatusTransition", retry.ErrorCode);
         }
 
         await using NpgsqlConnection conn = await fixture.OpenConnectionAsync(ct);
