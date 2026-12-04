@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Inventory\Orbit.Modules.Inventory.Contracts\Orbit.Modules.Inventory.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Contracts\Orbit.Modules.Pricing.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

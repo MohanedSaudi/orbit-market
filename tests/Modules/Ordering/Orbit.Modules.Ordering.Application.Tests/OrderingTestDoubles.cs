@@ -3,6 +3,9 @@ using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
+using Orbit.Modules.Ordering.Application.Orders;
+using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
+using Orbit.Modules.Ordering.Application.Orders.ListVendorPickList;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Ordering.Domain.Carts;
 using Orbit.Modules.Ordering.Domain.Checkout;
@@ -333,5 +336,114 @@ internal sealed class FakePaymentsCheckoutGateway(List<string> callSequence) : I
             0,
             null,
             null)));
+    }
+}
+
+internal sealed class FakeVendorsStoreGateway : IVendorsStoreGateway
+{
+    private readonly HashSet<(Guid StoreId, Guid UserId)> _members = [];
+
+    public Error? Failure { get; set; }
+
+    public void AddMember(Guid storeId, Guid userId) => _members.Add((storeId, userId));
+
+    public Task<Result<bool>> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken) =>
+        Failure is not null
+            ? Task.FromResult(Result.Failure<bool>(Failure))
+            : Task.FromResult(Result.Success(_members.Contains((storeId, userId))));
+}
+
+internal sealed class FakeOrderReadRepository(FakeSubOrderRepository subOrders) : IOrderReadRepository
+{
+    public Task<IReadOnlyList<VendorPickListLine>> ListVendorPickListAsync(
+        Guid storeId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<VendorPickListLine> lines =
+        [
+            .. subOrders.Items
+                .Where(so => so.StoreId == storeId && so.Status == SubOrderStatus.Confirmed)
+                .OrderBy(so => so.ConfirmedAt ?? so.PlacedAt)
+                .ThenBy(so => so.PlacedAt)
+                .ThenBy(so => so.Id.Value)
+                .SelectMany(so => so.Lines
+                    .Where(l => !l.IsCancelled)
+                    .OrderBy(l => l.Id.Value)
+                    .Select(l => new VendorPickListLine(
+                        so.Id.Value,
+                        so.OrderGroupId.Value,
+                        l.Id.Value,
+                        l.SkuId,
+                        l.SkuCode,
+                        l.Quantity.Value,
+                        so.PlacedAt,
+                        so.ConfirmedAt ?? so.PlacedAt)))
+                .Take(limit),
+        ];
+        return Task.FromResult(lines);
+    }
+
+    public Task<IReadOnlyList<BuyerOrderSummary>> ListBuyerOrdersAsync(
+        Guid buyerId,
+        string? statusFilter,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<BuyerOrderSummary> orders =
+        [
+            .. subOrders.Items
+                .Where(so => so.BuyerId == buyerId &&
+                    (statusFilter is null || string.Equals(so.Status.ToString(), statusFilter, StringComparison.Ordinal)))
+                .OrderByDescending(so => so.PlacedAt)
+                .ThenByDescending(so => so.Id.Value)
+                .Take(limit)
+                .Select(so => new BuyerOrderSummary(
+                    so.Id.Value,
+                    so.OrderGroupId.Value,
+                    so.StoreId,
+                    so.Status.ToString(),
+                    so.Subtotal.MinorUnits,
+                    so.ShippingFee.MinorUnits,
+                    so.Total.MinorUnits,
+                    so.Currency.Code,
+                    so.Lines.Count(l => !l.IsCancelled),
+                    so.Lines.Where(l => !l.IsCancelled).Sum(l => l.Quantity.Value),
+                    so.PlacedAt,
+                    so.ConfirmedAt,
+                    so.PackedAt,
+                    so.ShippedAt,
+                    so.DeliveredAt,
+                    so.CancelledAt)),
+        ];
+        return Task.FromResult(orders);
+    }
+
+    public Task<OrderTimelineRecord?> GetOrderTimelineRecordAsync(
+        Guid subOrderId,
+        CancellationToken cancellationToken)
+    {
+        SubOrder? so = subOrders.Items.FirstOrDefault(x => x.Id.Value == subOrderId);
+        if (so is null)
+        {
+            return Task.FromResult<OrderTimelineRecord?>(null);
+        }
+
+        return Task.FromResult<OrderTimelineRecord?>(new OrderTimelineRecord(
+            so.Id.Value,
+            so.OrderGroupId.Value,
+            so.BuyerId,
+            so.StoreId,
+            so.Status.ToString(),
+            so.PlacedAt,
+            so.ConfirmedAt,
+            so.PackedAt,
+            so.ShippedAt,
+            so.DeliveredAt,
+            so.ReturnWindowClosesAt,
+            so.CompletedAt,
+            so.CancelledAt,
+            so.CancellationReason,
+            so.ShipmentId));
     }
 }

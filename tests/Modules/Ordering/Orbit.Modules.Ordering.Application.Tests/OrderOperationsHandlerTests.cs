@@ -1,0 +1,368 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Ordering.Application.Orders;
+using Orbit.Modules.Ordering.Application.Orders.ConfirmSubOrder;
+using Orbit.Modules.Ordering.Application.Orders.GetOrderTimeline;
+using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
+using Orbit.Modules.Ordering.Application.Orders.ListVendorPickList;
+using Orbit.Modules.Ordering.Application.Orders.PackSubOrder;
+using Orbit.Modules.Ordering.Domain.Checkout;
+using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Ordering.Domain.Orders.Events;
+
+namespace Orbit.Modules.Ordering.Application.Tests;
+
+public sealed class OrderOperationsHandlerTests
+{
+    private static readonly DateTimeOffset BaseTime = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task ConfirmSubOrder_WhenStoreMember_TransitionsToConfirmedAndRaisesDomainEvent()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid buyerId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid memberId = Guid.CreateVersion7();
+
+        SubOrder subOrder = CreatePlacedSubOrder(buyerId, storeId, clock);
+        repo.Items.Add(subOrder);
+        vendors.AddMember(storeId, memberId);
+        clock.Advance(TimeSpan.FromMinutes(15));
+
+        var handler = new ConfirmSubOrderCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<ConfirmSubOrderCommandHandler>.Instance);
+
+        Result<SubOrderTransitionResponse> result = await handler.HandleAsync(
+            new ConfirmSubOrderCommand(subOrder.Id.Value, memberId),
+            ct);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(SubOrderStatus.Confirmed, subOrder.Status);
+        Assert.Equal(clock.GetUtcNow(), subOrder.ConfirmedAt);
+        Assert.Equal("Confirmed", result.Value.Status);
+        Assert.Equal(clock.GetUtcNow(), result.Value.OccurredAt);
+        Assert.Contains(subOrder.DomainEvents, e => e is OrderConfirmedDomainEvent);
+    }
+
+    [Fact]
+    public async Task ConfirmSubOrder_WhenNotStoreMemberOrGatewayDown_DeniesWithoutMutatingSubOrder()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid storeA = Guid.CreateVersion7();
+        Guid storeB = Guid.CreateVersion7();
+        Guid otherStoreMember = Guid.CreateVersion7();
+
+        SubOrder subOrder = CreatePlacedSubOrder(Guid.CreateVersion7(), storeA, clock);
+        repo.Items.Add(subOrder);
+        vendors.AddMember(storeB, otherStoreMember);
+
+        var handler = new ConfirmSubOrderCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<ConfirmSubOrderCommandHandler>.Instance);
+
+        Result<SubOrderTransitionResponse> forbidden = await handler.HandleAsync(
+            new ConfirmSubOrderCommand(subOrder.Id.Value, otherStoreMember),
+            ct);
+
+        Assert.True(forbidden.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, forbidden.Error.Type);
+        Assert.Equal(SubOrderStatus.Placed, subOrder.Status);
+
+        vendors.Failure = OrderUseCaseErrors.VendorsGatewayUnavailable;
+        Result<SubOrderTransitionResponse> failedClosed = await handler.HandleAsync(
+            new ConfirmSubOrderCommand(subOrder.Id.Value, otherStoreMember),
+            ct);
+
+        Assert.True(failedClosed.IsFailure);
+        Assert.Equal(OrderUseCaseErrors.VendorsGatewayUnavailable.Code, failedClosed.Error.Code);
+        Assert.Equal(SubOrderStatus.Placed, subOrder.Status);
+    }
+
+    [Fact]
+    public async Task ConfirmSubOrder_WhenMissingOrInvalidState_ReturnsNotFoundOrConflict()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid storeId = Guid.CreateVersion7();
+        Guid memberId = Guid.CreateVersion7();
+        vendors.AddMember(storeId, memberId);
+
+        var handler = new ConfirmSubOrderCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<ConfirmSubOrderCommandHandler>.Instance);
+
+        Result<SubOrderTransitionResponse> missing = await handler.HandleAsync(
+            new ConfirmSubOrderCommand(Guid.CreateVersion7(), memberId),
+            ct);
+        Assert.True(missing.IsFailure);
+        Assert.Equal(ErrorType.NotFound, missing.Error.Type);
+
+        SubOrder confirmed = CreatePlacedSubOrder(Guid.CreateVersion7(), storeId, clock);
+        Assert.True(confirmed.Confirm(clock).IsSuccess);
+        repo.Items.Add(confirmed);
+
+        Result<SubOrderTransitionResponse> duplicate = await handler.HandleAsync(
+            new ConfirmSubOrderCommand(confirmed.Id.Value, memberId),
+            ct);
+        Assert.True(duplicate.IsFailure);
+        Assert.Equal(ErrorType.Conflict, duplicate.Error.Type);
+    }
+
+    [Fact]
+    public async Task PackSubOrder_RequiresConfirmedStateAndStrictStoreMembership()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid storeId = Guid.CreateVersion7();
+        Guid memberId = Guid.CreateVersion7();
+        Guid outsiderId = Guid.CreateVersion7();
+        vendors.AddMember(storeId, memberId);
+
+        SubOrder subOrder = CreatePlacedSubOrder(Guid.CreateVersion7(), storeId, clock);
+        repo.Items.Add(subOrder);
+
+        var handler = new PackSubOrderCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<PackSubOrderCommandHandler>.Instance);
+
+        // Placed -> Packed must fail with 409 Conflict
+        Result<SubOrderTransitionResponse> beforeConfirm = await handler.HandleAsync(
+            new PackSubOrderCommand(subOrder.Id.Value, memberId),
+            ct);
+        Assert.True(beforeConfirm.IsFailure);
+        Assert.Equal(ErrorType.Conflict, beforeConfirm.Error.Type);
+
+        Assert.True(subOrder.Confirm(clock).IsSuccess);
+        clock.Advance(TimeSpan.FromMinutes(10));
+
+        // Non-member cannot pack
+        Result<SubOrderTransitionResponse> outsider = await handler.HandleAsync(
+            new PackSubOrderCommand(subOrder.Id.Value, outsiderId),
+            ct);
+        Assert.True(outsider.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, outsider.Error.Type);
+        Assert.Equal(SubOrderStatus.Confirmed, subOrder.Status);
+
+        // Active store member succeeds and emits OrderPackedDomainEvent
+        Result<SubOrderTransitionResponse> packed = await handler.HandleAsync(
+            new PackSubOrderCommand(subOrder.Id.Value, memberId),
+            ct);
+        Assert.True(packed.IsSuccess);
+        Assert.Equal(SubOrderStatus.Packed, subOrder.Status);
+        Assert.Equal("Packed", packed.Value.Status);
+        Assert.Contains(subOrder.DomainEvents, e => e is OrderPackedDomainEvent);
+    }
+
+    [Fact]
+    public async Task ListVendorPickList_ReturnsOnlyCallerStoreConfirmedActiveLinesOldestFirst_AndBlocksNonMembers()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var readRepo = new FakeOrderReadRepository(repo);
+        var vendors = new FakeVendorsStoreGateway();
+
+        Guid storeA = Guid.CreateVersion7();
+        Guid storeB = Guid.CreateVersion7();
+        Guid packerA = Guid.CreateVersion7();
+        Guid packerB = Guid.CreateVersion7();
+        vendors.AddMember(storeA, packerA);
+        vendors.AddMember(storeB, packerB);
+
+        // Older confirmed order for Store A (confirmed at T+10)
+        SubOrder olderA = CreatePlacedSubOrder(Guid.CreateVersion7(), storeA, clock, "SKU-OLD-1", "SKU-OLD-CANCELLED");
+        // Newer confirmed order for Store A (confirmed at T+25)
+        clock.Advance(TimeSpan.FromMinutes(5));
+        SubOrder newerA = CreatePlacedSubOrder(Guid.CreateVersion7(), storeA, clock, "SKU-NEW-1");
+        // Placed (unconfirmed) order for Store A -> must NOT appear
+        SubOrder unconfirmedA = CreatePlacedSubOrder(Guid.CreateVersion7(), storeA, clock, "SKU-PLACED");
+        // Confirmed order for Store B -> must NOT appear for Store A
+        SubOrder confirmedB = CreatePlacedSubOrder(Guid.CreateVersion7(), storeB, clock, "SKU-STORE-B");
+
+        clock.Advance(TimeSpan.FromMinutes(5)); // T+10
+        Assert.True(olderA.Confirm(clock).IsSuccess);
+        Assert.True(olderA.CancelLine(olderA.Lines[1].Id, "Out of stock", clock).IsSuccess);
+        Assert.True(confirmedB.Confirm(clock).IsSuccess);
+
+        clock.Advance(TimeSpan.FromMinutes(15)); // T+25
+        Assert.True(newerA.Confirm(clock).IsSuccess);
+
+        repo.Items.AddRange([newerA, confirmedB, unconfirmedA, olderA]);
+
+        var handler = new ListVendorPickListQueryHandler(readRepo, vendors, NullLogger<ListVendorPickListQueryHandler>.Instance);
+
+        // Packer B asking for Store A -> 403 Forbidden
+        Result<ListVendorPickListResponse> forbidden = await handler.HandleAsync(
+            new ListVendorPickListQuery(storeA, packerB, IsAdmin: false),
+            ct);
+        Assert.True(forbidden.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, forbidden.Error.Type);
+
+        // Packer A asking for Store A -> only Store A's confirmed non-cancelled lines, oldest first
+        Result<ListVendorPickListResponse> pickList = await handler.HandleAsync(
+            new ListVendorPickListQuery(storeA, packerA, IsAdmin: false),
+            ct);
+        Assert.True(pickList.IsSuccess);
+        Assert.Equal(storeA, pickList.Value.StoreId);
+        Assert.Equal(2, pickList.Value.Lines.Count);
+        Assert.Equal(olderA.Id.Value, pickList.Value.Lines[0].SubOrderId);
+        Assert.Equal("SKU-OLD-1", pickList.Value.Lines[0].SkuCode);
+        Assert.Equal(newerA.Id.Value, pickList.Value.Lines[1].SubOrderId);
+        Assert.Equal("SKU-NEW-1", pickList.Value.Lines[1].SkuCode);
+    }
+
+    [Fact]
+    public async Task ListBuyerOrders_ReturnsOnlyBuyersOwnOrders_WithOptionalStatusFilter()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var readRepo = new FakeOrderReadRepository(repo);
+
+        Guid buyerA = Guid.CreateVersion7();
+        Guid buyerB = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+
+        SubOrder orderA1 = CreatePlacedSubOrder(buyerA, storeId, clock, "SKU-A1");
+        clock.Advance(TimeSpan.FromMinutes(10));
+        SubOrder orderA2 = CreatePlacedSubOrder(buyerA, storeId, clock, "SKU-A2");
+        Assert.True(orderA2.Confirm(clock).IsSuccess);
+        SubOrder orderB1 = CreatePlacedSubOrder(buyerB, storeId, clock, "SKU-B1");
+
+        repo.Items.AddRange([orderA1, orderA2, orderB1]);
+
+        var handler = new ListBuyerOrdersQueryHandler(readRepo);
+
+        Result<ListBuyerOrdersResponse> allA = await handler.HandleAsync(new ListBuyerOrdersQuery(buyerA), ct);
+        Assert.True(allA.IsSuccess);
+        Assert.Equal(2, allA.Value.Orders.Count);
+        Assert.Equal(orderA2.Id.Value, allA.Value.Orders[0].SubOrderId); // newest first
+        Assert.Equal(orderA1.Id.Value, allA.Value.Orders[1].SubOrderId);
+
+        Result<ListBuyerOrdersResponse> confirmedA = await handler.HandleAsync(
+            new ListBuyerOrdersQuery(buyerA, Status: "confirmed"),
+            ct);
+        Assert.True(confirmedA.IsSuccess);
+        BuyerOrderSummary single = Assert.Single(confirmedA.Value.Orders);
+        Assert.Equal(orderA2.Id.Value, single.SubOrderId);
+        Assert.Equal("Confirmed", single.Status);
+    }
+
+    [Fact]
+    public async Task GetOrderTimeline_AllowsOwningBuyerStoreMemberAndAdmin_DeniesOutsider_AndReturnsChronologicalMilestones()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var readRepo = new FakeOrderReadRepository(repo);
+        var vendors = new FakeVendorsStoreGateway();
+
+        Guid buyerId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid vendorMemberId = Guid.CreateVersion7();
+        Guid strangerId = Guid.CreateVersion7();
+        Guid adminId = Guid.CreateVersion7();
+        vendors.AddMember(storeId, vendorMemberId);
+
+        SubOrder subOrder = CreatePlacedSubOrder(buyerId, storeId, clock);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        Assert.True(subOrder.Confirm(clock).IsSuccess);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.True(subOrder.Pack(clock).IsSuccess);
+        repo.Items.Add(subOrder);
+
+        var handler = new GetOrderTimelineQueryHandler(readRepo, vendors, NullLogger<GetOrderTimelineQueryHandler>.Instance);
+
+        Result<GetOrderTimelineResponse> buyerRes = await handler.HandleAsync(
+            new GetOrderTimelineQuery(subOrder.Id.Value, buyerId, IsAdmin: false),
+            ct);
+        Assert.True(buyerRes.IsSuccess);
+        Assert.Equal("Packed", buyerRes.Value.CurrentStatus);
+        Assert.Equal(["Placed", "Confirmed", "Packed"], buyerRes.Value.Entries.Select(e => e.Milestone).ToArray());
+
+        Result<GetOrderTimelineResponse> vendorRes = await handler.HandleAsync(
+            new GetOrderTimelineQuery(subOrder.Id.Value, vendorMemberId, IsAdmin: false),
+            ct);
+        Assert.True(vendorRes.IsSuccess);
+
+        Result<GetOrderTimelineResponse> adminRes = await handler.HandleAsync(
+            new GetOrderTimelineQuery(subOrder.Id.Value, adminId, IsAdmin: true),
+            ct);
+        Assert.True(adminRes.IsSuccess);
+
+        Result<GetOrderTimelineResponse> strangerRes = await handler.HandleAsync(
+            new GetOrderTimelineQuery(subOrder.Id.Value, strangerId, IsAdmin: false),
+            ct);
+        Assert.True(strangerRes.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, strangerRes.Error.Type);
+    }
+
+    internal static SubOrder CreatePlacedSubOrder(
+        Guid buyerId,
+        Guid storeId,
+        TimeProvider clock,
+        params string[] skuCodes)
+    {
+        if (skuCodes.Length == 0)
+        {
+            skuCodes = ["SKU-1"];
+        }
+
+        Address address = Address.Create(
+            "Salma Hassan",
+            "+201001234567",
+            "12 Maadi St",
+            null,
+            "Cairo",
+            "EG-C",
+            "11728",
+            "EG").Value;
+        Money shippingFee = Money.FromMinorUnits(5_000, Currency.Egp).Value;
+
+        List<OrderLineInput> lines = [];
+        foreach (string code in skuCodes)
+        {
+            Quantity qty = Quantity.CreatePositive(1).Value;
+            Money unit = Money.FromMinorUnits(10_000, Currency.Egp).Value;
+            Money tax = Money.FromMinorUnits(1_228, Currency.Egp).Value;
+            PriceSnapshot snap = PriceSnapshot.Create(
+                unit,
+                qty,
+                Money.Zero(Currency.Egp),
+                0.14m,
+                tax,
+                0.10m,
+                clock.GetUtcNow()).Value;
+            lines.Add(new OrderLineInput(storeId, Guid.CreateVersion7(), code, qty, snap));
+        }
+
+        return SubOrder.Place(
+            OrderGroupId.New(clock),
+            buyerId,
+            storeId,
+            address,
+            shippingFee,
+            lines,
+            clock).Value;
+    }
+}

@@ -16,6 +16,8 @@ using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.Dtos;
+using Orbit.Modules.Vendors.Contracts;
+using Orbit.Modules.Vendors.Contracts.Dtos;
 
 using Testcontainers.PostgreSql;
 
@@ -258,6 +260,42 @@ public sealed class ControllablePaymentsApi : IPaymentsApi
         Task.FromResult(new TrialBalanceDto(asOfUtc, currencyCode, 0, 0, []));
 }
 
+public sealed class ControllableVendorsApi : IVendorsApi
+{
+    private readonly Lock _sync = new();
+    private readonly HashSet<(Guid StoreId, Guid UserId)> _members = [];
+
+    public void Reset()
+    {
+        lock (_sync)
+        {
+            _members.Clear();
+        }
+    }
+
+    public void AddMember(Guid storeId, Guid userId)
+    {
+        lock (_sync)
+        {
+            _members.Add((storeId, userId));
+        }
+    }
+
+    public Task<StoreDto?> GetStoreAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult<StoreDto?>(null);
+
+    public Task<bool> IsStoreActiveAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult(true);
+
+    public Task<bool> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken)
+    {
+        lock (_sync)
+        {
+            return Task.FromResult(_members.Contains((storeId, userId)));
+        }
+    }
+}
+
 public sealed class OrderingIntegrationFixture : IAsyncLifetime
 {
     public static readonly DateTimeOffset BaseUtcNow = new(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
@@ -286,6 +324,8 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
 
     public ControllablePaymentsApi PaymentsApi { get; } = new();
 
+    public ControllableVendorsApi VendorsApi { get; } = new();
+
     public IServiceProvider Services => _serviceProvider!;
 
     public async ValueTask InitializeAsync()
@@ -307,6 +347,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         services.AddSingleton<IIdentityApi>(IdentityApi);
         services.AddSingleton<IInventoryApi>(InventoryApi);
         services.AddSingleton<IPaymentsApi>(PaymentsApi);
+        services.AddSingleton<IVendorsApi>(VendorsApi);
         services.AddOrbitPersistence();
         services.AddOrderingModule(cs);
         services.AddOrderingConsumers();
@@ -342,6 +383,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         IdentityApi.Reset();
         InventoryApi.Reset();
         PaymentsApi.Reset();
+        VendorsApi.Reset();
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
             "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.outbox_messages, ordering.inbox_messages, ordering.idempotency_records;",

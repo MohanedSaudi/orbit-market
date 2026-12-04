@@ -12,6 +12,7 @@ using Orbit.Modules.Ordering.Application.Abstractions;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
+using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.PublicApi;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
@@ -61,6 +62,7 @@ public static class OrderingModule
         services.AddTransient<ExpireCartsJob>();
         services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
+        services.AddScoped<IOrderReadRepository, DapperOrderReadRepository>();
         services.AddScoped<IOrderingOutbox, OrderingOutbox>();
         services.AddScoped<IOrderingApi, OrderingApi>();
 
@@ -70,6 +72,7 @@ public static class OrderingModule
         services.AddScoped<IPricingCheckoutGateway, PricingGateway>();
         services.AddScoped<IInventoryCheckoutGateway, InventoryGateway>();
         services.AddScoped<IPaymentsCheckoutGateway, PaymentsGateway>();
+        services.AddScoped<IVendorsStoreGateway, VendorsGateway>();
         services.AddScoped<CheckoutSagaCompensation>();
 
         services.AddModulePostgresIdempotencyStore<IOrderingUnitOfWork>(

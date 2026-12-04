@@ -1,0 +1,107 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
+using Microsoft.Extensions.Logging;
+
+using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
+using Orbit.Modules.Ordering.Application.Orders.ListVendorPickList;
+
+namespace Orbit.Modules.Ordering.Application.Orders;
+
+internal interface IVendorsStoreGateway
+{
+    Task<Result<bool>> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken);
+}
+
+internal interface IOrderReadRepository
+{
+    Task<IReadOnlyList<VendorPickListLine>> ListVendorPickListAsync(
+        Guid storeId,
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<BuyerOrderSummary>> ListBuyerOrdersAsync(
+        Guid buyerId,
+        string? statusFilter,
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<OrderTimelineRecord?> GetOrderTimelineRecordAsync(
+        Guid subOrderId,
+        CancellationToken cancellationToken);
+}
+
+internal sealed record OrderTimelineRecord(
+    Guid SubOrderId,
+    Guid OrderGroupId,
+    Guid BuyerId,
+    Guid StoreId,
+    string Status,
+    DateTimeOffset PlacedAt,
+    DateTimeOffset? ConfirmedAt,
+    DateTimeOffset? PackedAt,
+    DateTimeOffset? ShippedAt,
+    DateTimeOffset? DeliveredAt,
+    DateTimeOffset? ReturnWindowClosesAt,
+    DateTimeOffset? CompletedAt,
+    DateTimeOffset? CancelledAt,
+    string? CancellationReason,
+    Guid? ShipmentId);
+
+internal sealed record SubOrderTransitionResponse(
+    Guid SubOrderId,
+    Guid OrderGroupId,
+    Guid StoreId,
+    string Status,
+    DateTimeOffset OccurredAt);
+
+internal static class OrderUseCaseErrors
+{
+    public static readonly Error SubOrderNotFound =
+        Error.NotFound("Ordering.SubOrderNotFound", "The specified sub-order was not found.");
+
+    public static readonly Error UnauthorizedStoreAction =
+        Error.Forbidden("Ordering.UnauthorizedStoreAction", "Caller is not an active member of the sub-order's store.");
+
+    public static readonly Error OrderAccessDenied =
+        Error.Forbidden("Ordering.OrderAccessDenied", "Caller is not authorized to view this order.");
+
+    public static readonly Error VendorsGatewayUnavailable =
+        Error.Failure("Ordering.VendorsGatewayUnavailable", "Store membership verification is temporarily unavailable.");
+}
+
+internal static partial class OrderTelemetry
+{
+    public const string SourceName = "Orbit.Ordering.Orders";
+
+    public static readonly ActivitySource ActivitySource = new(SourceName);
+
+    private static readonly Meter Meter = new(SourceName);
+
+    public static readonly Counter<long> SubOrderTransitionsCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.sub_orders.transitions",
+        unit: "{transition}",
+        description: "Number of vendor sub-order lifecycle transitions.");
+
+    public static readonly Counter<long> OrderQueriesCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.orders.queries",
+        unit: "{query}",
+        description: "Number of ordering read queries executed.");
+
+    [LoggerMessage(EventId = 5201, Level = LogLevel.Information,
+        Message = "SubOrder {SubOrderId} for Store {StoreId} confirmed by actor {ActorUserId}.")]
+    public static partial void SubOrderConfirmed(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
+
+    [LoggerMessage(EventId = 5202, Level = LogLevel.Information,
+        Message = "SubOrder {SubOrderId} for Store {StoreId} packed by actor {ActorUserId}.")]
+    public static partial void SubOrderPacked(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
+
+    [LoggerMessage(EventId = 5203, Level = LogLevel.Warning,
+        Message = "Store-membership check denied {Operation} for Store {StoreId} and actor {ActorUserId}.")]
+    public static partial void StoreMembershipDenied(ILogger logger, string operation, Guid storeId, Guid actorUserId);
+
+    [LoggerMessage(EventId = 5204, Level = LogLevel.Warning,
+        Message = "Order timeline access denied for SubOrder {SubOrderId} and actor {ActorUserId}.")]
+    public static partial void OrderAccessDenied(ILogger logger, Guid subOrderId, Guid actorUserId);
+}
