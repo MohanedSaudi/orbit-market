@@ -6,6 +6,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
+using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Infrastructure;
@@ -38,6 +39,8 @@ public sealed class OrderingModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IInventoryCheckoutGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPaymentsCheckoutGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICartReadRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IOrderReadRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IVendorsStoreGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<IExpiredCartBatchClaimer>());
         Assert.NotNull(scope.ServiceProvider.GetService<ExpireCartsJob>());
         Assert.NotNull(provider.GetService<IUnitOfWorkResolver>());

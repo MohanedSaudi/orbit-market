@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.Modules.Ordering.Presentation.Carts;
 using Orbit.Modules.Ordering.Presentation.Checkout;
+using Orbit.Modules.Ordering.Presentation.Orders;
 
 namespace Orbit.Modules.Ordering.Presentation;
 
@@ -44,6 +45,7 @@ public static class OrderingEndpoints
 
         group.MapCartEndpoints();
         group.MapCheckoutEndpoints();
+        group.MapOrderEndpoints();
 
         return group;
     }
