@@ -1,0 +1,76 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.DependencyInjection;
+
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Fulfillment.Application.Abstractions;
+using Orbit.Modules.Fulfillment.Contracts;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
+using Orbit.Modules.Fulfillment.Domain.Shipments;
+using Orbit.Modules.Fulfillment.Infrastructure;
+using Orbit.Modules.Fulfillment.Infrastructure.Persistence;
+using Orbit.Modules.Ordering.Contracts;
+using Orbit.Modules.Ordering.Contracts.Dtos;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+
+namespace Orbit.Modules.Fulfillment.Application.Tests;
+
+public sealed class FulfillmentModuleRegistrationSanityTests
+{
+    [Fact]
+    public void AddFulfillmentModule_RegistersServicesDbModelAndEventTypes()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddOrbitPersistence();
+        services.AddScoped<IOrderingApi, NoOpOrderingApi>();
+        services.AddFulfillmentModule("Host=localhost;Port=5432;Database=orbit_test;Username=orbit_fulfillment");
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetService<IShipmentRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPendingShipmentRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentApi>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentUnitOfWork>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>>());
+
+        FulfillmentDbContext dbContext = scope.ServiceProvider.GetRequiredService<FulfillmentDbContext>();
+        Assert.Equal("fulfillment", dbContext.Schema);
+        Assert.False(dbContext.Database.HasPendingModelChanges());
+
+        IEntityType shipmentEntity = dbContext.Model.FindEntityType(typeof(Shipment))!;
+        Assert.NotNull(shipmentEntity.FindProperty("xmin"));
+
+        IEntityType trackingEventEntity = dbContext.Model.FindEntityType(typeof(ShipmentTrackingEvent))!;
+        Assert.Contains(
+            trackingEventEntity.GetIndexes(),
+            index => index.IsUnique && index.Properties.Select(p => p.Name).SequenceEqual(["ShipmentId", "ExternalEventId"]));
+
+        IEntityType pendingEntity = dbContext.Model.FindEntityType(typeof(PendingShipment))!;
+        Assert.Contains(
+            pendingEntity.GetIndexes(),
+            index => index.IsUnique && index.Properties.Select(p => p.Name).SequenceEqual(["SubOrderId"]));
+
+        IntegrationEventTypeRegistry registry = new();
+        registry.RegisterFulfillmentIntegrationEvents();
+
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentInTransit));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentDelivered));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.DeliveryFailed));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ReturnShipmentCreated));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ReturnReceived));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderConfirmed));
+    }
+
+    private sealed class NoOpOrderingApi : IOrderingApi
+    {
+        public Task<SubOrderSummaryDto?> GetSubOrderSummaryAsync(Guid subOrderId, CancellationToken cancellationToken) =>
+            Task.FromResult<SubOrderSummaryDto?>(null);
+
+        public Task<bool> HasBuyerDeliveredSkuAsync(Guid buyerId, Guid skuId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
+    }
+}
