@@ -12,6 +12,9 @@
       "orbit.buildingblocks.domain": {
         "type": "Project"
       },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.payments.contracts": {
         "type": "Project"
       },

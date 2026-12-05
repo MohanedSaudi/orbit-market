@@ -191,6 +191,34 @@ public sealed class ReservationTests
     }
 
     [Fact]
+    public void ReleaseLines_RemovesOnlyMatchingActiveLines_AndRejectsInvalidStatesOrEmptyMatches()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        StockItemId item1 = StockItemId.New(clock);
+        StockItemId item2 = StockItemId.New(clock);
+        Reservation reservation = Reservation.Create(
+            StronglyTypedId.NewGuid(clock),
+            StronglyTypedId.NewGuid(clock),
+            [
+                (item1, SkuId.From(StronglyTypedId.NewGuid(clock)), Quantity.CreatePositive(2).Value),
+                (item2, SkuId.From(StronglyTypedId.NewGuid(clock)), Quantity.CreatePositive(3).Value),
+            ],
+            clock).Value;
+
+        Assert.Equal(ReservationErrors.EmptyLines, reservation.ReleaseLines([]).Error);
+        Assert.Equal(ReservationErrors.EmptyLines, reservation.ReleaseLines([StockItemId.New(clock)]).Error);
+
+        Result removed = reservation.ReleaseLines([item1]);
+        Assert.True(removed.IsSuccess);
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
+        ReservationLine remaining = Assert.Single(reservation.Lines);
+        Assert.Equal(item2, remaining.StockItemId);
+
+        Assert.True(reservation.Commit(clock).IsSuccess);
+        Assert.Equal(ReservationErrors.AlreadyCommitted, reservation.ReleaseLines([item2]).Error);
+    }
+
+    [Fact]
     public void Expire_RejectsBeforeTtl_AndSucceedsAtOrAfterTtl()
     {
         FakeTimeProvider clock = new(BaseTime);

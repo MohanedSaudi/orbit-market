@@ -24,6 +24,9 @@
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
         }
       },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.vendors.contracts": {
         "type": "Project"
       },

@@ -174,6 +174,26 @@ internal sealed class Reservation : AggregateRoot<ReservationId>
         return Result.Success();
     }
 
+    public Result ReleaseLines(IReadOnlyCollection<StockItemId> stockItemIds)
+    {
+        ArgumentNullException.ThrowIfNull(stockItemIds);
+
+        Error? statusError = ValidateActiveStatus();
+        if (statusError is not null)
+        {
+            return statusError;
+        }
+
+        if (stockItemIds.Count == 0)
+        {
+            return ReservationErrors.EmptyLines;
+        }
+
+        HashSet<StockItemId> toRemove = [.. stockItemIds];
+        int removed = _lines.RemoveAll(line => toRemove.Contains(line.StockItemId));
+        return removed == 0 ? ReservationErrors.EmptyLines : Result.Success();
+    }
+
     public Result Expire(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);

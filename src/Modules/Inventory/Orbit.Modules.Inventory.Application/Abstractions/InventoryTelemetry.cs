@@ -34,6 +34,9 @@ internal static partial class InventoryTelemetry
     public static readonly Counter<long> CatalogEventsProcessed =
         Meter.CreateCounter<long>("inventory.catalog_events.processed", description: "Catalog events processed by Inventory.");
 
+    public static readonly Counter<long> OrderEventsProcessed =
+        Meter.CreateCounter<long>("inventory.order_events.processed", description: "Ordering events processed by Inventory.");
+
     [LoggerMessage(
         EventId = 6101,
         Level = LogLevel.Information,
@@ -144,4 +147,16 @@ internal static partial class InventoryTelemetry
         Guid skuId,
         int available,
         int threshold);
+
+    [LoggerMessage(
+        EventId = 6111,
+        Level = LogLevel.Information,
+        Message = "Processed OrderCancelled for SubOrder {SubOrderId} (OrderGroup {OrderGroupId}, Store {StoreId}): {Action} across {LineCount} line(s).")]
+    public static partial void OrderCancelledProcessed(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderGroupId,
+        Guid storeId,
+        string action,
+        int lineCount);
 }

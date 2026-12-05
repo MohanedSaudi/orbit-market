@@ -58,6 +58,8 @@ internal sealed record SubOrderTransitionResponse(
 
 internal static class OrderUseCaseErrors
 {
+    public const string CannotCancelAfterShipmentErrorCode = "SubOrder.CannotCancelAfterShipment";
+
     public static readonly Error SubOrderNotFound =
         Error.NotFound("Ordering.SubOrderNotFound", "The specified sub-order was not found.");
 
@@ -66,6 +68,9 @@ internal static class OrderUseCaseErrors
 
     public static readonly Error OrderAccessDenied =
         Error.Forbidden("Ordering.OrderAccessDenied", "Caller is not authorized to view this order.");
+
+    public static readonly Error OrderCancelDenied =
+        Error.Forbidden("Ordering.OrderCancelDenied", "Caller is not authorized to cancel this order.");
 
     public static readonly Error VendorsGatewayUnavailable =
         Error.Failure("Ordering.VendorsGatewayUnavailable", "Store membership verification is temporarily unavailable.");
@@ -104,4 +109,17 @@ internal static partial class OrderTelemetry
     [LoggerMessage(EventId = 5204, Level = LogLevel.Warning,
         Message = "Order timeline access denied for SubOrder {SubOrderId} and actor {ActorUserId}.")]
     public static partial void OrderAccessDenied(ILogger logger, Guid subOrderId, Guid actorUserId);
+
+    [LoggerMessage(EventId = 5205, Level = LogLevel.Information,
+        Message = "SubOrder {SubOrderId} (OrderGroup {OrderGroupId}, Store {StoreId}) cancelled by actor {ActorUserId}.")]
+    public static partial void SubOrderCancelled(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderGroupId,
+        Guid storeId,
+        Guid actorUserId);
+
+    [LoggerMessage(EventId = 5206, Level = LogLevel.Warning,
+        Message = "Order cancel denied for SubOrder {SubOrderId} and actor {ActorUserId}.")]
+    public static partial void OrderCancelDenied(ILogger logger, Guid subOrderId, Guid actorUserId);
 }
