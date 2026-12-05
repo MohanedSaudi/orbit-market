@@ -21,6 +21,13 @@
     <Project Path="src/Modules/Catalog/Orbit.Modules.Catalog.Infrastructure/Orbit.Modules.Catalog.Infrastructure.csproj" />
     <Project Path="src/Modules/Catalog/Orbit.Modules.Catalog.Presentation/Orbit.Modules.Catalog.Presentation.csproj" />
   </Folder>
+  <Folder Name="/Modules/Fulfillment/">
+    <Project Path="src/Modules/Fulfillment/Orbit.Modules.Fulfillment.Application/Orbit.Modules.Fulfillment.Application.csproj" />
+    <Project Path="src/Modules/Fulfillment/Orbit.Modules.Fulfillment.Contracts/Orbit.Modules.Fulfillment.Contracts.csproj" />
+    <Project Path="src/Modules/Fulfillment/Orbit.Modules.Fulfillment.Domain/Orbit.Modules.Fulfillment.Domain.csproj" />
+    <Project Path="src/Modules/Fulfillment/Orbit.Modules.Fulfillment.Infrastructure/Orbit.Modules.Fulfillment.Infrastructure.csproj" />
+    <Project Path="src/Modules/Fulfillment/Orbit.Modules.Fulfillment.Presentation/Orbit.Modules.Fulfillment.Presentation.csproj" />
+  </Folder>
   <Folder Name="/Modules/Identity/">
     <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Application/Orbit.Modules.Identity.Application.csproj" />
     <Project Path="src/Modules/Identity/Orbit.Modules.Identity.Contracts/Orbit.Modules.Identity.Contracts.csproj" />
@@ -67,6 +74,8 @@
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Application.Tests/Orbit.Modules.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Domain.Tests/Orbit.Modules.Catalog.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.IntegrationTests/Orbit.Modules.Catalog.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Fulfillment/Orbit.Modules.Fulfillment.Application.Tests/Orbit.Modules.Fulfillment.Application.Tests.csproj" />
+    <Project Path="tests/Modules/Fulfillment/Orbit.Modules.Fulfillment.Domain.Tests/Orbit.Modules.Fulfillment.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Application.Tests/Orbit.Modules.Identity.Application.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.IntegrationTests/Orbit.Modules.Identity.IntegrationTests.csproj" />
