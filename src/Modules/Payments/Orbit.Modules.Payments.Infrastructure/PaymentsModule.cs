@@ -85,6 +85,8 @@ public static class PaymentsModule
             .WithTracing(tracing => tracing.AddSource(PaymentsProviderTelemetry.SourceName))
             .WithMetrics(metrics => metrics.AddMeter(PaymentsProviderTelemetry.SourceName));
 
+        services.AddPaymentsConsumers();
+
         services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IPaymentsUnitOfWork>());
 
@@ -105,6 +107,7 @@ public static class PaymentsModule
         registry.Register<CommissionChargedIntegrationEvent>(PaymentsEventTypes.CommissionCharged, version: 1);
         registry.Register<VendorBalanceCreditedIntegrationEvent>(PaymentsEventTypes.VendorBalanceCredited, version: 1);
         registry.Register<LedgerReversalPostedIntegrationEvent>(PaymentsEventTypes.LedgerReversalPosted, version: 1);
+        registry.RegisterPaymentsConsumedEvents();
 
         return registry;
     }

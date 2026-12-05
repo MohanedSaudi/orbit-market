@@ -3,6 +3,8 @@ using System.Diagnostics.Metrics;
 
 using Microsoft.Extensions.Logging;
 
+using Orbit.Modules.Payments.Domain.PaymentIntents;
+
 namespace Orbit.Modules.Payments.Application.Abstractions;
 
 internal static partial class PaymentsApplicationTelemetry
@@ -54,4 +56,26 @@ internal static partial class PaymentsApplicationTelemetry
         string eventType,
         Guid paymentIntentId,
         string errorCode);
+
+    [LoggerMessage(
+        EventId = 4604,
+        Level = LogLevel.Information,
+        Message = "Processed OrderCancelled for SubOrder={SubOrderId} PaymentIntentId={PaymentIntentId} Action={Action} Status={Status}")]
+    public static partial void OrderCancelledProcessed(
+        ILogger logger,
+        Guid subOrderId,
+        Guid paymentIntentId,
+        string action,
+        PaymentStatus status);
+
+    [LoggerMessage(
+        EventId = 4605,
+        Level = LogLevel.Warning,
+        Message = "Deferred auth void for partial multi-vendor OrderCancelled. SubOrder={SubOrderId} PaymentIntentId={PaymentIntentId} CancelledMinorUnits={CancelledMinorUnits} TotalIntentMinorUnits={TotalIntentMinorUnits}")]
+    public static partial void OrderCancelledDeferred(
+        ILogger logger,
+        Guid subOrderId,
+        Guid paymentIntentId,
+        long cancelledMinorUnits,
+        long totalIntentMinorUnits);
 }

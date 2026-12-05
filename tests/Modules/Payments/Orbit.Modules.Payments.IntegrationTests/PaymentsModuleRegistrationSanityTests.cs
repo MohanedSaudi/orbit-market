@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.PaymentIntents;
 using Orbit.Modules.Payments.Contracts;
@@ -35,6 +36,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IProviderWebhookInbox>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPlatformLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<PaymentLedgerPoster>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderCancelledIntegrationEvent>>());
 
         IntegrationEventTypeRegistry registry = new();
         registry.RegisterPaymentsIntegrationEvents();
@@ -43,6 +45,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PaymentCaptured));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.RefundIssued));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.LedgerReversalPosted));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
 
         string triggerSql = BalanceCheckTriggerSql.LoadUpSql();
         Assert.Contains("trg_journal_lines_balance_check", triggerSql, StringComparison.Ordinal);

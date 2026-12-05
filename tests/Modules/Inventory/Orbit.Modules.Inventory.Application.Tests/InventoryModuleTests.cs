@@ -13,6 +13,7 @@ using Orbit.Modules.Inventory.Domain.StockItems.Events;
 using Orbit.Modules.Inventory.Infrastructure;
 using Orbit.Modules.Inventory.Infrastructure.Jobs;
 using Orbit.Modules.Inventory.Infrastructure.Messaging;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Inventory.Application.Tests;
 
@@ -34,6 +35,7 @@ public sealed class InventoryModuleTests
         Assert.True(registry.TryResolve(InventoryEventTypes.ReservationExpired, 1, out _));
         Assert.True(registry.TryResolve(InventoryEventTypes.StockLow, 1, out _));
         Assert.True(registry.TryResolve(CatalogEventTypes.ProductPublished, 1, out _));
+        Assert.True(registry.TryResolve(OrderingEventTypes.OrderCancelled, 1, out _));
     }
 
     [Fact]
@@ -80,6 +82,7 @@ public sealed class InventoryModuleTests
 
         Assert.Contains(services, static d => d.ServiceType == typeof(IInventoryApi));
         Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<ProductPublishedIntegrationEvent>));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<OrderCancelledIntegrationEvent>));
         Assert.Contains(services, static d => d.ServiceType == typeof(IExpiredReservationBatchClaimer));
         Assert.Contains(services, static d => d.ServiceType == typeof(ExpireReservationsJob));
     }
