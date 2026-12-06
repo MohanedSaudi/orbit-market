@@ -2,6 +2,41 @@ using System.Globalization;
 
 namespace Orbit.Modules.Reporting.Projections;
 
+internal interface IDailyVendorSalesReader
+{
+    Task<ProjectionSnapshot<DailyVendorSalesRow>> GetByVendorAsync(
+        Guid vendorId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken);
+}
+
+internal interface IFunnelReader
+{
+    Task<ProjectionSnapshot<FunnelRow>> GetRangeAsync(
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken);
+}
+
+internal interface IGmvReader
+{
+    Task<ProjectionSnapshot<GmvRow>> GetRangeAsync(
+        DateOnly fromDate,
+        DateOnly toDate,
+        string? currencyCode,
+        CancellationToken cancellationToken);
+}
+
+internal interface ITakeRateReader
+{
+    Task<ProjectionSnapshot<TakeRateRow>> GetRangeAsync(
+        DateOnly fromDate,
+        DateOnly toDate,
+        string? currencyCode,
+        CancellationToken cancellationToken);
+}
+
 internal static class ReportingFreshness
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(60);

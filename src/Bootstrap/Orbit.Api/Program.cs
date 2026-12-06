@@ -18,6 +18,7 @@ using Orbit.Modules.Ordering.Presentation;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Presentation;
 using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Reporting;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
 
@@ -43,6 +44,7 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddOrderingAuthorization();
 builder.Services.AddPaymentsAuthorization(builder.Configuration);
+builder.Services.AddReportingAuthorization();
 builder.Services.AddSingleton<IAuthorizationHandler, StepUpAuthorizationHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StepUpAuthorizationMiddlewareResultHandler>();
 
@@ -92,6 +94,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
     builder.Services.AddNotificationsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddReportingModule(orbitConnectionString, builder.Configuration);
 }
 else if (!builder.Environment.IsDevelopment())
 {
@@ -111,6 +114,7 @@ app.MapDefaultEndpoints();
 app.MapIdentityEndpoints();
 app.MapOrderingEndpoints();
 app.MapPaymentsEndpoints();
+app.MapReportingEndpoints();
 
 app.Run();
 

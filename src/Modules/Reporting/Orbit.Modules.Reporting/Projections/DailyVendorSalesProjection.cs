@@ -2,17 +2,39 @@ using System.Data.Common;
 
 using Dapper;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 
 namespace Orbit.Modules.Reporting.Projections;
 
-internal sealed class DailyVendorSalesProjection(
-    IConsumerTransactionAccessor txAccessor,
-    IDbConnectionFactory connectionFactory,
-    TimeProvider timeProvider)
+internal sealed class DailyVendorSalesProjection : IDailyVendorSalesReader
 {
     private const string ProjectionName = "daily_vendor_sales";
+
+    private readonly IConsumerTransactionAccessor? _txAccessor;
+    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly TimeProvider _timeProvider;
+
+    [ActivatorUtilitiesConstructor]
+    public DailyVendorSalesProjection(
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider,
+        IConsumerTransactionAccessor? txAccessor = null)
+    {
+        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _txAccessor = txAccessor;
+    }
+
+    public DailyVendorSalesProjection(
+        IConsumerTransactionAccessor txAccessor,
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider)
+        : this(connectionFactory, timeProvider, txAccessor ?? throw new ArgumentNullException(nameof(txAccessor)))
+    {
+    }
 
     private const string UpsertSql = """
         INSERT INTO reporting.daily_vendor_sales (
@@ -107,7 +129,7 @@ internal sealed class DailyVendorSalesProjection(
         DateOnly toDate,
         CancellationToken cancellationToken)
     {
-        await using DbConnection conn = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using DbConnection conn = await _connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
         IEnumerable<DailyVendorSalesDbRow> dbRows = await conn.QueryAsync<DailyVendorSalesDbRow>(
             new CommandDefinition(
                 SelectByVendorSql,
@@ -134,7 +156,7 @@ internal sealed class DailyVendorSalesProjection(
                 r.LastProjectedAt)),
         ];
 
-        return ProjectionSnapshot<DailyVendorSalesRow>.Create(rows, r => r.LastProjectedAt, timeProvider.GetUtcNow());
+        return ProjectionSnapshot<DailyVendorSalesRow>.Create(rows, r => r.LastProjectedAt, _timeProvider.GetUtcNow());
     }
 
     private async Task UpsertAsync(
@@ -150,8 +172,10 @@ internal sealed class DailyVendorSalesProjection(
         string eventType,
         CancellationToken cancellationToken)
     {
-        DateTimeOffset projectedAt = timeProvider.GetUtcNow();
-        await txAccessor.ExecuteAsync(
+        IConsumerTransactionAccessor tx = _txAccessor
+            ?? throw new InvalidOperationException("An active IConsumerTransactionAccessor is required for projection writes.");
+        DateTimeOffset projectedAt = _timeProvider.GetUtcNow();
+        await tx.ExecuteAsync(
             UpsertSql,
             new
             {

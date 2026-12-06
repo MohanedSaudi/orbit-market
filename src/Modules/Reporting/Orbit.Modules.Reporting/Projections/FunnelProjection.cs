@@ -2,17 +2,39 @@ using System.Data.Common;
 
 using Dapper;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 
 namespace Orbit.Modules.Reporting.Projections;
 
-internal sealed class FunnelProjection(
-    IConsumerTransactionAccessor txAccessor,
-    IDbConnectionFactory connectionFactory,
-    TimeProvider timeProvider)
+internal sealed class FunnelProjection : IFunnelReader
 {
     private const string ProjectionName = "daily_funnel";
+
+    private readonly IConsumerTransactionAccessor? _txAccessor;
+    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly TimeProvider _timeProvider;
+
+    [ActivatorUtilitiesConstructor]
+    public FunnelProjection(
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider,
+        IConsumerTransactionAccessor? txAccessor = null)
+    {
+        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _txAccessor = txAccessor;
+    }
+
+    public FunnelProjection(
+        IConsumerTransactionAccessor txAccessor,
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider)
+        : this(connectionFactory, timeProvider, txAccessor ?? throw new ArgumentNullException(nameof(txAccessor)))
+    {
+    }
 
     private const string UpsertSql = """
         INSERT INTO reporting.daily_funnel (
@@ -74,7 +96,7 @@ internal sealed class FunnelProjection(
         DateOnly toDate,
         CancellationToken cancellationToken)
     {
-        await using DbConnection conn = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using DbConnection conn = await _connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
         IEnumerable<FunnelDbRow> dbRows = await conn.QueryAsync<FunnelDbRow>(
             new CommandDefinition(
                 SelectRangeSql,
@@ -97,7 +119,7 @@ internal sealed class FunnelProjection(
                 r.LastProjectedAt)),
         ];
 
-        return ProjectionSnapshot<FunnelRow>.Create(rows, r => r.LastProjectedAt, timeProvider.GetUtcNow());
+        return ProjectionSnapshot<FunnelRow>.Create(rows, r => r.LastProjectedAt, _timeProvider.GetUtcNow());
     }
 
     private async Task UpsertAsync(
@@ -110,8 +132,10 @@ internal sealed class FunnelProjection(
         string eventType,
         CancellationToken cancellationToken)
     {
-        DateTimeOffset projectedAt = timeProvider.GetUtcNow();
-        await txAccessor.ExecuteAsync(
+        IConsumerTransactionAccessor tx = _txAccessor
+            ?? throw new InvalidOperationException("An active IConsumerTransactionAccessor is required for projection writes.");
+        DateTimeOffset projectedAt = _timeProvider.GetUtcNow();
+        await tx.ExecuteAsync(
             UpsertSql,
             new
             {

@@ -8,14 +8,27 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Reporting.Contracts;
 using Orbit.Modules.Reporting.Persistence;
 using Orbit.Modules.Reporting.Projections;
+using Orbit.Modules.Reporting.RebuildProjection;
 
 namespace Orbit.Modules.Reporting;
 
 internal sealed class ReportingApi : IReportingApi;
+
+internal interface IReportingUnitOfWork : IUnitOfWork;
+
+internal sealed class ReportingUnitOfWork(ReportingDbContext dbContext) : IReportingUnitOfWork
+{
+    private readonly EfUnitOfWork<ReportingDbContext> _inner = new(dbContext);
+
+    public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+        => _inner.BeginTransactionAsync(cancellationToken);
+}
 
 public static class ReportingModule
 {
@@ -41,11 +54,22 @@ public static class ReportingModule
         services.TryAddSingleton<IDbConnectionFactory>(_ =>
             new NpgsqlConnectionFactory(NpgsqlDataSource.Create(connectionString), ownsDataSources: true));
 
+        services.AddScoped<IReportingUnitOfWork, ReportingUnitOfWork>();
+        services.AddModuleUnitOfWork<ReportingDbContext, IReportingUnitOfWork>();
+
         services.AddScoped<DailyVendorSalesProjection>();
+        services.AddScoped<IDailyVendorSalesReader>(sp => sp.GetRequiredService<DailyVendorSalesProjection>());
         services.AddScoped<FunnelProjection>();
+        services.AddScoped<IFunnelReader>(sp => sp.GetRequiredService<FunnelProjection>());
         services.AddScoped<GmvProjection>();
+        services.AddScoped<IGmvReader>(sp => sp.GetRequiredService<GmvProjection>());
         services.AddScoped<TakeRateProjection>();
+        services.AddScoped<ITakeRateReader>(sp => sp.GetRequiredService<TakeRateProjection>());
+        services.AddScoped<IReportingProjectionRebuilder, ReportingProjectionRebuilder>();
         services.AddScoped<IReportingApi, ReportingApi>();
+
+        services.AddOrbitDispatcher(options =>
+            options.RegisterServicesFromAssemblyContaining<ReportingDbContext>());
 
         services.AddOpenTelemetry()
             .WithTracing(tracing => tracing.AddSource(ReportingTelemetry.SourceName))

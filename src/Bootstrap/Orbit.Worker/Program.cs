@@ -13,6 +13,8 @@ using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Reporting;
+using Orbit.Modules.Reporting.Consumers;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
 using Orbit.Worker.Jobs;
@@ -39,6 +41,8 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrderingModule(orbitConnectionString);
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddNotificationsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddReportingModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddReportingConsumers();
 
     builder.Services.AddOutboxSchema(
         IdentityModule.ModuleName,
