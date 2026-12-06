@@ -34,7 +34,14 @@ public sealed class FulfillmentModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IPendingShipmentRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentApi>());
         Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentUnitOfWork>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ICourierGatewayFactory>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ICourierWebhookVerifier>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>>());
+
+        ICourierGatewayFactory courierFactory = scope.ServiceProvider.GetRequiredService<ICourierGatewayFactory>();
+        Assert.True(courierFactory.Resolve("BOSTA").IsSuccess);
+        Assert.True(courierFactory.Resolve("ARAMEX").IsSuccess);
+        Assert.True(courierFactory.Resolve("MANUAL").IsSuccess);
 
         FulfillmentDbContext dbContext = scope.ServiceProvider.GetRequiredService<FulfillmentDbContext>();
         Assert.Equal("fulfillment", dbContext.Schema);
