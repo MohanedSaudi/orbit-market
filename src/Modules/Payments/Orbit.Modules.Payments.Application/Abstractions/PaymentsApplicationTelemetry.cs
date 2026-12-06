@@ -78,4 +78,27 @@ internal static partial class PaymentsApplicationTelemetry
         Guid paymentIntentId,
         long cancelledMinorUnits,
         long totalIntentMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4606,
+        Level = LogLevel.Information,
+        Message = "Captured payment on ShipmentCreated. ShipmentId={ShipmentId} SubOrderId={SubOrderId} PaymentIntentId={PaymentIntentId} AmountMinorUnits={AmountMinorUnits} Status={Status}")]
+    public static partial void ShipmentCaptureCompleted(
+        ILogger logger,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid paymentIntentId,
+        long amountMinorUnits,
+        PaymentStatus status);
+
+    [LoggerMessage(
+        EventId = 4607,
+        Level = LogLevel.Information,
+        Message = "Skipped capture on ShipmentCreated. ShipmentId={ShipmentId} SubOrderId={SubOrderId} PaymentIntentId={PaymentIntentId} Reason={Reason}")]
+    public static partial void ShipmentCaptureSkipped(
+        ILogger logger,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid paymentIntentId,
+        string reason);
 }

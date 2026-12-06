@@ -3,10 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.Orders;
+using Orbit.Modules.Ordering.Application.Orders.CloseReturnWindows;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Infrastructure;
@@ -43,6 +45,8 @@ public sealed class OrderingModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IVendorsStoreGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<IExpiredCartBatchClaimer>());
         Assert.NotNull(scope.ServiceProvider.GetService<ExpireCartsJob>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IReturnWindowBatchClaimer>());
+        Assert.NotNull(scope.ServiceProvider.GetService<CloseReturnWindowsJob>());
         Assert.NotNull(provider.GetService<IUnitOfWorkResolver>());
 
         IntegrationEventTypeRegistry registry = new();
@@ -51,5 +55,8 @@ public sealed class OrderingModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.CheckoutStarted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderGroupPlaced));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnWindowClosed));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentDelivered));
     }
 }

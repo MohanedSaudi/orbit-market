@@ -234,6 +234,9 @@
       "orbit.modules.catalog.contracts": {
         "type": "Project"
       },
+      "orbit.modules.fulfillment.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.identity.application": {
         "type": "Project",
         "dependencies": {
@@ -270,6 +273,7 @@
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
@@ -292,6 +296,7 @@
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Application": "[1.0.0, )",

@@ -94,6 +94,11 @@ internal static partial class OrderTelemetry
         unit: "{query}",
         description: "Number of ordering read queries executed.");
 
+    public static readonly Counter<long> ReturnWindowsClosedCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.return_windows.closed",
+        unit: "{sub_order}",
+        description: "Number of sub-order return windows closed.");
+
     [LoggerMessage(EventId = 5201, Level = LogLevel.Information,
         Message = "SubOrder {SubOrderId} for Store {StoreId} confirmed by actor {ActorUserId}.")]
     public static partial void SubOrderConfirmed(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
@@ -122,4 +127,24 @@ internal static partial class OrderTelemetry
     [LoggerMessage(EventId = 5206, Level = LogLevel.Warning,
         Message = "Order cancel denied for SubOrder {SubOrderId} and actor {ActorUserId}.")]
     public static partial void OrderCancelDenied(ILogger logger, Guid subOrderId, Guid actorUserId);
+
+    [LoggerMessage(EventId = 5207, Level = LogLevel.Information,
+        Message = "SubOrder {SubOrderId} for Store {StoreId} marked shipped with Shipment {ShipmentId}.")]
+    public static partial void SubOrderShipped(ILogger logger, Guid subOrderId, Guid storeId, Guid shipmentId);
+
+    [LoggerMessage(EventId = 5208, Level = LogLevel.Information,
+        Message = "SubOrder {SubOrderId} for Store {StoreId} marked delivered; return window closes at {ReturnWindowClosesAt}.")]
+    public static partial void SubOrderDelivered(
+        ILogger logger,
+        Guid subOrderId,
+        Guid storeId,
+        DateTimeOffset returnWindowClosesAt);
+
+    [LoggerMessage(EventId = 5209, Level = LogLevel.Information,
+        Message = "Closed {ClosedCount} elapsed sub-order return windows.")]
+    public static partial void ReturnWindowsClosedBatch(ILogger logger, int closedCount);
+
+    [LoggerMessage(EventId = 5210, Level = LogLevel.Information,
+        Message = "CloseReturnWindowsJob completed: closed {TotalClosed} sub-orders across {BatchesExecuted} batches.")]
+    public static partial void CloseReturnWindowsJobCompleted(ILogger logger, int totalClosed, int batchesExecuted);
 }
