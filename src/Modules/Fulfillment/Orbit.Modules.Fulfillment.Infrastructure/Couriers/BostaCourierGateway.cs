@@ -72,7 +72,7 @@ internal sealed class BostaCourierGateway(
 
         if (response.Value is null)
         {
-            string stubTracking = $"BST-{request.SubOrderId.ToString("N")[..12].ToUpperInvariant()}";
+            string stubTracking = $"BST-{request.SubOrderId.ToString("N")[^12..].ToUpperInvariant()}";
             return Result.Success(new CourierBookingResult(
                 Code,
                 stubTracking,

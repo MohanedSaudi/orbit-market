@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.StockItems;
+using Orbit.Modules.Inventory.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Inventory.Infrastructure.Persistence;
 
@@ -13,7 +14,7 @@ internal sealed class InventoryDbContext(
     IOutboxContext? outboxContext = null,
     ILogger<InventoryDbContext>? logger = null,
     IOutboxEventMapper? outboxEventMapper = null)
-    : ModuleDbContextBase(options, timeProvider, outboxContext, logger, outboxEventMapper)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, logger, outboxEventMapper ?? new InventoryOutboxEventMapper())
 {
     public const string SchemaName = "inventory";
 
