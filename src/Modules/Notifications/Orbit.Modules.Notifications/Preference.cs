@@ -63,4 +63,13 @@ internal sealed class Preference : Entity<PreferenceId>
             NotificationRequest.NormalizeLocale(preferredLocale),
             timeProvider.GetUtcNow()));
     }
+
+    public void Update(bool emailEnabled, bool inAppEnabled, string preferredLocale, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        EmailEnabled = emailEnabled;
+        InAppEnabled = inAppEnabled;
+        PreferredLocale = NotificationRequest.NormalizeLocale(preferredLocale);
+        UpdatedAtUtc = timeProvider.GetUtcNow();
+    }
 }

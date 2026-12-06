@@ -10,7 +10,9 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Notifications.Channels;
 using Orbit.Modules.Notifications.Jobs;
 using Orbit.Modules.Notifications.Persistence;
@@ -26,7 +28,11 @@ internal sealed record NotificationEventInput(
     string Locale,
     string TemplateKey,
     IReadOnlyDictionary<string, string> Tokens,
-    bool IncludeInApp = true);
+    bool IncludeInApp = true,
+    bool IncludeEmail = true,
+    bool ApplyUserPreferences = false,
+    bool BypassEmailOptOut = false,
+    bool SkipInboxRecord = false);
 
 internal enum NotificationDispatchOutcome
 {
@@ -34,6 +40,72 @@ internal enum NotificationDispatchOutcome
     ScheduledForRetry = 1,
     DuplicateSkipped = 2,
     PermanentlyFailed = 3,
+    SuppressedByPreference = 4,
+}
+
+internal interface INotificationPreferenceStore
+{
+    Task<Preference?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<Result<Preference>> UpsertAsync(
+        Guid userId,
+        bool emailEnabled,
+        bool inAppEnabled,
+        string preferredLocale,
+        CancellationToken cancellationToken);
+
+    Task DeleteByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+}
+
+internal sealed class PostgresNotificationPreferenceStore(
+    NotificationsDbContext dbContext,
+    TimeProvider timeProvider) : INotificationPreferenceStore
+{
+    public Task<Preference?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken) =>
+        dbContext.Preferences.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+
+    public async Task<Result<Preference>> UpsertAsync(
+        Guid userId,
+        bool emailEnabled,
+        bool inAppEnabled,
+        string preferredLocale,
+        CancellationToken cancellationToken)
+    {
+        Preference? existing = await dbContext.Preferences
+            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null)
+        {
+            existing.Update(emailEnabled, inAppEnabled, preferredLocale, timeProvider);
+            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return Result.Success(existing);
+        }
+
+        Result<Preference> created = Preference.CreateDefault(userId, preferredLocale, timeProvider);
+        if (created.IsFailure)
+        {
+            return created;
+        }
+
+        created.Value.Update(emailEnabled, inAppEnabled, preferredLocale, timeProvider);
+        dbContext.Preferences.Add(created.Value);
+        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return created;
+    }
+
+    public async Task DeleteByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        Preference? existing = await dbContext.Preferences
+            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null)
+        {
+            dbContext.Preferences.Remove(existing);
+            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 }
 
 internal sealed record NotificationDispatchResult(
@@ -183,7 +255,10 @@ internal sealed class NotificationDispatchService(
     INotificationRetryScheduler retryScheduler,
     IOptions<NotificationRetryOptions> retryOptions,
     TimeProvider timeProvider,
-    ILogger<NotificationDispatchService> logger)
+    ILogger<NotificationDispatchService> logger,
+    INotificationPreferenceStore? preferenceStore = null,
+    IConsumerTransactionAccessor? consumerTransactionAccessor = null,
+    IConsumerPostCommitScheduler? postCommitScheduler = null)
 {
     public async Task<Result<NotificationDispatchResult>> DispatchAsync(
         NotificationEventInput input,
@@ -200,23 +275,59 @@ internal sealed class NotificationDispatchService(
         activity?.SetTag("orbit.notifications.event_id", input.EventId);
         activity?.SetTag("orbit.notifications.template_key", input.TemplateKey);
 
-        string payloadJson = JsonSerializer.Serialize(new { input.TemplateKey, input.Locale, input.RecipientUserId });
-        bool acquired = await inboxStore.TryRecordInboxEventAsync(
-            input.EventId,
-            input.EventType,
-            input.RecipientUserId.ToString(),
-            payloadJson,
-            cancellationToken).ConfigureAwait(false);
-
-        if (!acquired)
+        bool inConsumerTransaction = consumerTransactionAccessor?.HasActiveTransaction == true;
+        if (!input.SkipInboxRecord && !inConsumerTransaction)
         {
-            NotificationsTelemetry.DuplicateEventsSkipped.Add(1);
-            NotificationsTelemetry.DuplicateEventSkipped(logger, input.EventId, input.EventType);
-            return Result.Success(new NotificationDispatchResult(NotificationDispatchOutcome.DuplicateSkipped));
+            string payloadJson = JsonSerializer.Serialize(new { input.TemplateKey, input.Locale, input.RecipientUserId });
+            bool acquired = await inboxStore.TryRecordInboxEventAsync(
+                input.EventId,
+                input.EventType,
+                input.RecipientUserId.ToString(),
+                payloadJson,
+                cancellationToken).ConfigureAwait(false);
+
+            if (!acquired)
+            {
+                NotificationsTelemetry.DuplicateEventsSkipped.Add(1);
+                NotificationsTelemetry.DuplicateEventSkipped(logger, input.EventId, input.EventType);
+                return Result.Success(new NotificationDispatchResult(NotificationDispatchOutcome.DuplicateSkipped));
+            }
+        }
+
+        string effectiveLocale = input.Locale;
+        bool includeEmail = input.IncludeEmail;
+        bool includeInApp = input.IncludeInApp;
+
+        if (input.ApplyUserPreferences)
+        {
+            if (string.IsNullOrWhiteSpace(input.RecipientEmail))
+            {
+                includeEmail = false;
+            }
+
+            if (preferenceStore is not null && input.RecipientUserId != Guid.Empty)
+            {
+                Preference? preference = await preferenceStore
+                    .FindByUserIdAsync(input.RecipientUserId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (preference is not null)
+                {
+                    effectiveLocale = preference.PreferredLocale;
+                    includeEmail = includeEmail && (input.BypassEmailOptOut || preference.EmailEnabled);
+                    includeInApp = includeInApp && preference.InAppEnabled;
+                }
+            }
+        }
+
+        if (!includeEmail && !includeInApp)
+        {
+            NotificationsTelemetry.SuppressedByPreference.Add(1);
+            NotificationsTelemetry.NotificationSuppressedByPreference(logger, input.EventId, input.EventType, input.RecipientUserId);
+            return Result.Success(new NotificationDispatchResult(NotificationDispatchOutcome.SuppressedByPreference));
         }
 
         Result<NotificationTemplateDefinition> templateResult = await templateStore
-            .ResolveAsync(input.TemplateKey, input.Locale, cancellationToken)
+            .ResolveAsync(input.TemplateKey, effectiveLocale, cancellationToken)
             .ConfigureAwait(false);
         if (templateResult.IsFailure)
         {
@@ -236,7 +347,7 @@ internal sealed class NotificationDispatchService(
         List<NotificationRequest> requests = [];
         NotificationRequestId? inAppId = null;
 
-        if (input.IncludeInApp)
+        if (includeInApp)
         {
             Result<NotificationRequest> inAppResult = NotificationRequest.Create(
                 input.EventId,
@@ -257,6 +368,13 @@ internal sealed class NotificationDispatchService(
             inAppResult.Value.MarkSent(timeProvider.GetUtcNow());
             requests.Add(inAppResult.Value);
             inAppId = inAppResult.Value.Id;
+        }
+
+        if (!includeEmail)
+        {
+            await inboxStore.AddRequestsAsync(requests, cancellationToken).ConfigureAwait(false);
+            await inboxStore.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return Result.Success(new NotificationDispatchResult(NotificationDispatchOutcome.Sent, null, inAppId));
         }
 
         Result<NotificationRequest> emailResult = NotificationRequest.Create(
@@ -314,7 +432,15 @@ internal sealed class NotificationDispatchService(
 
         if (outcome == NotificationDispatchOutcome.ScheduledForRetry && emailRequest.NextRetryAtUtc is { } nextRetryAt)
         {
-            await retryScheduler.ScheduleRetryAsync(emailRequest.Id, nextRetryAt, cancellationToken).ConfigureAwait(false);
+            if (inConsumerTransaction && postCommitScheduler is not null)
+            {
+                NotificationRequestId requestId = emailRequest.Id;
+                postCommitScheduler.Enqueue(ct => retryScheduler.ScheduleRetryAsync(requestId, nextRetryAt, ct));
+            }
+            else
+            {
+                await retryScheduler.ScheduleRetryAsync(emailRequest.Id, nextRetryAt, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return Result.Success(new NotificationDispatchResult(outcome, emailRequest.Id, inAppId, emailRequest.NextRetryAtUtc));
