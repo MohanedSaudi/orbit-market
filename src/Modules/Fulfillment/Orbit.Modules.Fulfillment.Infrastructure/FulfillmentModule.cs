@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using Npgsql;
 
@@ -16,6 +17,7 @@ using Orbit.Modules.Fulfillment.Application.PublicApi;
 using Orbit.Modules.Fulfillment.Contracts;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Fulfillment.Domain.Shipments;
+using Orbit.Modules.Fulfillment.Infrastructure.Couriers;
 using Orbit.Modules.Fulfillment.Infrastructure.Messaging;
 using Orbit.Modules.Fulfillment.Infrastructure.Persistence;
 using Orbit.Modules.Fulfillment.Infrastructure.Shipments;
@@ -62,6 +64,16 @@ public static class FulfillmentModule
         services.AddScoped<IPendingShipmentRepository, PendingShipmentRepository>();
         services.AddScoped<IFulfillmentApi, FulfillmentApi>();
 
+        services.AddSingleton<LabelPrinter>();
+        services.AddSingleton<ManualCourierGateway>();
+        services.AddHttpClient<BostaCourierGateway>(ConfigureCourierHttpClient);
+        services.AddHttpClient<AramexCourierGateway>(ConfigureCourierHttpClient);
+        services.AddTransient<ICourierGateway>(sp => sp.GetRequiredService<BostaCourierGateway>());
+        services.AddTransient<ICourierGateway>(sp => sp.GetRequiredService<AramexCourierGateway>());
+        services.AddTransient<ICourierGateway>(sp => sp.GetRequiredService<ManualCourierGateway>());
+        services.AddScoped<ICourierGatewayFactory, CourierGatewayFactory>();
+        services.AddSingleton<ICourierWebhookVerifier, CourierWebhookVerifier>();
+
         services.AddOpenTelemetry()
             .WithTracing(tracing => tracing.AddSource(FulfillmentApplicationTelemetry.SourceName))
             .WithMetrics(metrics => metrics.AddMeter(FulfillmentApplicationTelemetry.SourceName));
@@ -88,5 +100,14 @@ public static class FulfillmentModule
         registry.RegisterFulfillmentConsumedEvents();
 
         return registry;
+    }
+
+    private static void ConfigureCourierHttpClient(IServiceProvider sp, HttpClient client)
+    {
+        FulfillmentOptions cfg = sp.GetRequiredService<IOptions<FulfillmentOptions>>().Value;
+        if (cfg.RequestTimeout > TimeSpan.Zero)
+        {
+            client.Timeout = cfg.RequestTimeout;
+        }
     }
 }
