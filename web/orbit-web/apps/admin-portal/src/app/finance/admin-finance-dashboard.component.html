@@ -1,0 +1,252 @@
+<section class="finance-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="finance-header">
+    <h1>{{ t('finance.title') }}</h1>
+    <p>{{ t('finance.subtitle') }}</p>
+  </header>
+
+  <article class="finance-card">
+    <div class="card-header">
+      <h2>{{ t('finance.trialBalanceTitle') }}</h2>
+      @if (trialBalance(); as tb) {
+        <span
+          class="badge"
+          [class.badge-ok]="isBalanced()"
+          [class.badge-warn]="!isBalanced()"
+        >
+          {{ isBalanced() ? t('finance.balanced') : t('finance.unbalanced') }}
+        </span>
+      }
+    </div>
+
+    <div class="controls-row">
+      <label class="field">
+        <span>{{ t('finance.asOfDateLabel') }}</span>
+        <input
+          type="date"
+          [value]="asOfDate()"
+          (input)="asOfDate.set($any($event.target).value)"
+        />
+      </label>
+
+      <label class="field">
+        <span>{{ t('finance.currencyLabel') }}</span>
+        <input
+          type="text"
+          maxlength="3"
+          [value]="trialBalanceCurrency()"
+          (input)="
+            trialBalanceCurrency.set($any($event.target).value.toUpperCase())
+          "
+        />
+      </label>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" (click)="loadTrialBalance()">
+          {{ t('finance.loadTrialBalance') }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="!trialBalance()"
+          (click)="exportTrialBalanceCsv()"
+        >
+          {{ t('finance.exportCsv') }}
+        </button>
+      </div>
+    </div>
+
+    @if (trialBalanceLoading()) {
+      <p class="status-text">{{ t('finance.loading') }}</p>
+    } @else if (trialBalanceError(); as err) {
+      <p class="error-banner" role="alert">{{ err }}</p>
+    } @else if (trialBalance(); as tb) {
+      @if (tb.lines.length === 0) {
+        <p class="status-text">{{ t('finance.noTrialBalanceLines') }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('finance.accountCode') }}</th>
+                <th scope="col">{{ t('finance.accountName') }}</th>
+                <th scope="col">{{ t('finance.accountType') }}</th>
+                <th scope="col" class="num">
+                  {{ t('finance.debits') }} ({{ tb.currencyCode }})
+                </th>
+                <th scope="col" class="num">
+                  {{ t('finance.credits') }} ({{ tb.currencyCode }})
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of tb.lines; track line.ledgerAccountId) {
+                <tr>
+                  <td>{{ line.accountCode }}</td>
+                  <td>{{ line.accountName }}</td>
+                  <td>{{ line.accountType }}</td>
+                  <td class="num">
+                    {{ formatMinorUnits(line.totalDebitsMinorUnits) }}
+                  </td>
+                  <td class="num">
+                    {{ formatMinorUnits(line.totalCreditsMinorUnits) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="3">{{ t('finance.totals') }}</th>
+                <td class="num">
+                  {{ formatMinorUnits(tb.totalDebitsMinorUnits) }}
+                </td>
+                <td class="num">
+                  {{ formatMinorUnits(tb.totalCreditsMinorUnits) }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    }
+  </article>
+
+  <article class="finance-card">
+    <div class="card-header">
+      <h2>{{ t('finance.reconciliationTitle') }}</h2>
+      @if (reconciliation(); as run) {
+        <span
+          class="badge"
+          [class.badge-ok]="run.discrepancies.length === 0"
+          [class.badge-warn]="run.discrepancies.length > 0"
+        >
+          {{ run.status }}
+        </span>
+      }
+    </div>
+
+    <div class="controls-row">
+      <label class="field">
+        <span>{{ t('finance.reportDateLabel') }}</span>
+        <input
+          type="date"
+          [value]="reportDate()"
+          (input)="reportDate.set($any($event.target).value)"
+        />
+      </label>
+
+      <label class="field">
+        <span>{{ t('finance.currencyLabel') }}</span>
+        <input
+          type="text"
+          maxlength="3"
+          [value]="reconciliationCurrency()"
+          (input)="
+            reconciliationCurrency.set($any($event.target).value.toUpperCase())
+          "
+        />
+      </label>
+
+      <label class="field">
+        <span>{{ t('finance.providerLabel') }}</span>
+        <input
+          type="text"
+          [placeholder]="t('finance.providerPlaceholder')"
+          [value]="providerFilter()"
+          (input)="providerFilter.set($any($event.target).value)"
+        />
+      </label>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="loadReconciliation()"
+        >
+          {{ t('finance.loadReconciliation') }}
+        </button>
+      </div>
+    </div>
+
+    @if (reconciliationLoading()) {
+      <p class="status-text">{{ t('finance.loading') }}</p>
+    } @else if (reconciliationError(); as err) {
+      <p class="error-banner" role="alert">{{ err }}</p>
+    } @else if (reconciliation(); as run) {
+      <dl class="summary-grid">
+        <div>
+          <dt>{{ t('finance.provider') }}</dt>
+          <dd>{{ run.providerName }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('finance.status') }}</dt>
+          <dd>{{ run.status }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('finance.ledgerSummary') }}</dt>
+          <dd>
+            {{ run.ledgerItemCount }} /
+            {{ formatMinorUnits(run.ledgerNetMinorUnits) }}
+            {{ run.currencyCode }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ t('finance.providerSummary') }}</dt>
+          <dd>
+            {{ run.providerItemCount }} /
+            {{ formatMinorUnits(run.providerNetMinorUnits) }}
+            {{ run.currencyCode }}
+          </dd>
+        </div>
+      </dl>
+
+      @if (run.discrepancies.length === 0) {
+        <p class="status-text">{{ t('finance.noDiscrepancies') }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('finance.discrepancyType') }}</th>
+                <th scope="col">{{ t('finance.providerTxId') }}</th>
+                <th scope="col">{{ t('finance.paymentIntentId') }}</th>
+                <th scope="col">{{ t('finance.operation') }}</th>
+                <th scope="col" class="num">
+                  {{ t('finance.expectedLedger') }}
+                </th>
+                <th scope="col" class="num">
+                  {{ t('finance.providerReported') }}
+                </th>
+                <th scope="col" class="num">{{ t('finance.difference') }}</th>
+                <th scope="col">{{ t('finance.description') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of run.discrepancies; track item.discrepancyId) {
+                <tr>
+                  <td>{{ item.type }}</td>
+                  <td>
+                    <code>{{ item.providerTransactionId }}</code>
+                  </td>
+                  <td>
+                    <code>{{ item.paymentIntentId ?? '-' }}</code>
+                  </td>
+                  <td>{{ item.operationType }}</td>
+                  <td class="num">
+                    {{ formatMinorUnits(item.expectedLedgerMinorUnits) }}
+                  </td>
+                  <td class="num">
+                    {{ formatMinorUnits(item.providerReportedMinorUnits) }}
+                  </td>
+                  <td class="num">
+                    {{ formatMinorUnits(item.differenceMinorUnits) }}
+                  </td>
+                  <td>{{ item.description }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </article>
+</section>

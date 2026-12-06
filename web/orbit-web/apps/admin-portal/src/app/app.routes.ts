@@ -7,6 +7,11 @@ export const appRoutes: Route[] = [
       import('./moderation/moderation.routes').then((m) => m.MODERATION_ROUTES),
   },
   {
+    path: 'finance',
+    loadChildren: () =>
+      import('./finance/finance.routes').then((m) => m.FINANCE_ROUTES),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'moderation',
