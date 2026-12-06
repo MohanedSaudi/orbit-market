@@ -197,12 +197,23 @@ if (fs.existsSync(cardPath)) {
   console.log(`Task card:      docs/plans/gemini/task-cards/${t.ID}.md`);
 } else {
   console.log('Task card:      No static card yet (Sprint 2+). Auto-generated brief from backlog.csv (run /plan first if >150 LOC).');
+  const moduleSpecPath = path.join(repoRoot, 'docs', 'spec', 'modules', `${t.Module}.md`);
+  const readOnlyFiles = ['docs/spec/01-architecture-rules.md'];
+  if (fs.existsSync(moduleSpecPath)) {
+    readOnlyFiles.push(`docs/spec/modules/${t.Module}.md`);
+  } else if (t.Module === 'Web') {
+    readOnlyFiles.push('docs/spec/08-frontend-rules.md');
+  } else {
+    readOnlyFiles.push('docs/spec/07-decisions.md');
+  }
+  readOnlyFiles.push('docs/plans/reconciled-plan.md');
+
   cardContent = [
     `# TASK ${t.ID}: ${t['Task title']}`,
     `Model tier: ${t['Model tier']}`,
     `Spec: ${t['Story IDs']}`,
     `Goal: Complete ${t.ID} (${t['Task title']}) for module ${t.Module} within 1 session (<=300 LOC).`,
-    `Read only: docs/spec/01-architecture-rules.md, docs/spec/modules/${t.Module}.md, docs/plans/reconciled-plan.md`,
+    `Read only: ${readOnlyFiles.join(', ')}`,
     `Create or change: ${t['Expected files or paths']}`,
     `Do not touch: docs/spec/, unrelated modules, applied migrations`,
     `Acceptance criteria: ${t['Acceptance criteria']}`,

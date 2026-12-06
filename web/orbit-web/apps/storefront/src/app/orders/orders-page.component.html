@@ -1,0 +1,211 @@
+<section class="orders-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="orders-header">
+    <div>
+      <h2>{{ t('orders.title') }}</h2>
+      <p class="orders-subtitle">{{ t('orders.subtitle') }}</p>
+    </div>
+
+    <div class="orders-filter">
+      <label for="order-status-filter">{{ t('orders.filterLabel') }}</label>
+      <select
+        id="order-status-filter"
+        [value]="statusFilter()"
+        (change)="onFilterChange($event)"
+      >
+        @for (status of statusFilters; track status) {
+          <option [value]="status">
+            {{ status ? statusLabel(status) : t('orders.filterAll') }}
+          </option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (listError(); as err) {
+    <div class="orders-alert orders-alert--error" role="alert">
+      <p>{{ err }}</p>
+      <button type="button" class="btn-secondary" (click)="loadOrders()">
+        {{ t('orders.retryAction') }}
+      </button>
+    </div>
+  }
+
+  @if (loadingList()) {
+    <p class="orders-muted" aria-live="polite">{{ t('orders.loading') }}</p>
+  } @else if (orders().length === 0) {
+    <p class="orders-empty">{{ t('orders.empty') }}</p>
+  } @else {
+    <div class="orders-layout">
+      <div class="orders-list" role="list">
+        @for (order of orders(); track order.subOrderId) {
+          <button
+            type="button"
+            class="order-card"
+            [class.order-card--active]="
+              selectedSubOrderId() === order.subOrderId
+            "
+            data-testid="order-card"
+            (click)="selectOrder(order.subOrderId)"
+          >
+            <div class="order-card__top">
+              <span class="order-card__id">
+                {{ t('orders.orderLabel') }} #{{ order.subOrderId.slice(0, 8) }}
+              </span>
+              <span class="status-badge">{{ statusLabel(order.status) }}</span>
+            </div>
+            <div class="order-card__meta">
+              <span>
+                {{ t('orders.itemsLabel') }}: {{ order.totalItemQuantity }}
+              </span>
+              <strong>
+                {{ formatMoney(order.totalMinorUnits, order.currencyCode) }}
+              </strong>
+            </div>
+          </button>
+        }
+      </div>
+
+      <article class="orders-detail">
+        @if (loadingTimeline()) {
+          <p class="orders-muted" aria-live="polite">
+            {{ t('orders.loadingTimeline') }}
+          </p>
+        } @else if (timelineError(); as tErr) {
+          <div class="orders-alert orders-alert--error" role="alert">
+            {{ tErr }}
+          </div>
+        } @else if (timeline(); as current) {
+          <div class="detail-header">
+            <h3>{{ t('orders.timelineHeading') }}</h3>
+            <span class="status-badge">
+              {{ statusLabel(current.currentStatus) }}
+            </span>
+          </div>
+
+          @if (current.returnWindowClosesAt; as deadline) {
+            <p class="orders-muted">
+              {{ t('orders.returnWindowLabel') }}: {{ deadline }}
+            </p>
+          }
+
+          <ol class="timeline-list">
+            @for (
+              entry of current.entries;
+              track entry.milestone + entry.occurredAt
+            ) {
+              <li class="timeline-item">
+                <strong>{{ statusLabel(entry.milestone) }}</strong>
+                <span class="orders-muted">{{ entry.occurredAt }}</span>
+                @if (entry.details) {
+                  <span class="timeline-detail">{{ entry.details }}</span>
+                }
+              </li>
+            }
+          </ol>
+
+          @if (cancelSuccess(); as successMsg) {
+            <div
+              class="orders-alert orders-alert--success"
+              role="status"
+              data-testid="cancel-success"
+            >
+              {{ successMsg }}
+            </div>
+          }
+
+          @if (cancelError(); as cErr) {
+            <div
+              class="orders-alert orders-alert--error"
+              role="alert"
+              data-testid="cancel-error"
+            >
+              {{ cErr }}
+            </div>
+          }
+
+          @if (canCancel()) {
+            <form
+              class="cancel-form"
+              data-testid="cancel-order-form"
+              (submit)="$event.preventDefault(); submitCancel()"
+            >
+              <h4>{{ t('orders.cancelHeading') }}</h4>
+              <label for="cancel-reason-input">
+                {{ t('orders.cancelReasonLabel') }}
+              </label>
+              <input
+                id="cancel-reason-input"
+                type="text"
+                maxlength="500"
+                data-testid="cancel-reason-input"
+                [value]="cancelReason()"
+                [placeholder]="t('orders.cancelReasonPlaceholder')"
+                (input)="onCancelReasonInput($event)"
+                required
+              />
+              <button
+                type="submit"
+                class="btn-danger"
+                data-testid="cancel-order-btn"
+                [disabled]="cancelling()"
+              >
+                {{
+                  cancelling()
+                    ? t('orders.cancellingAction')
+                    : t('orders.cancelAction')
+                }}
+              </button>
+            </form>
+          }
+
+          @if (showReturnGuidance()) {
+            <section
+              class="return-guidance"
+              data-testid="return-guidance"
+              aria-live="polite"
+            >
+              <h4>{{ t('orders.returnGuidanceTitle') }}</h4>
+              <p>{{ t('orders.returnGuidanceBody') }}</p>
+            </section>
+          }
+
+          @if (shipment(); as track) {
+            <section class="shipment-panel">
+              <h4>{{ t('orders.shipmentHeading') }}</h4>
+              <dl class="shipment-meta">
+                <div>
+                  <dt>{{ t('orders.carrierLabel') }}</dt>
+                  <dd>{{ track.carrierCode }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t('orders.trackingNumberLabel') }}</dt>
+                  <dd>{{ track.trackingNumber }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t('orders.shipmentStatusLabel') }}</dt>
+                  <dd>{{ track.status }}</dd>
+                </div>
+              </dl>
+
+              @if (track.events.length === 0) {
+                <p class="orders-muted">{{ t('orders.noTrackingEvents') }}</p>
+              } @else {
+                <ul class="tracking-events">
+                  @for (ev of track.events; track ev.externalEventId) {
+                    <li>
+                      <strong>{{ ev.reportedStatus }}</strong>
+                      @if (ev.location) {
+                        <span> — {{ ev.location }}</span>
+                      }
+                      <span class="orders-muted"> ({{ ev.occurredAt }})</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        }
+      </article>
+    </div>
+  }
+</section>

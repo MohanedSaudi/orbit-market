@@ -16,6 +16,11 @@ export const appRoutes: Route[] = [
       import('./checkout/checkout.routes').then((m) => m.CHECKOUT_ROUTES),
   },
   {
+    path: 'orders',
+    loadChildren: () =>
+      import('./orders/orders.routes').then((m) => m.ORDERS_ROUTES),
+  },
+  {
     path: '',
     loadChildren: () =>
       import('./catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),

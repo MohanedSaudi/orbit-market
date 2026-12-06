@@ -11,7 +11,8 @@ namespace Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 internal sealed class OnStockAdjustedHandler(
     IListingReadCopyRepository readCopyRepository,
     IListingCacheInvalidator cacheInvalidator,
-    ILogger<OnStockAdjustedHandler> logger) : IIntegrationEventHandler<StockAdjustedIntegrationEvent>
+    ILogger<OnStockAdjustedHandler> logger,
+    IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<StockAdjustedIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<StockAdjustedIntegrationEvent> context,
@@ -75,8 +76,14 @@ internal sealed class OnStockAdjustedHandler(
             return;
         }
 
-        await cacheInvalidator
-            .InvalidateProductAsync(productId, result.StoreId ?? message.StoreId, result.CategoryId, cancellationToken)
+        await ListingCacheInvalidationHelper
+            .ScheduleOrInvalidateAsync(
+                cacheInvalidator,
+                postCommitScheduler,
+                productId,
+                result.StoreId ?? message.StoreId,
+                result.CategoryId,
+                cancellationToken)
             .ConfigureAwait(false);
 
         ListingReadCopyTelemetry.ReadCopyConsumerEvents.Add(

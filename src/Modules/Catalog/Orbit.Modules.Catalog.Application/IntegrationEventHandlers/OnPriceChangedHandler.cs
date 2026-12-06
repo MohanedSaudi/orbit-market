@@ -11,7 +11,8 @@ namespace Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 internal sealed class OnPriceChangedHandler(
     IListingReadCopyRepository readCopyRepository,
     IListingCacheInvalidator cacheInvalidator,
-    ILogger<OnPriceChangedHandler> logger) : IIntegrationEventHandler<PriceChangedIntegrationEvent>
+    ILogger<OnPriceChangedHandler> logger,
+    IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<PriceChangedIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<PriceChangedIntegrationEvent> context,
@@ -86,8 +87,14 @@ internal sealed class OnPriceChangedHandler(
             return;
         }
 
-        await cacheInvalidator
-            .InvalidateProductAsync(productId, result.StoreId ?? message.StoreId, result.CategoryId, cancellationToken)
+        await ListingCacheInvalidationHelper
+            .ScheduleOrInvalidateAsync(
+                cacheInvalidator,
+                postCommitScheduler,
+                productId,
+                result.StoreId ?? message.StoreId,
+                result.CategoryId,
+                cancellationToken)
             .ConfigureAwait(false);
 
         ListingReadCopyTelemetry.ReadCopyConsumerEvents.Add(

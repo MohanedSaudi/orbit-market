@@ -12,6 +12,13 @@
     </a>
     <a
       class="storefront-nav__link"
+      routerLink="/orders"
+      routerLinkActive="storefront-nav__link--active"
+    >
+      {{ t('nav.orders') }}
+    </a>
+    <a
+      class="storefront-nav__link"
       routerLink="/account"
       routerLinkActive="storefront-nav__link--active"
       [routerLinkActiveOptions]="{ exact: true }"
