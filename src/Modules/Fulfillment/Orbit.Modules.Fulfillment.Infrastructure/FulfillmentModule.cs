@@ -18,6 +18,7 @@ using Orbit.Modules.Fulfillment.Contracts;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Fulfillment.Domain.Shipments;
 using Orbit.Modules.Fulfillment.Infrastructure.Couriers;
+using Orbit.Modules.Fulfillment.Infrastructure.Gateways;
 using Orbit.Modules.Fulfillment.Infrastructure.Messaging;
 using Orbit.Modules.Fulfillment.Infrastructure.Persistence;
 using Orbit.Modules.Fulfillment.Infrastructure.Shipments;
@@ -62,6 +63,9 @@ public static class FulfillmentModule
 
         services.AddScoped<IShipmentRepository, ShipmentRepository>();
         services.AddScoped<IPendingShipmentRepository, PendingShipmentRepository>();
+        services.AddScoped<IShipmentReadRepository, DapperShipmentReadRepository>();
+        services.AddScoped<ICourierWebhookInbox, CourierWebhookInbox>();
+        services.AddScoped<IFulfillmentStoreAccessGateway, FulfillmentStoreAccessGateway>();
         services.AddScoped<IFulfillmentApi, FulfillmentApi>();
 
         services.AddSingleton<LabelPrinter>();

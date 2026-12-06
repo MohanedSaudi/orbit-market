@@ -39,4 +39,47 @@ internal static partial class FulfillmentApplicationTelemetry
         Guid subOrderId,
         Guid pendingShipmentId,
         string outcome);
+
+    [LoggerMessage(
+        EventId = 6102,
+        Level = LogLevel.Information,
+        Message = "Created Shipment {ShipmentId} for SubOrder {SubOrderId} (Store {StoreId}, Carrier {CarrierCode}, ManualFallback={IsManualFallback}).")]
+    public static partial void ShipmentCreated(
+        ILogger logger,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid storeId,
+        string carrierCode,
+        bool isManualFallback);
+
+    [LoggerMessage(
+        EventId = 6103,
+        Level = LogLevel.Warning,
+        Message = "Denied Fulfillment {Operation} on Store {StoreId} for Actor {ActorUserId}.")]
+    public static partial void StoreAccessDenied(
+        ILogger logger,
+        string operation,
+        Guid storeId,
+        Guid actorUserId);
+
+    [LoggerMessage(
+        EventId = 6104,
+        Level = LogLevel.Information,
+        Message = "Processed courier webhook from {CarrierCode} (Status={Status}, Outcome={Outcome}, ShipmentId={ShipmentId}).")]
+    public static partial void CourierWebhookProcessed(
+        ILogger logger,
+        string carrierCode,
+        string status,
+        string outcome,
+        Guid? shipmentId);
+
+    [LoggerMessage(
+        EventId = 6105,
+        Level = LogLevel.Warning,
+        Message = "Courier webhook from {CarrierCode} (Status={Status}) failed with error {ErrorCode}.")]
+    public static partial void CourierWebhookFailed(
+        ILogger logger,
+        string carrierCode,
+        string status,
+        string errorCode);
 }

@@ -9,5 +9,9 @@ internal interface IShipmentRepository
         ShipmentDirection direction,
         CancellationToken cancellationToken);
 
+    Task<Shipment?> GetByTrackingNumberAsync(
+        TrackingNumber trackingNumber,
+        CancellationToken cancellationToken);
+
     Task AddAsync(Shipment shipment, CancellationToken cancellationToken);
 }

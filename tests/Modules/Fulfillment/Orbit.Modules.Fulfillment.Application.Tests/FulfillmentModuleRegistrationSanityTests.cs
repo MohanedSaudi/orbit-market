@@ -3,8 +3,13 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Fulfillment.Application.Abstractions;
+using Orbit.Modules.Fulfillment.Application.Shipments.CreateShipment;
+using Orbit.Modules.Fulfillment.Application.Shipments.ListVendorShipments;
+using Orbit.Modules.Fulfillment.Application.Shipments.ProcessCourierWebhook;
+using Orbit.Modules.Fulfillment.Application.Shipments.TrackShipment;
 using Orbit.Modules.Fulfillment.Contracts;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Fulfillment.Domain.Shipments;
@@ -32,10 +37,17 @@ public sealed class FulfillmentModuleRegistrationSanityTests
 
         Assert.NotNull(scope.ServiceProvider.GetService<IShipmentRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPendingShipmentRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IShipmentReadRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ICourierWebhookInbox>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentStoreAccessGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentApi>());
         Assert.NotNull(scope.ServiceProvider.GetService<IFulfillmentUnitOfWork>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICourierGatewayFactory>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICourierWebhookVerifier>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<CreateShipmentCommand, Result<CreateShipmentResponse>>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<ProcessCourierWebhookCommand, Result<ProcessCourierWebhookResult>>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<TrackShipmentQuery, Result<TrackShipmentResponse>>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<ListVendorShipmentsQuery, Result<ListVendorShipmentsResponse>>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>>());
 
         ICourierGatewayFactory courierFactory = scope.ServiceProvider.GetRequiredService<ICourierGatewayFactory>();
