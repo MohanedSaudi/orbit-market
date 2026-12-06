@@ -750,6 +750,24 @@
           "Orbit.Modules.Pricing.Contracts": "[1.0.0, )"
         }
       },
+      "orbit.modules.reporting": {
+        "type": "Project",
+        "dependencies": {
+          "Dapper": "[2.1.100, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reporting.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.reporting.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.vendors.application": {
         "type": "Project",
         "dependencies": {
@@ -804,6 +822,7 @@
           "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Payments.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Pricing.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Reporting": "[1.0.0, )",
           "Orbit.Modules.Vendors.Infrastructure": "[1.0.0, )",
           "Orbit.ServiceDefaults": "[1.0.0, )"
         }

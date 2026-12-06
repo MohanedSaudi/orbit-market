@@ -2,17 +2,39 @@ using System.Data.Common;
 
 using Dapper;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 
 namespace Orbit.Modules.Reporting.Projections;
 
-internal sealed class GmvProjection(
-    IConsumerTransactionAccessor txAccessor,
-    IDbConnectionFactory connectionFactory,
-    TimeProvider timeProvider)
+internal sealed class GmvProjection : IGmvReader
 {
     private const string ProjectionName = "daily_gmv";
+
+    private readonly IConsumerTransactionAccessor? _txAccessor;
+    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly TimeProvider _timeProvider;
+
+    [ActivatorUtilitiesConstructor]
+    public GmvProjection(
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider,
+        IConsumerTransactionAccessor? txAccessor = null)
+    {
+        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _txAccessor = txAccessor;
+    }
+
+    public GmvProjection(
+        IConsumerTransactionAccessor txAccessor,
+        IDbConnectionFactory connectionFactory,
+        TimeProvider timeProvider)
+        : this(connectionFactory, timeProvider, txAccessor ?? throw new ArgumentNullException(nameof(txAccessor)))
+    {
+    }
 
     private const string UpsertSql = """
         INSERT INTO reporting.daily_gmv (
@@ -88,7 +110,7 @@ internal sealed class GmvProjection(
             ? null
             : ReportingFreshness.NormalizeCurrency(currencyCode);
 
-        await using DbConnection conn = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using DbConnection conn = await _connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
         IEnumerable<GmvDbRow> dbRows = await conn.QueryAsync<GmvDbRow>(
             new CommandDefinition(
                 SelectRangeSql,
@@ -112,7 +134,7 @@ internal sealed class GmvProjection(
                 r.LastProjectedAt)),
         ];
 
-        return ProjectionSnapshot<GmvRow>.Create(rows, r => r.LastProjectedAt, timeProvider.GetUtcNow());
+        return ProjectionSnapshot<GmvRow>.Create(rows, r => r.LastProjectedAt, _timeProvider.GetUtcNow());
     }
 
     private async Task UpsertAsync(
@@ -125,8 +147,10 @@ internal sealed class GmvProjection(
         string eventType,
         CancellationToken cancellationToken)
     {
-        DateTimeOffset projectedAt = timeProvider.GetUtcNow();
-        await txAccessor.ExecuteAsync(
+        IConsumerTransactionAccessor tx = _txAccessor
+            ?? throw new InvalidOperationException("An active IConsumerTransactionAccessor is required for projection writes.");
+        DateTimeOffset projectedAt = _timeProvider.GetUtcNow();
+        await tx.ExecuteAsync(
             UpsertSql,
             new
             {
