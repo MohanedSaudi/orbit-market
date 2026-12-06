@@ -3,6 +3,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Ledger.Events;
 using Orbit.Modules.Payments.Domain.PaymentIntents.Events;
+using Orbit.Modules.Payments.Domain.Reconciliation.Events;
 
 namespace Orbit.Modules.Payments.Infrastructure.Messaging;
 
@@ -128,6 +129,21 @@ internal sealed class PaymentsOutboxEventMapper : IOutboxEventMapper
                     e.Amount.MinorUnits,
                     e.Amount.Currency.Code,
                     e.Reason),
+                e.Version),
+
+            ReconciliationDiscrepancyFoundDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.ReconciliationDiscrepancyFound,
+                new ReconciliationDiscrepancyFoundIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ReconciliationRunId.Value,
+                    e.ReportDate,
+                    e.ProviderName,
+                    e.Currency.Code,
+                    e.DiscrepancyCount,
+                    e.LedgerNetMinorUnits,
+                    e.ProviderNetMinorUnits,
+                    e.TotalAbsoluteVarianceMinorUnits),
                 e.Version),
 
             _ => null,

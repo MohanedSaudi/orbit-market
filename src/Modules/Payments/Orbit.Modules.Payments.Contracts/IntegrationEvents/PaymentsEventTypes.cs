@@ -11,4 +11,5 @@ public static class PaymentsEventTypes
     public const string CommissionCharged = "payments.commission-charged";
     public const string VendorBalanceCredited = "payments.vendor-balance-credited";
     public const string LedgerReversalPosted = "payments.ledger-reversal-posted";
+    public const string ReconciliationDiscrepancyFound = "payments.reconciliation-discrepancy-found";
 }

@@ -5,6 +5,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Domain.Payouts;
+using Orbit.Modules.Payments.Domain.Reconciliation;
 using Orbit.Modules.Payments.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Payments.Infrastructure.Persistence;
@@ -30,6 +31,10 @@ internal sealed class PaymentsDbContext(
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 
     public DbSet<BankAccount> VendorBankAccounts => Set<BankAccount>();
+
+    public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
+
+    public DbSet<Discrepancy> ReconciliationDiscrepancies => Set<Discrepancy>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {

@@ -54,10 +54,24 @@ public static class PaymentsConsumers
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
-        registry.Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, version: 1);
-        registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
+        RegisterIfAbsent<OrderCancelledIntegrationEvent>(registry, OrderingEventTypes.OrderCancelled, version: 1);
+        RegisterIfAbsent<ReturnWindowClosedIntegrationEvent>(registry, OrderingEventTypes.ReturnWindowClosed, version: 1);
+        RegisterIfAbsent<ShipmentCreatedIntegrationEvent>(registry, FulfillmentEventTypes.ShipmentCreated, version: 1);
 
         return registry;
+    }
+
+    private static void RegisterIfAbsent<TEvent>(
+        IntegrationEventTypeRegistry registry,
+        string eventType,
+        int version)
+        where TEvent : class
+    {
+        if (registry.TryResolve(eventType, version, out Type? existing) && existing == typeof(TEvent))
+        {
+            return;
+        }
+
+        registry.Register<TEvent>(eventType, version);
     }
 }

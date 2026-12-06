@@ -12,7 +12,9 @@ using Orbit.BuildingBlocks.Application.Errors;
 using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Payouts;
+using Orbit.Modules.Payments.Presentation.Ledger;
 using Orbit.Modules.Payments.Presentation.Payouts;
+using Orbit.Modules.Payments.Presentation.Reconciliation;
 using Orbit.Modules.Payments.Presentation.Webhooks;
 using Orbit.Modules.Vendors.Contracts;
 
@@ -123,8 +125,8 @@ public static class PaymentsEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        // Per AR-04, internal payment & direct ledger-mutation commands (AuthorizePayment, CapturePayment,
-        // VoidAuthorization, PostJournalEntry, ReleaseEscrow, ChargeCommission) are never exposed over HTTP.
+        // Per AR-04, internal payment, job & direct ledger-mutation commands (AuthorizePayment, CapturePayment,
+        // VoidAuthorization, PostJournalEntry, ReleaseEscrow, ChargeCommission, RunReconciliation) are never exposed over HTTP.
         RouteGroupBuilder group = endpoints
             .MapGroup("/api/v1/payments")
             .WithTags("Payments");
@@ -132,6 +134,8 @@ public static class PaymentsEndpoints
         group.MapProviderWebhookEndpoint();
         group.MapChangeBankDetailsEndpoint();
         group.MapExportVendorPayoutsEndpoint();
+        group.MapGetTrialBalanceEndpoint();
+        group.MapGetReconciliationReportEndpoint();
 
         return group;
     }

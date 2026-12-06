@@ -4,6 +4,7 @@ using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Logging;
 
 using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Reconciliation;
 
 namespace Orbit.Modules.Payments.Application.Abstractions;
 
@@ -29,6 +30,21 @@ internal static partial class PaymentsApplicationTelemetry
         "orbit.payments.payout_exports",
         unit: "{export}",
         description: "R1 manual vendor payout CSV exports executed by Finance.");
+
+    public static readonly Counter<long> TrialBalanceQueries = Meter.CreateCounter<long>(
+        "orbit.payments.trial_balance.queries",
+        unit: "{query}",
+        description: "As-of trial balance queries executed directly against the ledger.");
+
+    public static readonly Counter<long> ReconciliationRuns = Meter.CreateCounter<long>(
+        "orbit.payments.reconciliation.runs",
+        unit: "{run}",
+        description: "Daily provider-to-ledger reconciliation runs by outcome.");
+
+    public static readonly Counter<long> ReconciliationDiscrepancies = Meter.CreateCounter<long>(
+        "orbit.payments.reconciliation.discrepancies",
+        unit: "{discrepancy}",
+        description: "Total provider-to-ledger reconciliation discrepancies detected.");
 
     [LoggerMessage(
         EventId = 4601,
@@ -167,4 +183,66 @@ internal static partial class PaymentsApplicationTelemetry
         int blockedCoolingOffCount,
         int missingBankAccountCount,
         long totalEligibleMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4613,
+        Level = LogLevel.Information,
+        Message = "Computed ledger trial balance. Currency={CurrencyCode} AsOfUtc={AsOfUtc} AccountCount={AccountCount} TotalDebitsMinorUnits={TotalDebitsMinorUnits} TotalCreditsMinorUnits={TotalCreditsMinorUnits}")]
+    public static partial void TrialBalanceComputed(
+        ILogger logger,
+        string currencyCode,
+        DateTimeOffset asOfUtc,
+        int accountCount,
+        long totalDebitsMinorUnits,
+        long totalCreditsMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4614,
+        Level = LogLevel.Error,
+        Message = "Imbalanced ledger trial balance detected. Currency={CurrencyCode} AsOfUtc={AsOfUtc} TotalDebitsMinorUnits={TotalDebitsMinorUnits} TotalCreditsMinorUnits={TotalCreditsMinorUnits}")]
+    public static partial void TrialBalanceImbalanced(
+        ILogger logger,
+        string currencyCode,
+        DateTimeOffset asOfUtc,
+        long totalDebitsMinorUnits,
+        long totalCreditsMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4615,
+        Level = LogLevel.Information,
+        Message = "Completed daily reconciliation. RunId={ReconciliationRunId} ReportDate={ReportDate} Provider={ProviderName} Currency={CurrencyCode} Status={Status} LedgerItems={LedgerItemCount} ProviderItems={ProviderItemCount} DiscrepancyCount={DiscrepancyCount}")]
+    public static partial void ReconciliationCompleted(
+        ILogger logger,
+        Guid reconciliationRunId,
+        DateOnly reportDate,
+        string providerName,
+        string currencyCode,
+        ReconciliationStatus status,
+        int ledgerItemCount,
+        int providerItemCount,
+        int discrepancyCount);
+
+    [LoggerMessage(
+        EventId = 4616,
+        Level = LogLevel.Warning,
+        Message = "Reconciliation discrepancies detected. RunId={ReconciliationRunId} ReportDate={ReportDate} Provider={ProviderName} Currency={CurrencyCode} DiscrepancyCount={DiscrepancyCount} LedgerNetMinorUnits={LedgerNetMinorUnits} ProviderNetMinorUnits={ProviderNetMinorUnits}")]
+    public static partial void ReconciliationDiscrepanciesDetected(
+        ILogger logger,
+        Guid reconciliationRunId,
+        DateOnly reportDate,
+        string providerName,
+        string currencyCode,
+        int discrepancyCount,
+        long ledgerNetMinorUnits,
+        long providerNetMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4617,
+        Level = LogLevel.Information,
+        Message = "Daily reconciliation Hangfire job completed. ReportDate={ReportDate} RunsExecuted={RunsExecuted} TotalDiscrepanciesFound={TotalDiscrepanciesFound}")]
+    public static partial void ReconciliationJobCompleted(
+        ILogger logger,
+        DateOnly reportDate,
+        int runsExecuted,
+        int totalDiscrepanciesFound);
 }
