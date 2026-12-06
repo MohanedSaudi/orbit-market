@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bootstrap\Orbit.Worker\Orbit.Worker.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalog\Orbit.Modules.Catalog.Contracts\Orbit.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Infrastructure\Orbit.Modules.Fulfillment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Presentation\Orbit.Modules.Fulfillment.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\Orbit.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\Orbit.Modules.Inventory.Presentation\Orbit.Modules.Inventory.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\Orbit.Modules.Ordering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Presentation\Orbit.Modules.Ordering.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\Orbit.Modules.Payments.Infrastructure\Orbit.Modules.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\Orbit.Modules.Payments.Presentation\Orbit.Modules.Payments.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\Orbit.Modules.Pricing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Presentation\Orbit.Modules.Pricing.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\Orbit.Modules.Vendors.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Vendors\Orbit.Modules.Vendors.Presentation\Orbit.Modules.Vendors.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

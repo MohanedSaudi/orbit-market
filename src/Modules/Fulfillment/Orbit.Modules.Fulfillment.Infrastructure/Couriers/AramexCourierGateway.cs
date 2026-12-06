@@ -86,7 +86,7 @@ internal sealed class AramexCourierGateway(
 
         if (response.Value is null)
         {
-            string stubTracking = $"ARX-{request.SubOrderId.ToString("N")[..12].ToUpperInvariant()}";
+            string stubTracking = $"ARX-{request.SubOrderId.ToString("N")[^12..].ToUpperInvariant()}";
             return Result.Success(new CourierBookingResult(
                 Code,
                 stubTracking,

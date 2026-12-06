@@ -38,6 +38,29 @@ public sealed class CourierGatewayTests
         Assert.True(TrackingNumber.Create(result.Value.CarrierCode, result.Value.TrackingNumber).IsSuccess);
     }
 
+    [Theory]
+    [InlineData("BOSTA")]
+    [InlineData("ARAMEX")]
+    public async Task CreateShipmentAsync_StubMode_SameMillisecondUuidV7SubOrders_ProducesDistinctTrackingNumbers(
+        string carrierCode)
+    {
+        CourierGatewayFactory factory = CreateFactory(new FulfillmentOptions { Mode = CourierGatewayMode.Stub });
+        DateTimeOffset frozenMs = new(2026, 12, 6, 10, 0, 0, TimeSpan.Zero);
+        Guid subOrderA = Guid.CreateVersion7(frozenMs);
+        Guid subOrderB = Guid.CreateVersion7(frozenMs);
+
+        Result<CourierBookingResult> first = await factory.CreateShipmentAsync(
+            BuildRequest(carrierCode: carrierCode, subOrderId: subOrderA, idempotencyKey: "idem-a"),
+            CancellationToken.None);
+        Result<CourierBookingResult> second = await factory.CreateShipmentAsync(
+            BuildRequest(carrierCode: carrierCode, subOrderId: subOrderB, idempotencyKey: "idem-b"),
+            CancellationToken.None);
+
+        Assert.True(first.IsSuccess);
+        Assert.True(second.IsSuccess);
+        Assert.NotEqual(first.Value.TrackingNumber, second.Value.TrackingNumber);
+    }
+
     [Fact]
     public async Task CreateShipmentAsync_BostaSandbox_SendsAuthAndIdempotencyKeyAndMapsResponse()
     {
@@ -206,9 +229,10 @@ public sealed class CourierGatewayTests
     private static CourierBookingRequest BuildRequest(
         string? carrierCode = "BOSTA",
         string? manualTrackingNumber = null,
-        string idempotencyKey = "idem-suborder-1") =>
+        string idempotencyKey = "idem-suborder-1",
+        Guid? subOrderId = null) =>
         new(
-            SubOrderId,
+            subOrderId ?? SubOrderId,
             StoreId,
             carrierCode,
             new CourierAddress("Mona Hassan", "+201001234567", "15 Tahrir St", null, "Cairo", "EG-C", "11511", "EG"),
