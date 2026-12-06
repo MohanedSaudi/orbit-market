@@ -7,6 +7,7 @@ using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
@@ -39,8 +40,11 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IProviderWebhookVerifier>());
         Assert.NotNull(scope.ServiceProvider.GetService<IProviderWebhookInbox>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPlatformLedgerAccountProvider>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ISettlementLedgerAccountProvider>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ILedgerReadRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<PaymentLedgerPoster>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderCancelledIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>>());
 
         IntegrationEventTypeRegistry registry = new();
@@ -49,8 +53,12 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PaymentAuthorized));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PaymentCaptured));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.RefundIssued));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.EscrowReleased));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.CommissionCharged));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.VendorBalanceCredited));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.LedgerReversalPosted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnWindowClosed));
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
 
         string triggerSql = BalanceCheckTriggerSql.LoadUpSql();

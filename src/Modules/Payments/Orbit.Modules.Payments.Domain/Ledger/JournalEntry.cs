@@ -231,4 +231,115 @@ internal sealed class JournalEntry : AggregateRoot<JournalEntryId>
             timeProvider: timeProvider,
             reversedEntryId: Id);
     }
+
+    public static Result<JournalEntry> PostCommissionCharge(
+        Guid subOrderId,
+        Guid vendorId,
+        LedgerAccountId escrowAccountId,
+        LedgerAccountId commissionRevenueAccountId,
+        Money commissionAmount,
+        string idempotencyKey,
+        string description,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(escrowAccountId);
+        ArgumentNullException.ThrowIfNull(commissionRevenueAccountId);
+        ArgumentNullException.ThrowIfNull(commissionAmount);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (subOrderId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidReference;
+        }
+
+        if (vendorId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidOwnerId;
+        }
+
+        Result<JournalEntry> entryResult = Post(
+            referenceType: "CommissionCharge",
+            referenceId: subOrderId.ToString("D"),
+            idempotencyKey: idempotencyKey,
+            description: description,
+            lines:
+            [
+                JournalLineInput.Debit(escrowAccountId, commissionAmount, "Escrow debited for platform commission"),
+                JournalLineInput.Credit(commissionRevenueAccountId, commissionAmount, "Platform commission revenue"),
+            ],
+            timeProvider: timeProvider);
+
+        if (entryResult.IsFailure)
+        {
+            return entryResult.Error;
+        }
+
+        JournalEntry entry = entryResult.Value;
+        entry.RaiseDomainEvent(new CommissionChargedDomainEvent(
+            entry.Id,
+            subOrderId,
+            vendorId,
+            commissionAmount,
+            timeProvider));
+
+        return Result.Success(entry);
+    }
+
+    public static Result<JournalEntry> PostEscrowRelease(
+        Guid subOrderId,
+        Guid vendorId,
+        LedgerAccountId escrowAccountId,
+        LedgerAccountId vendorPayableAccountId,
+        Money releaseAmount,
+        string idempotencyKey,
+        string description,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(escrowAccountId);
+        ArgumentNullException.ThrowIfNull(vendorPayableAccountId);
+        ArgumentNullException.ThrowIfNull(releaseAmount);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (subOrderId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidReference;
+        }
+
+        if (vendorId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidOwnerId;
+        }
+
+        Result<JournalEntry> entryResult = Post(
+            referenceType: "EscrowRelease",
+            referenceId: subOrderId.ToString("D"),
+            idempotencyKey: idempotencyKey,
+            description: description,
+            lines:
+            [
+                JournalLineInput.Debit(escrowAccountId, releaseAmount, "Escrow released after return window"),
+                JournalLineInput.Credit(vendorPayableAccountId, releaseAmount, "Vendor payable credited"),
+            ],
+            timeProvider: timeProvider);
+
+        if (entryResult.IsFailure)
+        {
+            return entryResult.Error;
+        }
+
+        JournalEntry entry = entryResult.Value;
+        entry.RaiseDomainEvent(new EscrowReleasedDomainEvent(
+            entry.Id,
+            subOrderId,
+            vendorId,
+            releaseAmount,
+            timeProvider));
+        entry.RaiseDomainEvent(new VendorBalanceCreditedDomainEvent(
+            entry.Id,
+            vendorId,
+            releaseAmount,
+            timeProvider));
+
+        return Result.Success(entry);
+    }
 }

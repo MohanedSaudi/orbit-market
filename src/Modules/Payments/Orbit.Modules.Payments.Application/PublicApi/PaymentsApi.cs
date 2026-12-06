@@ -1,5 +1,7 @@
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Payments.Application.Ledger.GetTrialBalance;
+using Orbit.Modules.Payments.Application.Ledger.GetVendorBalance;
 using Orbit.Modules.Payments.Application.PaymentIntents.AuthorizePayment;
 using Orbit.Modules.Payments.Application.PaymentIntents.CapturePayment;
 using Orbit.Modules.Payments.Application.PaymentIntents.RefundPayment;
@@ -130,28 +132,38 @@ internal sealed class PaymentsApi(
             intent.UpdatedAt);
     }
 
-    public Task<VendorBalanceDto?> GetVendorBalanceAsync(
+    public async Task<VendorBalanceDto?> GetVendorBalanceAsync(
         Guid vendorId,
         string currencyCode,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<VendorBalanceDto?>(null);
+        if (vendorId == Guid.Empty || string.IsNullOrWhiteSpace(currencyCode))
+        {
+            return null;
+        }
+
+        Result<VendorBalanceDto?> result = await dispatcher
+            .SendAsync(new GetVendorBalanceQuery(vendorId, currencyCode.Trim()), cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess ? result.Value : null;
     }
 
-    public Task<TrialBalanceDto> GetTrialBalanceAsync(
+    public async Task<TrialBalanceDto> GetTrialBalanceAsync(
         DateTimeOffset asOfUtc,
         string currencyCode,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         DateTimeOffset effectiveAsOf = asOfUtc == default ? timeProvider.GetUtcNow() : asOfUtc.ToUniversalTime();
-        return Task.FromResult(new TrialBalanceDto(
-            effectiveAsOf,
-            string.IsNullOrWhiteSpace(currencyCode) ? "EGP" : currencyCode.Trim().ToUpperInvariant(),
-            0,
-            0,
-            []));
+        string normalizedCurrency = string.IsNullOrWhiteSpace(currencyCode) ? "EGP" : currencyCode.Trim().ToUpperInvariant();
+
+        Result<TrialBalanceDto> result = await dispatcher
+            .SendAsync(new GetTrialBalanceQuery(effectiveAsOf, normalizedCurrency), cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : new TrialBalanceDto(effectiveAsOf, normalizedCurrency, 0, 0, []);
     }
 
     private static PaymentOperationResultDto ToOperationResult(

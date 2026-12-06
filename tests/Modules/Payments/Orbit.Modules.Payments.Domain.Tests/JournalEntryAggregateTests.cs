@@ -206,4 +206,108 @@ public sealed class JournalEntryAggregateTests
         Assert.True(doubleReversal.IsFailure);
         Assert.Equal(LedgerErrors.CannotReverseReversal, doubleReversal.Error);
     }
+
+    [Fact]
+    public void PostCommissionCharge_CreatesBalancedEntryAndRaisesCommissionChargedEvent()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+        Guid subOrderId = Guid.CreateVersion7();
+        Guid vendorId = Guid.CreateVersion7();
+        LedgerAccountId escrowId = LedgerAccountId.New(clock);
+        LedgerAccountId commissionRevenueId = LedgerAccountId.New(clock);
+
+        Result<JournalEntry> result = JournalEntry.PostCommissionCharge(
+            subOrderId,
+            vendorId,
+            escrowId,
+            commissionRevenueId,
+            Egp(1_250),
+            $"commission:{subOrderId:N}",
+            "R1 commission charge",
+            clock);
+
+        Assert.True(result.IsSuccess);
+        JournalEntry entry = result.Value;
+        Assert.Equal("CommissionCharge", entry.ReferenceType);
+        Assert.Equal(subOrderId.ToString("D"), entry.ReferenceId);
+        Assert.Equal(Egp(1_250), entry.TotalDebits);
+        Assert.Equal(Egp(1_250), entry.TotalCredits);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == escrowId && l.Debit.MinorUnits == 1_250);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == commissionRevenueId && l.Credit.MinorUnits == 1_250);
+
+        CommissionChargedDomainEvent ev = Assert.Single(entry.DomainEvents.OfType<CommissionChargedDomainEvent>());
+        Assert.Equal(entry.Id, ev.JournalEntryId);
+        Assert.Equal(subOrderId, ev.SubOrderId);
+        Assert.Equal(vendorId, ev.VendorId);
+        Assert.Equal(Egp(1_250), ev.CommissionAmount);
+    }
+
+    [Fact]
+    public void PostEscrowRelease_CreatesBalancedEntryAndRaisesEscrowReleasedAndVendorBalanceCreditedEvents()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+        Guid subOrderId = Guid.CreateVersion7();
+        Guid vendorId = Guid.CreateVersion7();
+        LedgerAccountId escrowId = LedgerAccountId.New(clock);
+        LedgerAccountId vendorPayableId = LedgerAccountId.New(clock);
+
+        Result<JournalEntry> result = JournalEntry.PostEscrowRelease(
+            subOrderId,
+            vendorId,
+            escrowId,
+            vendorPayableId,
+            Egp(13_750),
+            $"escrow-release:{subOrderId:N}",
+            "Release escrow to vendor payable",
+            clock);
+
+        Assert.True(result.IsSuccess);
+        JournalEntry entry = result.Value;
+        Assert.Equal("EscrowRelease", entry.ReferenceType);
+        Assert.Equal(subOrderId.ToString("D"), entry.ReferenceId);
+        Assert.Equal(Egp(13_750), entry.TotalDebits);
+        Assert.Equal(Egp(13_750), entry.TotalCredits);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == escrowId && l.Debit.MinorUnits == 13_750);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == vendorPayableId && l.Credit.MinorUnits == 13_750);
+
+        EscrowReleasedDomainEvent released = Assert.Single(entry.DomainEvents.OfType<EscrowReleasedDomainEvent>());
+        Assert.Equal(entry.Id, released.JournalEntryId);
+        Assert.Equal(subOrderId, released.SubOrderId);
+        Assert.Equal(vendorId, released.VendorId);
+        Assert.Equal(Egp(13_750), released.Amount);
+
+        VendorBalanceCreditedDomainEvent credited = Assert.Single(entry.DomainEvents.OfType<VendorBalanceCreditedDomainEvent>());
+        Assert.Equal(entry.Id, credited.JournalEntryId);
+        Assert.Equal(vendorId, credited.VendorId);
+        Assert.Equal(Egp(13_750), credited.Amount);
+    }
+
+    [Fact]
+    public void PostCommissionChargeAndEscrowRelease_RejectEmptyIdentifiersAndZeroAmounts()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+        LedgerAccountId a1 = LedgerAccountId.New(clock);
+        LedgerAccountId a2 = LedgerAccountId.New(clock);
+        Guid validId = Guid.CreateVersion7();
+
+        Assert.Equal(
+            LedgerErrors.InvalidReference,
+            JournalEntry.PostCommissionCharge(Guid.Empty, validId, a1, a2, Egp(100), "k1", "desc", clock).Error);
+        Assert.Equal(
+            LedgerErrors.InvalidOwnerId,
+            JournalEntry.PostCommissionCharge(validId, Guid.Empty, a1, a2, Egp(100), "k2", "desc", clock).Error);
+        Assert.Equal(
+            LedgerErrors.InvalidLineAmount,
+            JournalEntry.PostCommissionCharge(validId, validId, a1, a2, Money.Zero(Currency.Egp), "k3", "desc", clock).Error);
+
+        Assert.Equal(
+            LedgerErrors.InvalidReference,
+            JournalEntry.PostEscrowRelease(Guid.Empty, validId, a1, a2, Egp(100), "k4", "desc", clock).Error);
+        Assert.Equal(
+            LedgerErrors.InvalidOwnerId,
+            JournalEntry.PostEscrowRelease(validId, Guid.Empty, a1, a2, Egp(100), "k5", "desc", clock).Error);
+        Assert.Equal(
+            LedgerErrors.InvalidLineAmount,
+            JournalEntry.PostEscrowRelease(validId, validId, a1, a2, Money.Zero(Currency.Egp), "k6", "desc", clock).Error);
+    }
 }

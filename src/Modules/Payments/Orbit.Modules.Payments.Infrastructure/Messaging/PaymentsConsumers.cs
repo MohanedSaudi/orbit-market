@@ -22,6 +22,7 @@ public static class PaymentsConsumers
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>, OnReturnWindowClosedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
@@ -32,6 +33,7 @@ public static class PaymentsConsumers
             routingKeys:
             [
                 OrderingEventTypes.OrderCancelled,
+                OrderingEventTypes.ReturnWindowClosed,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
@@ -53,6 +55,7 @@ public static class PaymentsConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, version: 1);
         registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
 
         return registry;
