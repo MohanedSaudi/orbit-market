@@ -26,6 +26,18 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    path: 'dashboard',
+    loadChildren: () =>
+      import('./dashboard/dashboard.routes').then(
+        (m) => m.VENDOR_DASHBOARD_ROUTES,
+      ),
+  },
+  {
+    path: 'payouts',
+    loadChildren: () =>
+      import('./payouts/payouts.routes').then((m) => m.VENDOR_PAYOUTS_ROUTES),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'onboarding',

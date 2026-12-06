@@ -1,0 +1,232 @@
+<section
+  class="vendor-dashboard-page"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  aria-labelledby="vendor-dashboard-heading"
+>
+  <header class="page-header">
+    <div>
+      <h2 id="vendor-dashboard-heading">{{ t('dashboard.title') }}</h2>
+      <p class="subtitle">{{ t('dashboard.subtitle') }}</p>
+    </div>
+    <a
+      class="btn-link"
+      [routerLink]="
+        activeStoreId() ? ['/payouts', activeStoreId()] : ['/payouts']
+      "
+    >
+      {{ t('dashboard.manageBankLink') }}
+    </a>
+  </header>
+
+  <form class="filter-bar" (submit)="$event.preventDefault(); submitLoad()">
+    <label class="field">
+      <span>{{ t('dashboard.storeIdLabel') }}</span>
+      <input
+        type="text"
+        [value]="storeIdInput()"
+        (input)="onInput('storeId', $event)"
+        data-testid="dashboard-store-id-input"
+      />
+    </label>
+    <label class="field field-compact">
+      <span>{{ t('dashboard.currencyLabel') }}</span>
+      <select [value]="currency()" (change)="onInput('currency', $event)">
+        <option value="EGP">EGP</option>
+        <option value="SAR">SAR</option>
+        <option value="AED">AED</option>
+        <option value="KWD">KWD</option>
+      </select>
+    </label>
+    <label class="field field-compact">
+      <span>{{ t('dashboard.fromDateLabel') }}</span>
+      <input
+        type="date"
+        [value]="fromDate()"
+        (input)="onInput('fromDate', $event)"
+      />
+    </label>
+    <label class="field field-compact">
+      <span>{{ t('dashboard.toDateLabel') }}</span>
+      <input
+        type="date"
+        [value]="toDate()"
+        (input)="onInput('toDate', $event)"
+      />
+    </label>
+    <button type="submit" class="btn-primary" [disabled]="loading()">
+      {{ t('dashboard.loadAction') }}
+    </button>
+    @if (activeStoreId()) {
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="dashboard-refresh-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+      >
+        {{ t('dashboard.refreshAction') }}
+      </button>
+    }
+  </form>
+
+  @if (errorMessage(); as error) {
+    <div class="alert alert-error" role="alert" data-testid="dashboard-error">
+      {{ error }}
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="subtitle" role="status">{{ t('dashboard.loading') }}</p>
+  }
+
+  @if (dashboard(); as data) {
+    <div class="as-of-bar" data-testid="dashboard-as-of" aria-live="polite">
+      <span>{{ t('dashboard.asOfLabel') }}:</span>
+      <time [attr.datetime]="data.asOfUtc">{{ timestamp(data.asOfUtc) }}</time>
+      <span
+        class="badge"
+        [class.badge-fresh]="data.isFresh"
+        [class.badge-stale]="!data.isFresh"
+      >
+        {{
+          data.isFresh ? t('dashboard.freshBadge') : t('dashboard.staleBadge')
+        }}
+      </span>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="panel" data-testid="today-sales-card">
+        <h3>{{ t('dashboard.todaySalesTitle') }}</h3>
+        <dl class="metric-list">
+          <div>
+            <dt>{{ t('dashboard.grossSales') }}</dt>
+            <dd>
+              {{
+                money(data.todaySales.grossSalesMinorUnits, data.currencyCode)
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.netSales') }}</dt>
+            <dd>
+              {{ money(data.todaySales.netSalesMinorUnits, data.currencyCode) }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.ordersCompleted') }}</dt>
+            <dd>{{ data.todaySales.completedOrderCount }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel" data-testid="period-sales-card">
+        <h3>{{ t('dashboard.periodSalesTitle') }}</h3>
+        <dl class="metric-list">
+          <div>
+            <dt>{{ t('dashboard.grossSales') }}</dt>
+            <dd>
+              {{
+                money(data.periodSales.grossSalesMinorUnits, data.currencyCode)
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.commission') }}</dt>
+            <dd>
+              {{
+                money(data.periodSales.commissionMinorUnits, data.currencyCode)
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.netSales') }}</dt>
+            <dd>
+              {{
+                money(data.periodSales.netSalesMinorUnits, data.currencyCode)
+              }}
+            </dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel" data-testid="payout-forecast-card">
+        <h3>{{ t('dashboard.payoutForecastTitle') }}</h3>
+        <dl class="metric-list">
+          <div>
+            <dt>{{ t('dashboard.availableForPayout') }}</dt>
+            <dd>
+              {{
+                money(
+                  data.payoutForecast.availableForPayoutMinorUnits,
+                  data.payoutForecast.currencyCode
+                )
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.pendingEscrow') }}</dt>
+            <dd>
+              {{
+                money(
+                  data.payoutForecast.pendingEscrowMinorUnits,
+                  data.payoutForecast.currencyCode
+                )
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('dashboard.projectedNextPayout') }}</dt>
+            <dd>
+              {{
+                money(
+                  data.payoutForecast.projectedNextPayoutMinorUnits,
+                  data.payoutForecast.currencyCode
+                )
+              }}
+            </dd>
+          </div>
+        </dl>
+        <p class="subtitle">
+          {{ t('dashboard.balanceAsOf') }}:
+          <time [attr.datetime]="data.payoutForecast.balanceAsOfUtc">
+            {{ timestamp(data.payoutForecast.balanceAsOfUtc) }}
+          </time>
+        </p>
+      </article>
+    </div>
+
+    <section class="panel" aria-labelledby="daily-sales-heading">
+      <h3 id="daily-sales-heading">{{ t('dashboard.dailySalesTitle') }}</h3>
+      @if (data.dailySales.length === 0) {
+        <p class="subtitle">{{ t('dashboard.emptyDaily') }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table" data-testid="daily-sales-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('dashboard.colDate') }}</th>
+                <th scope="col">{{ t('dashboard.colOrders') }}</th>
+                <th scope="col">{{ t('dashboard.colGross') }}</th>
+                <th scope="col">{{ t('dashboard.colNet') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (point of data.dailySales; track point.saleDate) {
+                <tr data-testid="daily-sales-row">
+                  <td>{{ point.saleDate }}</td>
+                  <td>{{ point.completedOrderCount }}</td>
+                  <td>
+                    {{ money(point.grossSalesMinorUnits, data.currencyCode) }}
+                  </td>
+                  <td>
+                    {{ money(point.netSalesMinorUnits, data.currencyCode) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>
