@@ -114,7 +114,7 @@ public sealed class ListingDetailsAndReadCopyConsumersIntegrationTests(CatalogIn
             payload: JsonSerializer.Serialize(priceChanged, WebJsonOptions));
 
         await fixture.PublishRawEnvelopeToPricingAsync(priceEnvelope, ct);
-        await fixture.WaitForQueueDrainedAsync(CatalogConsumers.PricingQueueName, TimeSpan.FromSeconds(10), ct);
+        await fixture.WaitForCatalogInboxProcessedAsync(priceEventId, TimeSpan.FromSeconds(15), ct);
 
         bool priceUpdated = await CatalogIntegrationFixture.PollUntilAsync(
             async () =>
@@ -152,6 +152,7 @@ public sealed class ListingDetailsAndReadCopyConsumersIntegrationTests(CatalogIn
             payload: JsonSerializer.Serialize(stalePrice, WebJsonOptions));
         await fixture.PublishRawEnvelopeToPricingAsync(staleEnvelope, ct);
         await fixture.PublishRawEnvelopeToPricingAsync(priceEnvelope, ct); // duplicate inbox EventId
+        await fixture.WaitForCatalogInboxProcessedAsync(stalePrice.EventId, TimeSpan.FromSeconds(15), ct);
         await fixture.WaitForQueueDrainedAsync(CatalogConsumers.PricingQueueName, TimeSpan.FromSeconds(10), ct);
 
         using HttpResponseMessage afterStaleResp = await publicClient.GetAsync($"/api/v1/catalog/listings/{published.ProductId:D}", ct);
@@ -194,7 +195,7 @@ public sealed class ListingDetailsAndReadCopyConsumersIntegrationTests(CatalogIn
             payload: JsonSerializer.Serialize(stockAdjusted, WebJsonOptions));
 
         await fixture.PublishRawEnvelopeToInventoryAsync(stockEnvelope, ct);
-        await fixture.WaitForQueueDrainedAsync(CatalogConsumers.InventoryQueueName, TimeSpan.FromSeconds(10), ct);
+        await fixture.WaitForCatalogInboxProcessedAsync(stockAdjusted.EventId, TimeSpan.FromSeconds(15), ct);
 
         bool stockUpdated = await CatalogIntegrationFixture.PollUntilAsync(
             async () =>
@@ -245,7 +246,7 @@ public sealed class ListingDetailsAndReadCopyConsumersIntegrationTests(CatalogIn
             payload: JsonSerializer.Serialize(released, WebJsonOptions));
 
         await fixture.PublishRawEnvelopeToInventoryAsync(releaseEnvelope, ct);
-        await fixture.WaitForQueueDrainedAsync(CatalogConsumers.InventoryQueueName, TimeSpan.FromSeconds(10), ct);
+        await fixture.WaitForCatalogInboxProcessedAsync(released.EventId, TimeSpan.FromSeconds(15), ct);
 
         bool releaseUpdated = await CatalogIntegrationFixture.PollUntilAsync(
             async () =>

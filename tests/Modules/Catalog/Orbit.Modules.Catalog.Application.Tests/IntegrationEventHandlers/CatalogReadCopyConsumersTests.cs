@@ -230,6 +230,57 @@ public sealed class CatalogReadCopyConsumersTests
         Assert.Equal(typeof(ReservationReleasedIntegrationEvent), releasedType);
     }
 
+    [Fact]
+    public async Task OnPriceChanged_WithPostCommitScheduler_DefersCacheInvalidationUntilPostCommit()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid productId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid categoryId = Guid.CreateVersion7();
+        Guid skuId = Guid.CreateVersion7();
+
+        InMemoryListingReadCopyRepository repo = new();
+        repo.SeedSku(skuId, productId, storeId, categoryId);
+        RecordingListingCacheInvalidator invalidator = new();
+        RecordingPostCommitScheduler postCommit = new();
+
+        OnPriceChangedHandler handler = new(
+            repo,
+            invalidator,
+            NullLogger<OnPriceChangedHandler>.Instance,
+            postCommit);
+
+        PriceChangedIntegrationEvent priceChanged = new(
+            Guid.CreateVersion7(),
+            FixedNow,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            storeId,
+            skuId,
+            PreviousUnitPriceMinorUnits: null,
+            NewUnitPriceMinorUnits: 310_000,
+            CurrencyCode: "EGP");
+
+        await handler.HandleAsync(
+            CreateContext(priceChanged, PricingEventTypes.PriceChanged, skuId, aggregateVersion: 4),
+            ct);
+
+        Assert.Empty(invalidator.InvalidatedProducts);
+        Assert.Single(postCommit.Callbacks);
+
+        await postCommit.Callbacks[0](ct);
+
+        Assert.Single(invalidator.InvalidatedProducts);
+        Assert.Equal((productId, storeId, (Guid?)categoryId), invalidator.InvalidatedProducts[0]);
+    }
+
+    private sealed class RecordingPostCommitScheduler : IConsumerPostCommitScheduler
+    {
+        public List<Func<CancellationToken, Task>> Callbacks { get; } = [];
+
+        public void Enqueue(Func<CancellationToken, Task> action) => Callbacks.Add(action);
+    }
+
     private static ConsumeContext<TEvent> CreateContext<TEvent>(
         TEvent message,
         string eventType,

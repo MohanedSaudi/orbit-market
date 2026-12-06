@@ -823,13 +823,24 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
 
         ConsumerTransactionAccessor txAccessor = sp.GetRequiredService<ConsumerTransactionAccessor>();
         ConsumerOutboxContext outboxContext = sp.GetRequiredService<ConsumerOutboxContext>();
+        ConsumerPostCommitScheduler? postCommit = sp.GetService<ConsumerPostCommitScheduler>();
         outboxContext.Set(envelope.CorrelationId, envelope.EventId.ToString("D"), traceParent);
 
         try
         {
-            if (registration.TransactionMode == ConsumerTransactionMode.EfCore)
-            {
-                return await ExecuteEfCoreTransactionAsync(
+            PipelineExecutionOutcome outcome = registration.TransactionMode == ConsumerTransactionMode.EfCore
+                ? await ExecuteEfCoreTransactionAsync(
+                    registration,
+                    sp,
+                    txAccessor,
+                    envelope,
+                    payloadType,
+                    typedPayload,
+                    retryCount,
+                    traceParent,
+                    commandTimeoutSeconds,
+                    cancellationToken).ConfigureAwait(false)
+                : await ExecuteDapperTransactionAsync(
                     registration,
                     sp,
                     txAccessor,
@@ -840,22 +851,17 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
                     traceParent,
                     commandTimeoutSeconds,
                     cancellationToken).ConfigureAwait(false);
+
+            if (outcome == PipelineExecutionOutcome.Processed && postCommit is not null)
+            {
+                await postCommit.FlushAsync(_logger, envelope.EventId, cancellationToken).ConfigureAwait(false);
             }
 
-            return await ExecuteDapperTransactionAsync(
-                registration,
-                sp,
-                txAccessor,
-                envelope,
-                payloadType,
-                typedPayload,
-                retryCount,
-                traceParent,
-                commandTimeoutSeconds,
-                cancellationToken).ConfigureAwait(false);
+            return outcome;
         }
         finally
         {
+            postCommit?.Clear();
             txAccessor.Detach();
             outboxContext.Clear();
 

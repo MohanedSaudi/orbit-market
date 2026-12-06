@@ -18,7 +18,8 @@ internal sealed class OnReservationReleasedHandler(
     IInventoryApi inventoryApi,
     IListingReadCopyRepository readCopyRepository,
     IListingCacheInvalidator cacheInvalidator,
-    ILogger<OnReservationReleasedHandler> logger) : IIntegrationEventHandler<ReservationReleasedIntegrationEvent>
+    ILogger<OnReservationReleasedHandler> logger,
+    IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<ReservationReleasedIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<ReservationReleasedIntegrationEvent> context,
@@ -105,8 +106,14 @@ internal sealed class OnReservationReleasedHandler(
 
         foreach (((Guid productId, Guid storeId), Guid? categoryId) in productsToInvalidate)
         {
-            await cacheInvalidator
-                .InvalidateProductAsync(productId, storeId, categoryId, cancellationToken)
+            await ListingCacheInvalidationHelper
+                .ScheduleOrInvalidateAsync(
+                    cacheInvalidator,
+                    postCommitScheduler,
+                    productId,
+                    storeId,
+                    categoryId,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 

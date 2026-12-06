@@ -22,6 +22,8 @@ public static class MessagingConsumerServiceCollectionExtensions
         services.AddScoped<IConsumerTransactionAccessor>(sp => sp.GetRequiredService<ConsumerTransactionAccessor>());
         services.AddScoped<ConsumerOutboxContext>();
         services.AddScoped<IOutboxContext>(sp => sp.GetRequiredService<ConsumerOutboxContext>());
+        services.AddScoped<ConsumerPostCommitScheduler>();
+        services.AddScoped<IConsumerPostCommitScheduler>(sp => sp.GetRequiredService<ConsumerPostCommitScheduler>());
 
         return services;
     }

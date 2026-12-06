@@ -605,6 +605,29 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
         Assert.True(drained, $"Timed out waiting for queue '{queueName}' to drain.");
     }
 
+    public async Task WaitForCatalogInboxProcessedAsync(
+        Guid eventId,
+        TimeSpan timeout,
+        CancellationToken ct)
+    {
+        bool processed = await PollUntilAsync(
+            async () =>
+            {
+                await using NpgsqlConnection conn = await OpenDbConnectionAsync(ct).ConfigureAwait(false);
+                await using NpgsqlCommand cmd = new(
+                    """SELECT EXISTS (SELECT 1 FROM "catalog".inbox_messages WHERE event_id = @EventId AND processed_at IS NOT NULL);""",
+                    conn);
+                cmd.Parameters.AddWithValue("EventId", eventId);
+                object? result = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+                return result is true;
+            },
+            timeout,
+            TimeSpan.FromMilliseconds(50),
+            ct).ConfigureAwait(false);
+
+        Assert.True(processed, $"Timed out waiting for catalog inbox message '{eventId:D}' to commit.");
+    }
+
     public static async Task<bool> PollUntilAsync(
         Func<Task<bool>> condition,
         TimeSpan timeout,

@@ -305,4 +305,13 @@ internal static partial class ConsumerLog
         string target,
         string eventId,
         string queue);
+
+    [LoggerMessage(
+        EventId = 3218,
+        Level = LogLevel.Warning,
+        Message = "Post-commit consumer callback failed after database commit for event '{EventId}'; continuing without rollback.")]
+    public static partial void PostCommitActionFailed(
+        ILogger logger,
+        Exception exception,
+        Guid eventId);
 }
