@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 
@@ -16,7 +17,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Ledger;
 internal sealed class PlatformLedgerAccountProvider(
     ILedgerAccountRepository ledgerAccountRepository,
     PaymentsDbContext dbContext,
-    TimeProvider timeProvider) : IPlatformLedgerAccountProvider
+    TimeProvider timeProvider) : IPlatformLedgerAccountProvider, ISettlementLedgerAccountProvider
 {
     private const string InsertIfMissingSql = """
         INSERT INTO payments.ledger_accounts (
@@ -33,7 +34,7 @@ internal sealed class PlatformLedgerAccountProvider(
             @Name,
             @AccountType,
             @CurrencyCode,
-            NULL,
+            @OwnerId,
             @CreatedAt)
         ON CONFLICT (code) DO NOTHING;
         """;
@@ -43,6 +44,15 @@ internal sealed class PlatformLedgerAccountProvider(
         FROM payments.ledger_accounts
         WHERE code = @Code;
         """;
+
+    public static string EscrowCode(string currencyCode) =>
+        $"LIABILITY:ESCROW:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string CommissionRevenueCode(string currencyCode) =>
+        $"REVENUE:COMMISSION:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string VendorPayableCode(Guid vendorId, string currencyCode) =>
+        $"LIABILITY:VENDOR_PAYABLE:{vendorId:N}:{currencyCode.Trim()}".ToUpperInvariant();
 
     public async Task<PlatformLedgerAccounts> GetCaptureAndRefundAccountsAsync(
         Currency currency,
@@ -55,16 +65,56 @@ internal sealed class PlatformLedgerAccountProvider(
             name: $"Platform Cash ({currency.Code})",
             accountType: AccountType.Asset,
             currency: currency,
+            ownerId: null,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         LedgerAccountId escrowId = await EnsureAccountAsync(
-            code: $"LIABILITY:ESCROW:{currency.Code}",
+            code: EscrowCode(currency.Code),
             name: $"Buyer Escrow Liability ({currency.Code})",
             accountType: AccountType.Liability,
             currency: currency,
+            ownerId: null,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new PlatformLedgerAccounts(platformCashId, escrowId);
+    }
+
+    public async Task<SettlementLedgerAccounts> GetSettlementAccountsAsync(
+        Guid vendorId,
+        Currency currency,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        if (vendorId == Guid.Empty)
+        {
+            throw new ArgumentException("Vendor identifier cannot be empty.", nameof(vendorId));
+        }
+
+        LedgerAccountId escrowId = await EnsureAccountAsync(
+            code: EscrowCode(currency.Code),
+            name: $"Buyer Escrow Liability ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId commissionRevenueId = await EnsureAccountAsync(
+            code: CommissionRevenueCode(currency.Code),
+            name: $"Platform Commission Revenue ({currency.Code})",
+            accountType: AccountType.Revenue,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId vendorPayableId = await EnsureAccountAsync(
+            code: VendorPayableCode(vendorId, currency.Code),
+            name: $"Vendor Payable {vendorId:D} ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: vendorId,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new SettlementLedgerAccounts(escrowId, commissionRevenueId, vendorPayableId);
     }
 
     private async Task<LedgerAccountId> EnsureAccountAsync(
@@ -72,18 +122,21 @@ internal sealed class PlatformLedgerAccountProvider(
         string name,
         AccountType accountType,
         Currency currency,
+        Guid? ownerId,
         CancellationToken cancellationToken)
     {
+        string normalizedCode = code.Trim().ToUpperInvariant();
+
         // Fast path: read-only lookup leaves hot platform ledger_accounts rows untouched (zero xmin updates).
         LedgerAccount? existing = await ledgerAccountRepository
-            .GetByCodeAsync(code, cancellationToken)
+            .GetByCodeAsync(normalizedCode, cancellationToken)
             .ConfigureAwait(false);
         if (existing is not null)
         {
             return existing.Id;
         }
 
-        // Cold-start path: atomic ON CONFLICT DO NOTHING avoids races under concurrent first-time webhooks.
+        // Cold-start path: atomic ON CONFLICT DO NOTHING avoids races under concurrent settlement/webhooks.
         DbConnection connection = dbContext.Database.GetDbConnection();
         if (connection.State != ConnectionState.Open)
         {
@@ -98,10 +151,11 @@ internal sealed class PlatformLedgerAccountProvider(
             parameters: new
             {
                 Id = candidateId.Value,
-                Code = code,
+                Code = normalizedCode,
                 Name = name,
                 AccountType = accountType.ToString(),
                 CurrencyCode = currency.Code,
+                OwnerId = ownerId,
                 CreatedAt = timeProvider.GetUtcNow(),
             },
             transaction: transaction,
@@ -109,7 +163,7 @@ internal sealed class PlatformLedgerAccountProvider(
 
         Guid resolvedId = await connection.QuerySingleAsync<Guid>(new CommandDefinition(
             commandText: SelectIdByCodeSql,
-            parameters: new { Code = code },
+            parameters: new { Code = normalizedCode },
             transaction: transaction,
             cancellationToken: cancellationToken)).ConfigureAwait(false);
 

@@ -101,4 +101,40 @@ internal static partial class PaymentsApplicationTelemetry
         Guid subOrderId,
         Guid paymentIntentId,
         string reason);
+
+    [LoggerMessage(
+        EventId = 4608,
+        Level = LogLevel.Information,
+        Message = "Posted commission charge. SubOrderId={SubOrderId} VendorId={VendorId} JournalEntryId={JournalEntryId} CommissionMinorUnits={CommissionMinorUnits} Currency={CurrencyCode}")]
+    public static partial void CommissionCharged(
+        ILogger logger,
+        Guid subOrderId,
+        Guid vendorId,
+        Guid journalEntryId,
+        long commissionMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4609,
+        Level = LogLevel.Information,
+        Message = "Posted escrow release. SubOrderId={SubOrderId} VendorId={VendorId} JournalEntryId={JournalEntryId} ReleaseMinorUnits={ReleaseMinorUnits} Currency={CurrencyCode}")]
+    public static partial void EscrowReleased(
+        ILogger logger,
+        Guid subOrderId,
+        Guid vendorId,
+        Guid journalEntryId,
+        long releaseMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4610,
+        Level = LogLevel.Information,
+        Message = "Settled closed return window. SubOrderId={SubOrderId} VendorId={VendorId} CommissionMinorUnits={CommissionMinorUnits} VendorNetMinorUnits={VendorNetMinorUnits} Currency={CurrencyCode}")]
+    public static partial void ReturnWindowSettlementCompleted(
+        ILogger logger,
+        Guid subOrderId,
+        Guid vendorId,
+        long commissionMinorUnits,
+        long vendorNetMinorUnits,
+        string currencyCode);
 }
