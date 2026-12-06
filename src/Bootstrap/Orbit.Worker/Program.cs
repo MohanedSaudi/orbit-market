@@ -6,6 +6,8 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
+using Orbit.Modules.Notifications;
+using Orbit.Modules.Notifications.Jobs;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure;
@@ -36,6 +38,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddNotificationsModule(orbitConnectionString, builder.Configuration);
 
     builder.Services.AddOutboxSchema(
         IdentityModule.ModuleName,
@@ -61,6 +64,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrbitRecurringJob<PaymentsReconciliationWorkerJob>(
         ReconciliationJob.JobId,
         ReconciliationJob.DefaultCronExpression);
+
+    builder.Services.AddOrbitRecurringJob<NotificationsRetryFailedWorkerJob>(
+        RetryFailedNotificationsJob.JobId,
+        RetryFailedNotificationsJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {
@@ -76,6 +83,7 @@ if (!string.IsNullOrWhiteSpace(hangfireConnectionString))
     };
     builder.Configuration.GetSection(HangfireJobOptions.SectionName).Bind(hangfireOptions);
     builder.Services.AddOrbitHangfireWorker(hangfireOptions);
+    builder.Services.AddSingleton<INotificationRetryScheduler, HangfireNotificationRetryScheduler>();
 }
 
 string? rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq");

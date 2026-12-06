@@ -12,6 +12,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
 using Orbit.Modules.Inventory.Infrastructure;
+using Orbit.Modules.Notifications;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Presentation;
 using Orbit.Modules.Payments.Infrastructure;
@@ -90,6 +91,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
+    builder.Services.AddNotificationsModule(orbitConnectionString, builder.Configuration);
 }
 else if (!builder.Environment.IsDevelopment())
 {
