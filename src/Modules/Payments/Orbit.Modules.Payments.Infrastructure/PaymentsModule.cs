@@ -15,14 +15,17 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
+using Orbit.Modules.Payments.Application.Payouts;
 using Orbit.Modules.Payments.Application.PublicApi;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Messaging;
 using Orbit.Modules.Payments.Infrastructure.PaymentIntents;
+using Orbit.Modules.Payments.Infrastructure.Payouts;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Infrastructure.Providers;
 
@@ -46,10 +49,12 @@ public static class PaymentsModule
         if (configuration is not null)
         {
             services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
+            services.Configure<PayoutOptions>(configuration.GetSection(PayoutOptions.SectionName));
         }
         else
         {
             services.AddOptions<PaymentsOptions>();
+            services.AddOptions<PayoutOptions>();
         }
 
         services.AddDbContext<PaymentsDbContext>(options =>
@@ -67,11 +72,13 @@ public static class PaymentsModule
         services.AddScoped<IPaymentIntentRepository, PaymentIntentRepository>();
         services.AddScoped<ILedgerAccountRepository, LedgerAccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
+        services.AddScoped<IBankAccountRepository, BankAccountRepository>();
         services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
         services.AddScoped<PlatformLedgerAccountProvider>();
         services.AddScoped<IPlatformLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ISettlementLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
+        services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
         services.AddScoped<PaymentLedgerPoster>();
         services.AddScoped<IPaymentsApi, PaymentsApi>();
 
@@ -86,8 +93,12 @@ public static class PaymentsModule
         });
 
         services.AddOpenTelemetry()
-            .WithTracing(tracing => tracing.AddSource(PaymentsProviderTelemetry.SourceName))
-            .WithMetrics(metrics => metrics.AddMeter(PaymentsProviderTelemetry.SourceName));
+            .WithTracing(tracing => tracing
+                .AddSource(PaymentsProviderTelemetry.SourceName)
+                .AddSource(PaymentsApplicationTelemetry.SourceName))
+            .WithMetrics(metrics => metrics
+                .AddMeter(PaymentsProviderTelemetry.SourceName)
+                .AddMeter(PaymentsApplicationTelemetry.SourceName));
 
         services.AddPaymentsConsumers();
 
