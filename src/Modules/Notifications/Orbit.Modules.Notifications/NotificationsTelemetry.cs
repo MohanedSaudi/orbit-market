@@ -33,6 +33,16 @@ internal static partial class NotificationsTelemetry
         unit: "{batch}",
         description: "Count of retry job batches executed.");
 
+    public static readonly Counter<long> SuppressedByPreference = Meter.CreateCounter<long>(
+        "orbit.notifications.preferences.suppressed",
+        unit: "{notification}",
+        description: "Count of notifications suppressed by user preferences.");
+
+    public static readonly Counter<long> EventsConsumed = Meter.CreateCounter<long>(
+        "orbit.notifications.consumers.processed",
+        unit: "{event}",
+        description: "Count of integration events processed by Notifications consumers.");
+
     public static string MaskEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -72,4 +82,16 @@ internal static partial class NotificationsTelemetry
         Level = LogLevel.Information,
         Message = "RetryFailedNotificationsJob finished: processed={Processed}, sent={Sent}, rescheduled={Rescheduled}, permanentlyFailed={PermanentlyFailed}")]
     public static partial void RetryJobCompleted(ILogger logger, int processed, int sent, int rescheduled, int permanentlyFailed);
+
+    [LoggerMessage(
+        EventId = 6105,
+        Level = LogLevel.Information,
+        Message = "Suppressed notification for event {EventId} ({EventType}) due to user {UserId} preferences")]
+    public static partial void NotificationSuppressedByPreference(ILogger logger, Guid eventId, string eventType, Guid userId);
+
+    [LoggerMessage(
+        EventId = 6106,
+        Level = LogLevel.Warning,
+        Message = "Skipped notification consumer dispatch for event {EventId} ({EventType}): {Reason}")]
+    public static partial void ConsumerDispatchSkipped(ILogger logger, Guid eventId, string eventType, string reason);
 }

@@ -11,6 +11,7 @@ using OpenTelemetry.Trace;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Notifications.Channels;
+using Orbit.Modules.Notifications.Consumers;
 using Orbit.Modules.Notifications.Contracts;
 using Orbit.Modules.Notifications.Jobs;
 using Orbit.Modules.Notifications.Persistence;
@@ -39,11 +40,13 @@ public static class NotificationsModule
         {
             services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
             services.Configure<NotificationRetryOptions>(configuration.GetSection(NotificationRetryOptions.SectionName));
+            services.Configure<NotificationRoutingOptions>(configuration.GetSection(NotificationRoutingOptions.SectionName));
         }
         else
         {
             services.AddOptions<EmailOptions>();
             services.AddOptions<NotificationRetryOptions>();
+            services.AddOptions<NotificationRoutingOptions>();
         }
 
         services.AddDbContext<NotificationsDbContext>(options =>
@@ -55,6 +58,7 @@ public static class NotificationsModule
             new NpgsqlConnectionFactory(NpgsqlDataSource.Create(connectionString), ownsDataSources: true));
 
         services.AddScoped<INotificationInboxStore, PostgresNotificationInboxStore>();
+        services.AddScoped<INotificationPreferenceStore, PostgresNotificationPreferenceStore>();
         services.AddScoped<ILocalizedTemplateStore, LocalizedTemplateStore>();
 
         services.TryAddSingleton<ISmtpTransport, SmtpClientTransport>();
@@ -71,6 +75,7 @@ public static class NotificationsModule
         services.TryAddSingleton<INotificationRetryScheduler, NoOpNotificationRetryScheduler>();
 
         services.AddScoped<NotificationDispatchService>();
+        services.AddScoped<NotificationConsumerDispatcher>();
         services.AddScoped<INotificationsApi, NotificationsApi>();
         services.AddSingleton<RetryFailedNotificationsJob>();
 

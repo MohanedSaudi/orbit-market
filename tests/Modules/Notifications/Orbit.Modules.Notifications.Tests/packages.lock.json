@@ -575,6 +575,12 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.identity.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.inventory.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.notifications": {
         "type": "Project",
         "dependencies": {
@@ -584,10 +590,24 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
-          "Orbit.Modules.Notifications.Contracts": "[1.0.0, )"
+          "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Notifications.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.notifications.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.vendors.contracts": {
         "type": "Project"
       },
       "FluentValidation": {

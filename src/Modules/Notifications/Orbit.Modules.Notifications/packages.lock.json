@@ -315,7 +315,22 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.identity.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.inventory.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.notifications.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.vendors.contracts": {
         "type": "Project"
       },
       "FluentValidation": {
