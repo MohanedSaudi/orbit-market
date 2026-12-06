@@ -18,6 +18,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             BuildPaymentsModel(modelBuilder);
             BuildVendorBankAccountsModel(modelBuilder);
+            BuildReconciliationModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -253,6 +254,73 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.HasIndex("CoolingOffUntil").HasDatabaseName("ix_vendor_bank_accounts_cooling_off_until");
                     b.HasIndex("VendorId").IsUnique().HasDatabaseName("ux_vendor_bank_accounts_vendor_id");
                     b.ToTable("vendor_bank_accounts", "payments");
+                });
+        }
+
+        internal static void BuildReconciliationModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Reconciliation.ReconciliationRun", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                    b.Property<DateTimeOffset>("ExecutedAt").HasColumnType("timestamp with time zone").HasColumnName("executed_at");
+                    b.Property<int>("LedgerItemCount").HasColumnType("integer").HasColumnName("ledger_item_count");
+                    b.Property<long>("LedgerNetMinorUnits").HasColumnType("bigint").HasColumnName("ledger_net_minor_units");
+                    b.Property<int>("ProviderItemCount").HasColumnType("integer").HasColumnName("provider_item_count");
+                    b.Property<string>("ProviderName").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("provider_name");
+                    b.Property<long>("ProviderNetMinorUnits").HasColumnType("bigint").HasColumnName("provider_net_minor_units");
+                    b.Property<DateOnly>("ReportDate").HasColumnType("date").HasColumnName("report_date");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.HasKey("Id");
+                    b.HasIndex("ExecutedAt", "Id").HasDatabaseName("ix_reconciliation_runs_executed_at_id");
+                    b.HasIndex("ReportDate", "ProviderName", "Currency").IsUnique().HasDatabaseName("ux_reconciliation_runs_date_provider_currency");
+                    b.ToTable("reconciliation_runs", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Reconciliation.Discrepancy", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("description");
+                    b.Property<long>("DifferenceMinorUnits").HasColumnType("bigint").HasColumnName("difference_minor_units");
+                    b.Property<string>("OperationType").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("operation_type");
+                    b.Property<Guid?>("PaymentIntentId").HasColumnType("uuid").HasColumnName("payment_intent_id");
+                    b.Property<string>("ProviderTransactionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("provider_transaction_id");
+                    b.Property<Guid>("ReconciliationRunId").HasColumnType("uuid").HasColumnName("reconciliation_run_id");
+                    b.Property<string>("Type").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("type");
+
+                    b.ComplexProperty<Dictionary<string, object>>("ExpectedLedgerAmount", "Orbit.Modules.Payments.Domain.Reconciliation.Discrepancy.ExpectedLedgerAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("expected_ledger_currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("expected_ledger_minor_units");
+                        });
+
+                    b.ComplexProperty<Dictionary<string, object>>("ProviderReportedAmount", "Orbit.Modules.Payments.Domain.Reconciliation.Discrepancy.ProviderReportedAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("provider_reported_currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("provider_reported_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("ReconciliationRunId").HasDatabaseName("ix_reconciliation_discrepancies_run_id");
+                    b.ToTable("reconciliation_discrepancies", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Reconciliation.Discrepancy", b =>
+                {
+                    b.HasOne("Orbit.Modules.Payments.Domain.Reconciliation.ReconciliationRun", null)
+                        .WithMany("Discrepancies")
+                        .HasForeignKey("ReconciliationRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Reconciliation.ReconciliationRun", b =>
+                {
+                    b.Navigation("Discrepancies");
                 });
         }
     }

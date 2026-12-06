@@ -8,6 +8,8 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
+using Orbit.Modules.Payments.Infrastructure;
+using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Pricing.Infrastructure;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
@@ -23,6 +25,7 @@ builder.Services.AddOrbitPersistence();
 IntegrationEventTypeRegistry eventTypeRegistry = new();
 eventTypeRegistry.RegisterIdentityIntegrationEvents();
 eventTypeRegistry.RegisterOrderingIntegrationEvents();
+eventTypeRegistry.RegisterPaymentsIntegrationEvents();
 builder.Services.AddSingleton<IIntegrationEventTypeRegistry>(eventTypeRegistry);
 
 string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit");
@@ -32,6 +35,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
+    builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
 
     builder.Services.AddOutboxSchema(
         IdentityModule.ModuleName,
@@ -41,6 +45,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
         OrderingModule.ModuleName,
         OrderingModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
+    builder.Services.AddOutboxSchema(
+        PaymentsModule.ModuleName,
+        PaymentsModule.SchemaName,
+        sp => sp.GetRequiredService<IDbConnectionFactory>());
 
     builder.Services.AddOrbitRecurringJob<OrderingExpireCartsWorkerJob>(
         ExpireCartsJob.JobId,
@@ -49,6 +57,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrbitRecurringJob<OrderingCloseReturnWindowsWorkerJob>(
         CloseReturnWindowsJob.JobId,
         CloseReturnWindowsJob.DefaultCronExpression);
+
+    builder.Services.AddOrbitRecurringJob<PaymentsReconciliationWorkerJob>(
+        ReconciliationJob.JobId,
+        ReconciliationJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {

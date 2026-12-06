@@ -42,4 +42,7 @@ internal static class LedgerErrors
 
     public static readonly Error CannotReverseReversal =
         Error.Conflict("Ledger.CannotReverseReversal", "Cannot reverse a journal entry that is itself a reversal.");
+
+    public static readonly Error ImbalancedTrialBalance =
+        Error.Failure("Ledger.ImbalancedTrialBalance", "Trial balance total debits do not equal total credits.");
 }

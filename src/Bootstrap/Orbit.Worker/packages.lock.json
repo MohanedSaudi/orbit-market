@@ -307,8 +307,36 @@
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
+      "orbit.modules.payments.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Domain": "[1.0.0, )"
+        }
+      },
       "orbit.modules.payments.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.payments.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.payments.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Application": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Domain": "[1.0.0, )"
+        }
       },
       "orbit.modules.pricing.application": {
         "type": "Project",

@@ -45,6 +45,9 @@ internal sealed class PlatformLedgerAccountProvider(
         WHERE code = @Code;
         """;
 
+    public static string PlatformCashCode(string currencyCode) =>
+        $"ASSET:PLATFORM_CASH:{currencyCode.Trim()}".ToUpperInvariant();
+
     public static string EscrowCode(string currencyCode) =>
         $"LIABILITY:ESCROW:{currencyCode.Trim()}".ToUpperInvariant();
 
@@ -61,7 +64,7 @@ internal sealed class PlatformLedgerAccountProvider(
         ArgumentNullException.ThrowIfNull(currency);
 
         LedgerAccountId platformCashId = await EnsureAccountAsync(
-            code: $"ASSET:PLATFORM_CASH:{currency.Code}",
+            code: PlatformCashCode(currency.Code),
             name: $"Platform Cash ({currency.Code})",
             accountType: AccountType.Asset,
             currency: currency,

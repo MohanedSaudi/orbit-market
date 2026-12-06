@@ -870,6 +870,7 @@
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Payments.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Pricing.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Vendors.Infrastructure": "[1.0.0, )",
           "Orbit.ServiceDefaults": "[1.0.0, )"

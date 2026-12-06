@@ -17,17 +17,21 @@ using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
 using Orbit.Modules.Payments.Application.Payouts;
 using Orbit.Modules.Payments.Application.PublicApi;
+using Orbit.Modules.Payments.Application.Reconciliation;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Domain.Payouts;
+using Orbit.Modules.Payments.Domain.Reconciliation;
+using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Messaging;
 using Orbit.Modules.Payments.Infrastructure.PaymentIntents;
 using Orbit.Modules.Payments.Infrastructure.Payouts;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Infrastructure.Providers;
+using Orbit.Modules.Payments.Infrastructure.Reconciliation;
 
 namespace Orbit.Modules.Payments.Infrastructure;
 
@@ -50,11 +54,13 @@ public static class PaymentsModule
         {
             services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
             services.Configure<PayoutOptions>(configuration.GetSection(PayoutOptions.SectionName));
+            services.Configure<ReconciliationOptions>(configuration.GetSection(ReconciliationOptions.SectionName));
         }
         else
         {
             services.AddOptions<PaymentsOptions>();
             services.AddOptions<PayoutOptions>();
+            services.AddOptions<ReconciliationOptions>();
         }
 
         services.AddDbContext<PaymentsDbContext>(options =>
@@ -73,14 +79,19 @@ public static class PaymentsModule
         services.AddScoped<ILedgerAccountRepository, LedgerAccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+        services.AddScoped<IReconciliationRunRepository, ReconciliationRunRepository>();
         services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
         services.AddScoped<PlatformLedgerAccountProvider>();
         services.AddScoped<IPlatformLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ISettlementLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
         services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
+        services.AddScoped<DapperReconciliationReadRepository>();
+        services.AddScoped<IReconciliationLedgerReader>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());
+        services.AddScoped<IReconciliationReadRepository>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());
         services.AddScoped<PaymentLedgerPoster>();
         services.AddScoped<IPaymentsApi, PaymentsApi>();
+        services.AddSingleton<ReconciliationJob>();
 
         services.AddSingleton<IProviderWebhookVerifier, ProviderWebhookVerifier>();
         services.AddHttpClient<IPaymentProviderGateway, PaymentProviderGateway>((sp, client) =>
@@ -91,6 +102,16 @@ public static class PaymentsModule
                 client.Timeout = cfg.RequestTimeout;
             }
         });
+        services.AddHttpClient<PaymobSettlementReportClient>((sp, client) =>
+        {
+            PaymentsOptions cfg = sp.GetRequiredService<IOptions<PaymentsOptions>>().Value;
+            if (cfg.RequestTimeout > TimeSpan.Zero)
+            {
+                client.Timeout = cfg.RequestTimeout;
+            }
+        });
+        services.TryAddScoped<IProviderSettlementReportClient>(sp =>
+            sp.GetRequiredService<PaymobSettlementReportClient>());
 
         services.AddOpenTelemetry()
             .WithTracing(tracing => tracing
@@ -122,6 +143,7 @@ public static class PaymentsModule
         registry.Register<CommissionChargedIntegrationEvent>(PaymentsEventTypes.CommissionCharged, version: 1);
         registry.Register<VendorBalanceCreditedIntegrationEvent>(PaymentsEventTypes.VendorBalanceCredited, version: 1);
         registry.Register<LedgerReversalPostedIntegrationEvent>(PaymentsEventTypes.LedgerReversalPosted, version: 1);
+        registry.Register<ReconciliationDiscrepancyFoundIntegrationEvent>(PaymentsEventTypes.ReconciliationDiscrepancyFound, version: 1);
         registry.RegisterPaymentsConsumedEvents();
 
         return registry;

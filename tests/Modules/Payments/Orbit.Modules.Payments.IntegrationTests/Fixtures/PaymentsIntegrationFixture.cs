@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
+using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Application.Reconciliation;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 
@@ -45,6 +47,8 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
 
     public MutableTimeProvider Clock { get; } = new(BaseUtcNow);
 
+    internal StubSettlementReportClient SettlementReports { get; } = new();
+
     public string ConnectionString { get; private set; } = string.Empty;
 
     public IServiceProvider Services => _serviceProvider!;
@@ -65,6 +69,7 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
         ServiceCollection services = new();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<IProviderSettlementReportClient>(SettlementReports);
         services.AddOrbitPersistence();
         services.AddPaymentsModule(cs);
         _serviceProvider = services.BuildServiceProvider();
@@ -97,9 +102,35 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
     public async Task ResetDatabaseAsync(CancellationToken ct)
     {
         Clock.SetUtcNow(BaseUtcNow);
+        SettlementReports.Reset();
         await using NpgsqlConnection conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
+            "TRUNCATE TABLE payments.reconciliation_discrepancies, payments.reconciliation_runs, payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
             cancellationToken: ct)).ConfigureAwait(false);
+    }
+}
+
+internal sealed class StubSettlementReportClient : IProviderSettlementReportClient
+{
+    private readonly Dictionary<(DateOnly Date, string Currency), IReadOnlyList<ProviderSettlementLine>> _reports = [];
+
+    public string ProviderName => "paymob";
+
+    public void SetReport(DateOnly reportDate, string currencyCode, IReadOnlyList<ProviderSettlementLine> lines) =>
+        _reports[(reportDate, currencyCode.Trim().ToUpperInvariant())] = lines;
+
+    public void Reset() => _reports.Clear();
+
+    public Task<Result<IReadOnlyList<ProviderSettlementLine>>> FetchDailySettlementReportAsync(
+        DateOnly reportDate,
+        string currencyCode,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string normalized = currencyCode.Trim().ToUpperInvariant();
+        IReadOnlyList<ProviderSettlementLine> lines = _reports.TryGetValue((reportDate, normalized), out IReadOnlyList<ProviderSettlementLine>? found)
+            ? found
+            : [];
+        return Task.FromResult(Result.Success(lines));
     }
 }
