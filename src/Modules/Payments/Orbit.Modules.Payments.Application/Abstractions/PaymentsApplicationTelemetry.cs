@@ -25,6 +25,11 @@ internal static partial class PaymentsApplicationTelemetry
         unit: "{webhook}",
         description: "Provider webhook processing outcomes (processed, duplicate, failed).");
 
+    public static readonly Counter<long> PayoutExports = Meter.CreateCounter<long>(
+        "orbit.payments.payout_exports",
+        unit: "{export}",
+        description: "R1 manual vendor payout CSV exports executed by Finance.");
+
     [LoggerMessage(
         EventId = 4601,
         Level = LogLevel.Information,
@@ -137,4 +142,29 @@ internal static partial class PaymentsApplicationTelemetry
         long commissionMinorUnits,
         long vendorNetMinorUnits,
         string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4611,
+        Level = LogLevel.Information,
+        Message = "Updated vendor payout bank details. VendorId={VendorId} BankAccountId={BankAccountId} MaskedIban={MaskedIban} Currency={CurrencyCode} CoolingOffUntil={CoolingOffUntil}")]
+    public static partial void BankDetailsChanged(
+        ILogger logger,
+        Guid vendorId,
+        Guid bankAccountId,
+        string maskedIban,
+        string currencyCode,
+        DateTimeOffset coolingOffUntil);
+
+    [LoggerMessage(
+        EventId = 4612,
+        Level = LogLevel.Information,
+        Message = "Exported R1 manual vendor payout CSV. Currency={CurrencyCode} AsOfUtc={AsOfUtc} EligibleCount={EligibleCount} BlockedCoolingOffCount={BlockedCoolingOffCount} MissingBankAccountCount={MissingBankAccountCount} TotalEligibleMinorUnits={TotalEligibleMinorUnits}")]
+    public static partial void ManualPayoutCsvExported(
+        ILogger logger,
+        string currencyCode,
+        DateTimeOffset asOfUtc,
+        int eligibleCount,
+        int blockedCoolingOffCount,
+        int missingBankAccountCount,
+        long totalEligibleMinorUnits);
 }

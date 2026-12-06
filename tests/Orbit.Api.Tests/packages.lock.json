@@ -457,6 +457,7 @@
           "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Ordering.Presentation": "[1.0.0, )",
           "Orbit.Modules.Payments.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Payments.Presentation": "[1.0.0, )",
           "Orbit.Modules.Pricing.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Vendors.Infrastructure": "[1.0.0, )",
           "Orbit.ServiceDefaults": "[1.0.0, )",
@@ -653,6 +654,15 @@
           "Orbit.Modules.Payments.Application": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.payments.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
+          "Orbit.Modules.Payments.Application": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.pricing.application": {

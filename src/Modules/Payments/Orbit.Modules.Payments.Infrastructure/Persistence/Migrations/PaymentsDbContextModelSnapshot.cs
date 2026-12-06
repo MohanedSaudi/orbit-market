@@ -17,6 +17,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             BuildPaymentsModel(modelBuilder);
+            BuildVendorBankAccountsModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -228,6 +229,30 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbit.Modules.Payments.Domain.Ledger.JournalEntry", b =>
                 {
                     b.Navigation("Lines");
+                });
+        }
+
+        internal static void BuildVendorBankAccountsModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.BankAccount", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<string>("AccountHolderName").IsRequired().HasMaxLength(200).HasColumnType("character varying(200)").HasColumnName("account_holder_name");
+                    b.Property<string>("BankName").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)").HasColumnName("bank_name");
+                    b.Property<DateTimeOffset>("CoolingOffUntil").HasColumnType("timestamp with time zone").HasColumnName("cooling_off_until");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                    b.Property<string>("Iban").IsRequired().HasMaxLength(34).HasColumnType("character varying(34)").HasColumnName("iban");
+                    b.Property<Guid>("LastChangedByUserId").HasColumnType("uuid").HasColumnName("last_changed_by_user_id");
+                    b.Property<string>("SwiftBic").HasMaxLength(11).HasColumnType("character varying(11)").HasColumnName("swift_bic");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.HasKey("Id");
+                    b.HasIndex("CoolingOffUntil").HasDatabaseName("ix_vendor_bank_accounts_cooling_off_until");
+                    b.HasIndex("VendorId").IsUnique().HasDatabaseName("ux_vendor_bank_accounts_vendor_id");
+                    b.ToTable("vendor_bank_accounts", "payments");
                 });
         }
     }

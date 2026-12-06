@@ -1,9 +1,20 @@
+using System.Diagnostics;
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Orbit.BuildingBlocks.Application.Errors;
+using Orbit.BuildingBlocks.Application.Security;
+using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Payments.Application.Payouts;
+using Orbit.Modules.Payments.Presentation.Payouts;
 using Orbit.Modules.Payments.Presentation.Webhooks;
+using Orbit.Modules.Vendors.Contracts;
 
 namespace Orbit.Modules.Payments.Presentation;
 
@@ -11,18 +22,95 @@ public static class PaymentsPolicies
 {
     public const string Authenticated = "Payments.Authenticated";
     public const string FinanceOfficer = "Payments.FinanceOfficer";
+    public const string VendorBankDetailsStepUp = "Payments.VendorBankDetailsStepUp";
     public const string AdminOnly = "Admin";
+}
+
+internal static class PaymentsClaimsHelper
+{
+    public static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        string? raw = user.FindFirst("user_id")?.Value
+            ?? user.FindFirst("sub")?.Value
+            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
+    }
+
+    public static IResult UnauthenticatedProblem(HttpContext httpContext) =>
+        Results.Problem(ProblemDetailsMapper.ToProblemDetails(
+            Error.Unauthorized("Payments.Unauthenticated", "Authenticated user identifier claim is missing or invalid."),
+            traceId: Activity.Current?.TraceId.ToString() ?? httpContext.TraceIdentifier,
+            instance: httpContext.Request.Path));
+}
+
+internal sealed record PaymentsVendorOwnerRequirement : IAuthorizationRequirement;
+
+internal sealed class PaymentsVendorOwnerAuthorizationHandler
+    : AuthorizationHandler<PaymentsVendorOwnerRequirement>
+{
+    protected override async Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        PaymentsVendorOwnerRequirement requirement)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(requirement);
+
+        if (context.Resource is not HttpContext httpContext)
+        {
+            return;
+        }
+
+        if (!PaymentsClaimsHelper.TryGetUserId(context.User, out Guid userId))
+        {
+            return;
+        }
+
+        string? rawStoreId = httpContext.GetRouteValue("storeId")?.ToString();
+        if (!Guid.TryParse(rawStoreId, out Guid storeId) || storeId == Guid.Empty)
+        {
+            return;
+        }
+
+        IVendorsApi vendorsApi = httpContext.RequestServices.GetRequiredService<IVendorsApi>();
+        bool isMember = await vendorsApi
+            .IsStoreMemberAsync(storeId, userId, httpContext.RequestAborted)
+            .ConfigureAwait(false);
+
+        if (isMember)
+        {
+            context.Succeed(requirement);
+        }
+    }
 }
 
 public static class PaymentsAuthorizationExtensions
 {
-    public static IServiceCollection AddPaymentsAuthorization(this IServiceCollection services)
+    public static IServiceCollection AddPaymentsAuthorization(
+        this IServiceCollection services,
+        IConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        PayoutOptions payoutOptions = new();
+        configuration?.GetSection(PayoutOptions.SectionName).Bind(payoutOptions);
+
+        int minimumAcr = payoutOptions.StepUpMinimumAcr >= 1
+            ? payoutOptions.StepUpMinimumAcr
+            : StepUpMfaPolicies.DefaultMinimumAcr;
+        int maxAgeSeconds = payoutOptions.StepUpMaxAgeSeconds > 0
+            ? payoutOptions.StepUpMaxAgeSeconds
+            : StepUpMfaPolicies.DefaultMaxAgeSeconds;
+
+        services.AddSingleton<IAuthorizationHandler, PaymentsVendorOwnerAuthorizationHandler>();
         services.AddAuthorizationBuilder()
             .AddPolicy(PaymentsPolicies.Authenticated, policy => policy.RequireAuthenticatedUser())
             .AddPolicy(PaymentsPolicies.FinanceOfficer, policy => policy.RequireRole("Finance", "Admin"))
+            .AddPolicy(PaymentsPolicies.VendorBankDetailsStepUp, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole("VendorOwner")
+                    .AddRequirements(new PaymentsVendorOwnerRequirement())
+                    .RequireStepUpMfa(minimumAcr, maxAgeSeconds))
             .AddPolicy(PaymentsPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
 
         return services;
@@ -42,6 +130,8 @@ public static class PaymentsEndpoints
             .WithTags("Payments");
 
         group.MapProviderWebhookEndpoint();
+        group.MapChangeBankDetailsEndpoint();
+        group.MapExportVendorPayoutsEndpoint();
 
         return group;
     }

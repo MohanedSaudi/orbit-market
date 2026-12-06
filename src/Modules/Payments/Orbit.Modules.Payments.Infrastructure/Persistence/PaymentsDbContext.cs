@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Payments.Infrastructure.Persistence;
@@ -27,6 +28,8 @@ internal sealed class PaymentsDbContext(
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+
+    public DbSet<BankAccount> VendorBankAccounts => Set<BankAccount>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {

@@ -624,8 +624,12 @@
         "dependencies": {
           "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
           "Orbit.Modules.Payments.Application": "[1.0.0, )",
-          "Orbit.Modules.Payments.Contracts": "[1.0.0, )"
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
+      },
+      "orbit.modules.vendors.contracts": {
+        "type": "Project"
       },
       "FluentValidation": {
         "type": "CentralTransitive",
