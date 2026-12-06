@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.IntegrationEventHandlers;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
@@ -14,11 +15,14 @@ public static class PaymentsConsumers
 
     public const string OrderingQueueName = "payments.on-ordering";
 
+    public const string FulfillmentQueueName = "payments.on-fulfillment";
+
     public static IServiceCollection AddPaymentsConsumers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
             queueName: OrderingQueueName,
@@ -30,6 +34,16 @@ public static class PaymentsConsumers
                 OrderingEventTypes.OrderCancelled,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
+            queueName: FulfillmentQueueName,
+            consumerModule: ModuleName,
+            schema: PaymentsDbContext.SchemaName,
+            publisherModule: "fulfillment",
+            routingKeys:
+            [
+                FulfillmentEventTypes.ShipmentCreated,
+            ]));
+
         return services;
     }
 
@@ -39,6 +53,7 @@ public static class PaymentsConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
 
         return registry;
     }

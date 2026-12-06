@@ -13,6 +13,7 @@ using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.Orders;
+using Orbit.Modules.Ordering.Application.Orders.CloseReturnWindows;
 using Orbit.Modules.Ordering.Application.PublicApi;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
@@ -60,6 +61,10 @@ public static class OrderingModule
         services.AddScoped<IExpiredCartBatchClaimer, PostgresExpiredCartBatchClaimer>();
         services.TryAddSingleton(new ExpireCartsOptions());
         services.AddTransient<ExpireCartsJob>();
+        services.AddScoped<IReturnWindowSqlSession, EfCoreReturnWindowSqlSession>();
+        services.AddScoped<IReturnWindowBatchClaimer, PostgresReturnWindowBatchClaimer>();
+        services.TryAddSingleton(new CloseReturnWindowsOptions());
+        services.AddTransient<CloseReturnWindowsJob>();
         services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
         services.AddScoped<IOrderReadRepository, DapperOrderReadRepository>();

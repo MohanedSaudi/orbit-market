@@ -2,6 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
+using Orbit.Modules.Ordering.Contracts;
+using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.PaymentIntents;
@@ -22,6 +25,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddOrbitPersistence();
+        services.AddSingleton<IOrderingApi>(new StubOrderingApi());
         services.AddPaymentsModule("Host=localhost;Port=5432;Database=orbit_test;Username=orbit_payments");
 
         using ServiceProvider provider = services.BuildServiceProvider();
@@ -37,6 +41,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IPlatformLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<PaymentLedgerPoster>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderCancelledIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>>());
 
         IntegrationEventTypeRegistry registry = new();
         registry.RegisterPaymentsIntegrationEvents();
@@ -46,9 +51,19 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.RefundIssued));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.LedgerReversalPosted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
+        Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
 
         string triggerSql = BalanceCheckTriggerSql.LoadUpSql();
         Assert.Contains("trg_journal_lines_balance_check", triggerSql, StringComparison.Ordinal);
         Assert.Contains("trg_journal_entries_immutable", triggerSql, StringComparison.Ordinal);
+    }
+
+    private sealed class StubOrderingApi : IOrderingApi
+    {
+        public Task<SubOrderSummaryDto?> GetSubOrderSummaryAsync(Guid subOrderId, CancellationToken cancellationToken) =>
+            Task.FromResult<SubOrderSummaryDto?>(null);
+
+        public Task<bool> HasBuyerDeliveredSkuAsync(Guid buyerId, Guid skuId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 }

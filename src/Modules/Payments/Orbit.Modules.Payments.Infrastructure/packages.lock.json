@@ -309,6 +309,9 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.fulfillment.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.ordering.contracts": {
         "type": "Project"
       },
@@ -316,6 +319,7 @@
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Domain": "[1.0.0, )"

@@ -45,6 +45,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrbitRecurringJob<OrderingExpireCartsWorkerJob>(
         ExpireCartsJob.JobId,
         ExpireCartsJob.DefaultCronExpression);
+
+    builder.Services.AddOrbitRecurringJob<OrderingCloseReturnWindowsWorkerJob>(
+        CloseReturnWindowsJob.JobId,
+        CloseReturnWindowsJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {
