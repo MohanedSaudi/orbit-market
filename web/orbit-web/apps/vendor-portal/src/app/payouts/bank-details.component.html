@@ -1,0 +1,191 @@
+<section
+  class="vendor-payouts-page"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  aria-labelledby="bank-details-heading"
+>
+  <header class="page-header">
+    <div>
+      <h2 id="bank-details-heading">{{ t('payouts.title') }}</h2>
+      <p class="subtitle">{{ t('payouts.subtitle') }}</p>
+    </div>
+    <a
+      class="btn-link"
+      [routerLink]="storeId() ? ['/dashboard', storeId()] : ['/dashboard']"
+    >
+      {{ t('payouts.backToDashboard') }}
+    </a>
+  </header>
+
+  @if (stepUpRequired()) {
+    <div
+      class="alert alert-warning"
+      role="status"
+      aria-live="polite"
+      data-testid="step-up-banner"
+    >
+      <span>{{ t('payouts.stepUpNotice') }}</span>
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="trigger-step-up-btn"
+        (click)="triggerStepUp()"
+      >
+        {{ t('payouts.stepUpAction') }}
+      </button>
+    </div>
+  }
+
+  @if (errorMessage(); as error) {
+    <div
+      class="alert alert-error"
+      role="alert"
+      data-testid="bank-details-error"
+    >
+      {{ error }}
+    </div>
+  }
+
+  <form
+    class="panel form-grid"
+    (submit)="$event.preventDefault(); submitBankDetails()"
+    novalidate
+  >
+    <label class="field">
+      <span>{{ t('payouts.storeIdLabel') }}</span>
+      <input
+        type="text"
+        [value]="storeId()"
+        (input)="onFieldInput('storeId', $event)"
+        data-testid="payout-store-id-input"
+        required
+      />
+    </label>
+
+    <label class="field">
+      <span>{{ t('payouts.accountHolderLabel') }}</span>
+      <input
+        type="text"
+        maxlength="200"
+        [value]="accountHolderName()"
+        (input)="onFieldInput('accountHolderName', $event)"
+        data-testid="account-holder-input"
+        required
+      />
+    </label>
+
+    <label class="field">
+      <span>{{ t('payouts.bankNameLabel') }}</span>
+      <input
+        type="text"
+        maxlength="150"
+        [value]="bankName()"
+        (input)="onFieldInput('bankName', $event)"
+        data-testid="bank-name-input"
+        required
+      />
+    </label>
+
+    <label class="field">
+      <span>{{ t('payouts.ibanLabel') }}</span>
+      <input
+        type="text"
+        maxlength="46"
+        autocomplete="off"
+        [value]="iban()"
+        (input)="onFieldInput('iban', $event)"
+        data-testid="iban-input"
+        required
+      />
+    </label>
+
+    <label class="field">
+      <span>{{ t('payouts.swiftBicLabel') }}</span>
+      <input
+        type="text"
+        maxlength="11"
+        [value]="swiftBic()"
+        (input)="onFieldInput('swiftBic', $event)"
+        data-testid="swift-bic-input"
+      />
+    </label>
+
+    <label class="field">
+      <span>{{ t('payouts.currencyLabel') }}</span>
+      <select
+        [value]="currencyCode()"
+        (change)="onFieldInput('currencyCode', $event)"
+        data-testid="currency-select"
+      >
+        <option value="EGP">EGP</option>
+        <option value="SAR">SAR</option>
+        <option value="AED">AED</option>
+        <option value="KWD">KWD</option>
+      </select>
+    </label>
+
+    <div class="actions">
+      <button
+        type="submit"
+        class="btn-primary"
+        data-testid="save-bank-details-btn"
+        [disabled]="submitting()"
+      >
+        {{ submitting() ? t('payouts.savingAction') : t('payouts.saveAction') }}
+      </button>
+    </div>
+  </form>
+
+  @if (savedDetails(); as details) {
+    <article
+      class="panel summary-card"
+      aria-live="polite"
+      data-testid="bank-details-summary"
+    >
+      <div class="summary-header">
+        <h3>{{ t('payouts.savedHeading') }}</h3>
+        @if (details.isInCoolingOff) {
+          <span class="badge badge-cooling-off" data-testid="cooling-off-badge">
+            {{ t('payouts.coolingOffBadge') }}
+          </span>
+        } @else {
+          <span class="badge badge-ready">
+            {{ t('payouts.payoutReadyBadge') }}
+          </span>
+        }
+      </div>
+
+      <dl class="summary-list">
+        <div>
+          <dt>{{ t('payouts.accountHolderLabel') }}</dt>
+          <dd>{{ details.accountHolderName }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('payouts.bankNameLabel') }}</dt>
+          <dd>{{ details.bankName }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('payouts.maskedIbanLabel') }}</dt>
+          <dd>{{ details.maskedIban }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('payouts.currencyLabel') }}</dt>
+          <dd>{{ details.currencyCode }}</dd>
+        </div>
+        @if (details.isInCoolingOff) {
+          <div>
+            <dt>{{ t('payouts.coolingOffUntilLabel') }}</dt>
+            <dd>
+              <time [attr.datetime]="details.coolingOffUntil">
+                {{ timestamp(details.coolingOffUntil) }}
+              </time>
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (details.isInCoolingOff) {
+        <p class="subtitle">{{ t('payouts.coolingOffNote') }}</p>
+      }
+    </article>
+  }
+</section>
