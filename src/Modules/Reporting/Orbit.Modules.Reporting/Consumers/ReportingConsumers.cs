@@ -1,0 +1,78 @@
+using Microsoft.Extensions.DependencyInjection;
+
+using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Reporting.Persistence;
+
+namespace Orbit.Modules.Reporting.Consumers;
+
+public static class ReportingConsumers
+{
+    public const string ModuleName = ReportingModule.ModuleName;
+
+    public const string OrderingQueueName = "reporting.on-ordering";
+    public const string PaymentsQueueName = "reporting.on-payments";
+
+    public static IServiceCollection AddReportingConsumers(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<IIntegrationEventHandler<CheckoutStartedIntegrationEvent>, OnCheckoutStartedHandler>();
+        services.AddScoped<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>, OnOrderGroupPlacedHandler>();
+        services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<OrderCompletedIntegrationEvent>, OnOrderCompletedHandler>();
+
+        services.AddScoped<IIntegrationEventHandler<PaymentCapturedIntegrationEvent>, OnPaymentCapturedHandler>();
+        services.AddScoped<IIntegrationEventHandler<RefundIssuedIntegrationEvent>, OnRefundIssuedHandler>();
+        services.AddScoped<IIntegrationEventHandler<EscrowReleasedIntegrationEvent>, OnEscrowReleasedHandler>();
+        services.AddScoped<IIntegrationEventHandler<CommissionChargedIntegrationEvent>, OnCommissionChargedHandler>();
+
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
+            queueName: OrderingQueueName,
+            consumerModule: ModuleName,
+            schema: ReportingDbContext.SchemaName,
+            publisherModule: "ordering",
+            routingKeys:
+            [
+                OrderingEventTypes.CheckoutStarted,
+                OrderingEventTypes.OrderGroupPlaced,
+                OrderingEventTypes.OrderCancelled,
+                OrderingEventTypes.OrderCompleted,
+            ]));
+
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
+            queueName: PaymentsQueueName,
+            consumerModule: ModuleName,
+            schema: ReportingDbContext.SchemaName,
+            publisherModule: "payments",
+            routingKeys:
+            [
+                PaymentsEventTypes.PaymentCaptured,
+                PaymentsEventTypes.RefundIssued,
+                PaymentsEventTypes.EscrowReleased,
+                PaymentsEventTypes.CommissionCharged,
+            ]));
+
+        return services;
+    }
+
+    public static IntegrationEventTypeRegistry RegisterReportingConsumedEvents(
+        this IntegrationEventTypeRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+
+        registry.Register<CheckoutStartedIntegrationEvent>(OrderingEventTypes.CheckoutStarted, version: 1);
+        registry.Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, version: 1);
+        registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<OrderCompletedIntegrationEvent>(OrderingEventTypes.OrderCompleted, version: 1);
+
+        registry.Register<PaymentCapturedIntegrationEvent>(PaymentsEventTypes.PaymentCaptured, version: 1);
+        registry.Register<RefundIssuedIntegrationEvent>(PaymentsEventTypes.RefundIssued, version: 1);
+        registry.Register<EscrowReleasedIntegrationEvent>(PaymentsEventTypes.EscrowReleased, version: 1);
+        registry.Register<CommissionChargedIntegrationEvent>(PaymentsEventTypes.CommissionCharged, version: 1);
+
+        return registry;
+    }
+}
