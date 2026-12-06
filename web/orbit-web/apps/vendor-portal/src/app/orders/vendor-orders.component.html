@@ -1,0 +1,193 @@
+<section class="vendor-orders-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="page-header">
+    <h2>{{ t('vendorOrders.title') }}</h2>
+    <p class="subtitle">{{ t('vendorOrders.subtitle') }}</p>
+  </header>
+
+  <form class="store-bar" (submit)="$event.preventDefault(); submitStoreLoad()">
+    <div class="field">
+      <label for="vendor-store-id">{{ t('vendorOrders.storeIdLabel') }}</label>
+      <input
+        id="vendor-store-id"
+        type="text"
+        [value]="storeIdInput()"
+        [placeholder]="t('vendorOrders.storeIdPlaceholder')"
+        (input)="onStoreIdInput($event)"
+      />
+    </div>
+    <button type="submit" class="btn-primary">
+      {{ t('vendorOrders.loadStoreAction') }}
+    </button>
+  </form>
+
+  @if (errorMessage(); as err) {
+    <div
+      class="alert alert-error"
+      role="alert"
+      data-testid="vendor-orders-error"
+    >
+      {{ err }}
+    </div>
+  }
+
+  @if (createdShipment(); as created) {
+    <div
+      class="alert alert-success"
+      role="status"
+      data-testid="shipment-created-banner"
+    >
+      <strong>{{ t('vendorOrders.shipmentCreatedTitle') }}:</strong>
+      <span>{{ created.carrierCode }} — {{ created.trackingNumber }}</span>
+      @if (created.isManualFallback) {
+        <span class="badge">{{ t('vendorOrders.manualFallbackBadge') }}</span>
+      }
+      @if (safeCreatedLabelUrl(); as labelUrl) {
+        <a [href]="labelUrl" target="_blank" rel="noopener noreferrer">
+          {{ t('vendorOrders.labelLinkText') }}
+        </a>
+      }
+    </div>
+  }
+
+  <div class="panels-grid">
+    <section class="panel" aria-labelledby="pick-list-heading">
+      <h3 id="pick-list-heading">{{ t('vendorOrders.pickListHeading') }}</h3>
+      <p class="subtitle">{{ t('vendorOrders.pickListHint') }}</p>
+
+      @if (loadingPickList()) {
+        <p class="subtitle" aria-live="polite">
+          {{ t('vendorOrders.loadingPickList') }}
+        </p>
+      } @else if (pickGroups().length === 0) {
+        <p class="subtitle">{{ t('vendorOrders.emptyPickList') }}</p>
+      } @else {
+        <div class="pick-list">
+          @for (group of pickGroups(); track group.subOrderId) {
+            <article class="pick-card" data-testid="pick-group">
+              <div class="pick-card__header">
+                <div>
+                  <strong>#{{ group.subOrderId.slice(0, 8) }}</strong>
+                  <span class="subtitle">
+                    {{ t('vendorOrders.confirmedAtLabel') }}:
+                    {{ group.confirmedAt }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="btn-primary"
+                  data-testid="pack-order-btn"
+                  [disabled]="packingSubOrderId() === group.subOrderId"
+                  (click)="packSubOrder(group.subOrderId)"
+                >
+                  {{
+                    packingSubOrderId() === group.subOrderId
+                      ? t('vendorOrders.packingAction')
+                      : t('vendorOrders.packAction')
+                  }}
+                </button>
+              </div>
+              <ul class="pick-lines">
+                @for (line of group.lines; track line.orderLineId) {
+                  <li>
+                    <span>
+                      {{ t('vendorOrders.skuLabel') }}: {{ line.skuCode }}
+                    </span>
+                    <strong>
+                      {{ t('vendorOrders.qtyLabel') }}: {{ line.quantity }}
+                    </strong>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="ship-section-heading">
+      <h3 id="ship-section-heading">
+        {{ t('vendorOrders.packedReadyHeading') }}
+      </h3>
+
+      @if (packedSubOrderIds().length > 0) {
+        <form
+          class="form-stack"
+          data-testid="create-shipment-form"
+          (submit)="$event.preventDefault(); submitCreateShipment()"
+        >
+          <div class="field">
+            <label for="packed-suborder-select">
+              {{ t('vendorOrders.selectPackedLabel') }}
+            </label>
+            <select
+              id="packed-suborder-select"
+              [value]="selectedPackedSubOrderId()"
+              (change)="onPackedSelectChange($event)"
+            >
+              @for (id of packedSubOrderIds(); track id) {
+                <option [value]="id">{{ id }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="carrier-code-input">
+              {{ t('vendorOrders.carrierLabel') }}
+            </label>
+            <input
+              id="carrier-code-input"
+              type="text"
+              data-testid="carrier-code-input"
+              [value]="carrierCode()"
+              [placeholder]="t('vendorOrders.carrierPlaceholder')"
+              (input)="onCarrierInput($event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="manual-tracking-input">
+              {{ t('vendorOrders.manualTrackingLabel') }}
+            </label>
+            <input
+              id="manual-tracking-input"
+              type="text"
+              [value]="manualTrackingNumber()"
+              [placeholder]="t('vendorOrders.manualTrackingPlaceholder')"
+              (input)="onManualTrackingInput($event)"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            data-testid="create-shipment-btn"
+            [disabled]="creatingShipment()"
+          >
+            {{
+              creatingShipment()
+                ? t('vendorOrders.creatingShipmentAction')
+                : t('vendorOrders.createShipmentAction')
+            }}
+          </button>
+        </form>
+      }
+
+      <div class="shipments-section">
+        <h4>{{ t('vendorOrders.shipmentsHeading') }}</h4>
+        @if (shipments().length === 0) {
+          <p class="subtitle">{{ t('vendorOrders.emptyShipments') }}</p>
+        } @else {
+          <ul class="shipments-list">
+            @for (ship of shipments(); track ship.shipmentId) {
+              <li>
+                <strong>{{ ship.carrierCode }}</strong>
+                <span> — {{ ship.trackingNumber }}</span>
+                <span class="badge">{{ ship.status }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  </div>
+</section>

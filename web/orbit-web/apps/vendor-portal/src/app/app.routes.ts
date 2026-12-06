@@ -19,6 +19,13 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    path: 'orders',
+    loadChildren: () =>
+      import('./orders/vendor-orders.routes').then(
+        (m) => m.VENDOR_ORDERS_ROUTES,
+      ),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'onboarding',
