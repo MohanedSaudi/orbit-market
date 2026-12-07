@@ -224,6 +224,54 @@ public sealed class NotificationConsumersAndPreferencesTests
     }
 
     [Fact]
+    public async Task UserAnonymized_ErasesNotificationRequestPii_WhilePreservingAuditIds_AndLeavesOtherUsersIntact()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        TestHarness harness = new();
+        Guid targetUserId = Guid.CreateVersion7(harness.Clock.GetUtcNow());
+        Guid otherUserId = Guid.CreateVersion7(harness.Clock.GetUtcNow());
+
+        NotificationRequest targetEmail = NotificationRequest.Create(
+            Guid.CreateVersion7(harness.Clock.GetUtcNow()),
+            NotificationChannel.Email,
+            targetUserId,
+            "salma.pii@orbit.example",
+            "ar",
+            TemplateKeys.VerifyEmail,
+            "Verify salma.pii@orbit.example",
+            "Hello Salma",
+            harness.Clock).Value;
+        NotificationRequest otherEmail = NotificationRequest.Create(
+            Guid.CreateVersion7(harness.Clock.GetUtcNow()),
+            NotificationChannel.Email,
+            otherUserId,
+            "omar.keep@orbit.example",
+            "en",
+            TemplateKeys.VerifyEmail,
+            "Verify omar.keep@orbit.example",
+            "Hello Omar",
+            harness.Clock).Value;
+
+        await harness.Inbox.AddRequestsAsync([targetEmail, otherEmail], ct);
+        await harness.Preferences.UpsertAsync(targetUserId, true, true, "ar", ct);
+
+        DateTimeOffset now = harness.Clock.GetUtcNow();
+        await new OnUserAnonymizedHandler(harness.Preferences, harness.Inbox).HandleAsync(
+            CreateContext(new UserAnonymizedIntegrationEvent(Guid.CreateVersion7(now), now, targetUserId), NotificationEventTypes.UserAnonymized),
+            ct);
+
+        Assert.Null(await harness.Preferences.FindByUserIdAsync(targetUserId, ct));
+        Assert.Equal("ANONYMIZED", targetEmail.RecipientAddress);
+        Assert.Equal("ANONYMIZED", targetEmail.Subject);
+        Assert.Equal("ANONYMIZED", targetEmail.Body);
+        Assert.NotEqual(Guid.Empty, targetEmail.SourceEventId);
+        Assert.Equal(targetUserId, targetEmail.RecipientUserId);
+
+        Assert.Equal("omar.keep@orbit.example", otherEmail.RecipientAddress);
+        Assert.Equal("Verify omar.keep@orbit.example", otherEmail.Subject);
+    }
+
+    [Fact]
     public void PreferenceUpdate_NormalizesLocaleAndAdvancesTimestamp()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero));
@@ -406,7 +454,7 @@ public sealed class NotificationConsumersAndPreferencesTests
         public Task<T?> ExecuteScalarAsync<T>(string sql, object? param = null, int? commandTimeout = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    private sealed class InMemoryInboxStore : INotificationInboxStore
+    private sealed class InMemoryInboxStore : INotificationInboxStore, INotificationPiiEraser
     {
         private readonly HashSet<Guid> _events = [];
         public List<NotificationRequest> Requests { get; } = [];
@@ -427,6 +475,19 @@ public sealed class NotificationConsumersAndPreferencesTests
             Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<int> EraseByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int count = 0;
+            foreach (NotificationRequest request in Requests.Where(r => r.RecipientUserId == userId))
+            {
+                request.AnonymizePii();
+                count++;
+            }
+
+            return Task.FromResult(count);
+        }
     }
 
     private sealed class InMemoryPreferenceStore(TimeProvider clock) : INotificationPreferenceStore

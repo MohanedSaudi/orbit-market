@@ -6,6 +6,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
+using Orbit.Modules.Identity.Infrastructure.Jobs;
 using Orbit.Modules.Notifications;
 using Orbit.Modules.Notifications.Jobs;
 using Orbit.Modules.Ordering.Infrastructure;
@@ -56,6 +57,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
         PaymentsModule.ModuleName,
         PaymentsModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
+
+    builder.Services.AddOrbitRecurringJob<IdentityAnonymizeUsersWorkerJob>(
+        AnonymizeUsersJob.JobId,
+        AnonymizeUsersJob.DefaultCronExpression);
 
     builder.Services.AddOrbitRecurringJob<OrderingExpireCartsWorkerJob>(
         ExpireCartsJob.JobId,

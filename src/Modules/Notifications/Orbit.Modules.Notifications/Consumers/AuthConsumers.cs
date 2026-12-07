@@ -84,14 +84,23 @@ internal sealed class OnUserDeletionRequestedHandler(INotificationPreferenceStor
     }
 }
 
-internal sealed class OnUserAnonymizedHandler(INotificationPreferenceStore preferenceStore)
+internal sealed class OnUserAnonymizedHandler(
+    INotificationPreferenceStore preferenceStore,
+    INotificationPiiEraser? piiEraser = null)
     : IIntegrationEventHandler<UserAnonymizedIntegrationEvent>
 {
-    public Task HandleAsync(ConsumeContext<UserAnonymizedIntegrationEvent> context, CancellationToken cancellationToken)
+    public async Task HandleAsync(ConsumeContext<UserAnonymizedIntegrationEvent> context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return context.Message.UserId == Guid.Empty
-            ? throw new NonRetryableIntegrationEventException("UserAnonymized event has an empty UserId.")
-            : preferenceStore.DeleteByUserIdAsync(context.Message.UserId, cancellationToken);
+        if (context.Message.UserId == Guid.Empty)
+        {
+            throw new NonRetryableIntegrationEventException("UserAnonymized event has an empty UserId.");
+        }
+
+        await preferenceStore.DeleteByUserIdAsync(context.Message.UserId, cancellationToken).ConfigureAwait(false);
+        if (piiEraser is not null)
+        {
+            await piiEraser.EraseByUserIdAsync(context.Message.UserId, cancellationToken).ConfigureAwait(false);
+        }
     }
 }

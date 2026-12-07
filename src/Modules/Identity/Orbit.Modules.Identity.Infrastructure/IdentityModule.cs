@@ -12,12 +12,15 @@ using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.PublicApi;
 using Orbit.Modules.Identity.Application.Sessions;
 using Orbit.Modules.Identity.Application.UserProfiles;
+using Orbit.Modules.Identity.Application.UserProfiles.AnonymizeUser;
+using Orbit.Modules.Identity.Application.UserProfiles.RequestAccountDeletion;
 using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.IntegrationEvents;
 using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.Security;
 using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
+using Orbit.Modules.Identity.Infrastructure.Jobs;
 using Orbit.Modules.Identity.Infrastructure.Keycloak;
 using Orbit.Modules.Identity.Infrastructure.Messaging;
 using Orbit.Modules.Identity.Infrastructure.Persistence;
@@ -67,6 +70,10 @@ public static class IdentityModule
         services.AddScoped<ISecurityEventReadRepository, DapperSecurityEventReadRepository>();
         services.AddScoped<IIdentityOutbox, IdentityOutbox>();
         services.AddScoped<IIdentityInbox, IdentityInbox>();
+        services.AddScoped<IAnonymizeUsersSqlSession, EfCoreAnonymizeUsersSqlSession>();
+        services.AddScoped<IAnonymizeUsersBatchClaimer, PostgresAnonymizeUsersBatchClaimer>();
+        services.TryAddSingleton(new AnonymizeUsersOptions());
+        services.AddTransient<AnonymizeUsersJob>();
         services.TryAddSingleton<INotBeforeStore, NotBeforeStore>();
         services.TryAddSingleton<ISessionRevocationStore, SessionRevocationStore>();
 
@@ -74,11 +81,13 @@ public static class IdentityModule
         {
             services.Configure<KeycloakOptions>(configuration.GetSection(KeycloakOptions.SectionName));
             services.Configure<SessionRevocationOptions>(configuration.GetSection(SessionRevocationOptions.SectionName));
+            services.Configure<AccountDeletionOptions>(configuration.GetSection(AccountDeletionOptions.SectionName));
         }
         else
         {
             services.AddOptions<KeycloakOptions>();
             services.AddOptions<SessionRevocationOptions>();
+            services.AddOptions<AccountDeletionOptions>();
         }
 
         services.AddHttpClient(BackChannelLogoutTokenValidator.HttpClientName);
@@ -108,6 +117,8 @@ public static class IdentityModule
 
         registry.Register<UserRegisteredIntegrationEvent>(IdentityEventTypes.UserRegistered, version: 1);
         registry.Register<EmailVerifiedIntegrationEvent>(IdentityEventTypes.EmailVerified, version: 1);
+        registry.Register<UserDeletionRequestedIntegrationEvent>(IdentityEventTypes.UserDeletionRequested, version: 1);
+        registry.Register<UserAnonymizedIntegrationEvent>(IdentityEventTypes.UserAnonymized, version: 1);
         registry.Register<UserSuspendedIntegrationEvent>(IdentityEventTypes.UserSuspended, version: 1);
         registry.Register<SessionRevokedIntegrationEvent>(IdentityEventTypes.SessionRevoked, version: 1);
         registry.Register<SecurityIncidentRaisedIntegrationEvent>(IdentityEventTypes.SecurityIncidentRaised, version: 1);

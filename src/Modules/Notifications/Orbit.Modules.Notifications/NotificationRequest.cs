@@ -221,6 +221,14 @@ internal sealed class NotificationRequest : AggregateRoot<NotificationRequestId>
         return Result.Success();
     }
 
+    public void AnonymizePii()
+    {
+        RecipientAddress = Channel == NotificationChannel.Email ? "ANONYMIZED" : string.Empty;
+        Subject = "ANONYMIZED";
+        Body = "ANONYMIZED";
+        LastError = null;
+    }
+
     internal static string NormalizeLocale(string? locale) =>
         !string.IsNullOrWhiteSpace(locale) && locale.Trim().StartsWith("ar", StringComparison.OrdinalIgnoreCase)
             ? "ar"

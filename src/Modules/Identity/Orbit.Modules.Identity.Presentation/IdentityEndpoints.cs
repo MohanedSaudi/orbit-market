@@ -29,6 +29,7 @@ public static class IdentityEndpoints
 
         group.MapRegisterUserProfile();
         group.MapGetMyProfile();
+        group.MapRequestAccountDeletion();
         group.MapListMySessions();
         group.MapRevokeSession();
         group.MapRevokeAllSessions();

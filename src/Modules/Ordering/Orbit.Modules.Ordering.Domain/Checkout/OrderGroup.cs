@@ -463,4 +463,11 @@ internal sealed class OrderGroup : AggregateRoot<OrderGroupId>
 
         return Result.Success();
     }
+
+    public void AnonymizeShippingAddress(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ShippingAddress = Address.Anonymized(ShippingAddress.CountryCode);
+        UpdatedAt = timeProvider.GetUtcNow();
+    }
 }

@@ -99,6 +99,11 @@ internal static partial class OrderTelemetry
         unit: "{sub_order}",
         description: "Number of sub-order return windows closed.");
 
+    public static readonly Counter<long> UserPiiAnonymizedCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.privacy.user_anonymizations",
+        unit: "{user}",
+        description: "Number of buyer accounts anonymized in Ordering.");
+
     [LoggerMessage(EventId = 5201, Level = LogLevel.Information,
         Message = "SubOrder {SubOrderId} for Store {StoreId} confirmed by actor {ActorUserId}.")]
     public static partial void SubOrderConfirmed(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
@@ -147,4 +152,12 @@ internal static partial class OrderTelemetry
     [LoggerMessage(EventId = 5210, Level = LogLevel.Information,
         Message = "CloseReturnWindowsJob completed: closed {TotalClosed} sub-orders across {BatchesExecuted} batches.")]
     public static partial void CloseReturnWindowsJobCompleted(ILogger logger, int totalClosed, int batchesExecuted);
+
+    [LoggerMessage(EventId = 5211, Level = LogLevel.Information,
+        Message = "Anonymized shipping address PII for buyer {BuyerId} across {OrderGroupCount} order group(s) and {SubOrderCount} sub-order(s).")]
+    public static partial void BuyerShippingAddressesAnonymized(
+        ILogger logger,
+        Guid buyerId,
+        int orderGroupCount,
+        int subOrderCount);
 }
