@@ -22,6 +22,15 @@ internal sealed class SubOrderRepository(OrderingDbContext dbContext) : ISubOrde
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<SubOrder>> GetByBuyerIdAsync(
+        Guid buyerId,
+        CancellationToken cancellationToken) =>
+        await dbContext.SubOrders
+            .Include("_lines")
+            .Where(x => x.BuyerId == buyerId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task AddRangeAsync(IEnumerable<SubOrder> subOrders, CancellationToken cancellationToken) =>
         await dbContext.SubOrders.AddRangeAsync(subOrders, cancellationToken).ConfigureAwait(false);
 }

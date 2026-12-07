@@ -15,6 +15,14 @@ internal sealed class OrderGroupRepository(OrderingDbContext dbContext) : IOrder
         dbContext.OrderGroups
             .FirstOrDefaultAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken);
 
+    public async Task<IReadOnlyList<OrderGroup>> GetByBuyerIdAsync(
+        Guid buyerId,
+        CancellationToken cancellationToken) =>
+        await dbContext.OrderGroups
+            .Where(x => x.BuyerId == buyerId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task AddAsync(OrderGroup orderGroup, CancellationToken cancellationToken) =>
         await dbContext.OrderGroups.AddAsync(orderGroup, cancellationToken).ConfigureAwait(false);
 }

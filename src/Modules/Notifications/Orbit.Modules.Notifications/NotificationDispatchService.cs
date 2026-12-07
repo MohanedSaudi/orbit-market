@@ -43,6 +43,35 @@ internal enum NotificationDispatchOutcome
     SuppressedByPreference = 4,
 }
 
+internal interface INotificationPiiEraser
+{
+    Task<int> EraseByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+}
+
+internal sealed class PostgresNotificationPiiEraser(
+    NotificationsDbContext dbContext) : INotificationPiiEraser
+{
+    public async Task<int> EraseByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        List<NotificationRequest> requests = await dbContext.NotificationRequests
+            .Where(r => r.RecipientUserId == userId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (requests.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (NotificationRequest request in requests)
+        {
+            request.AnonymizePii();
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return requests.Count;
+    }
+}
+
 internal interface INotificationPreferenceStore
 {
     Task<Preference?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken);

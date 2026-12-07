@@ -59,6 +59,7 @@ public static class NotificationsModule
 
         services.AddScoped<INotificationInboxStore, PostgresNotificationInboxStore>();
         services.AddScoped<INotificationPreferenceStore, PostgresNotificationPreferenceStore>();
+        services.AddScoped<INotificationPiiEraser, PostgresNotificationPiiEraser>();
         services.AddScoped<ILocalizedTemplateStore, LocalizedTemplateStore>();
 
         services.TryAddSingleton<ISmtpTransport, SmtpClientTransport>();

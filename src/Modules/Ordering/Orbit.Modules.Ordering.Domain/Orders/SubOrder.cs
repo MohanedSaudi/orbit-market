@@ -502,6 +502,13 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
         return Result.Success();
     }
 
+    public void AnonymizeShippingAddress(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ShippingAddress = Address.Anonymized(ShippingAddress.CountryCode);
+        UpdatedAt = timeProvider.GetUtcNow();
+    }
+
     private static bool IsCancellableState(SubOrderStatus status) =>
         status is SubOrderStatus.Placed or SubOrderStatus.Confirmed or SubOrderStatus.Packed;
 

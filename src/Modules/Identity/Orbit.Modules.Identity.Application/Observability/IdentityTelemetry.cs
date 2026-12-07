@@ -45,6 +45,12 @@ internal static class IdentityTelemetry
 
     public static readonly Counter<long> SecurityEvents =
         Meter.CreateCounter<long>("orbit.identity.security_events", "{event}", "Security audit events recorded by event type.");
+
+    public static readonly Counter<long> DeletionRequests =
+        Meter.CreateCounter<long>("orbit.identity.deletion_requests", "{request}", "Account deletion requests by outcome.");
+
+    public static readonly Counter<long> UserAnonymizations =
+        Meter.CreateCounter<long>("orbit.identity.user_anonymizations", "{anonymization}", "Account anonymizations by outcome.");
 }
 
 internal static partial class IdentityLog
@@ -186,4 +192,22 @@ internal static partial class IdentityLog
         Level = LogLevel.Warning,
         Message = "Account lockout recorded for user '{UserId}' (incidentId={IncidentId}).")]
     public static partial void AccountLockedRecorded(ILogger logger, Guid userId, Guid incidentId);
+
+    [LoggerMessage(
+        EventId = 4124,
+        Level = LogLevel.Information,
+        Message = "Account deletion requested for user '{UserId}'; grace period ends at {GraceEndsAt}.")]
+    public static partial void AccountDeletionRequested(ILogger logger, Guid userId, DateTimeOffset graceEndsAt);
+
+    [LoggerMessage(
+        EventId = 4125,
+        Level = LogLevel.Information,
+        Message = "User '{UserId}' anonymized and {RevokedSessions} active session(s) revoked synchronously.")]
+    public static partial void UserAnonymized(ILogger logger, Guid userId, int revokedSessions);
+
+    [LoggerMessage(
+        EventId = 4126,
+        Level = LogLevel.Information,
+        Message = "AnonymizeUsersJob completed: anonymized {TotalAnonymized} user(s) across {BatchesExecuted} batch(es).")]
+    public static partial void AnonymizeUsersJobCompleted(ILogger logger, int totalAnonymized, int batchesExecuted);
 }

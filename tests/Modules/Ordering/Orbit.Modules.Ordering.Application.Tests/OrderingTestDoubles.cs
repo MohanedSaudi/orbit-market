@@ -162,6 +162,9 @@ internal sealed class FakeOrderGroupRepository : IOrderGroupRepository
     public Task<OrderGroup?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         Task.FromResult(Items.FirstOrDefault(x => string.Equals(x.IdempotencyKey, idempotencyKey, StringComparison.Ordinal)));
 
+    public Task<IReadOnlyList<OrderGroup>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<OrderGroup>>([.. Items.Where(x => x.BuyerId == buyerId)]);
+
     public Task AddAsync(OrderGroup orderGroup, CancellationToken cancellationToken)
     {
         Items.Add(orderGroup);
@@ -178,6 +181,9 @@ internal sealed class FakeSubOrderRepository : ISubOrderRepository
 
     public Task<IReadOnlyList<SubOrder>> GetByOrderGroupIdAsync(OrderGroupId orderGroupId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SubOrder>>([.. Items.Where(x => x.OrderGroupId == orderGroupId)]);
+
+    public Task<IReadOnlyList<SubOrder>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SubOrder>>([.. Items.Where(x => x.BuyerId == buyerId)]);
 
     public Task AddRangeAsync(IEnumerable<SubOrder> subOrders, CancellationToken cancellationToken)
     {
