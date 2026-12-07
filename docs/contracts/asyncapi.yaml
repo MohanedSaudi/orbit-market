@@ -1,0 +1,1049 @@
+﻿asyncapi: '2.6.0'
+info:
+  title: Orbit Market Integration Events
+  version: '1.0.0'
+  description: Release 1 RabbitMQ integration event contracts generated from Orbit.Modules.*.Contracts.
+channels:
+  orbit.catalog/ProductChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ProductChangedIntegrationEvent'
+  orbit.catalog/ProductPublishedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ProductPublishedIntegrationEvent'
+  orbit.catalog/ProductRejectedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ProductRejectedIntegrationEvent'
+  orbit.catalog/ProductSubmittedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ProductSubmittedIntegrationEvent'
+  orbit.catalog/ProductUnpublishedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ProductUnpublishedIntegrationEvent'
+  orbit.catalog/PublishedVariantItem:
+    publish:
+      message:
+        $ref: '#/components/messages/PublishedVariantItem'
+  orbit.fulfillment/DeliveryFailedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/DeliveryFailedIntegrationEvent'
+  orbit.fulfillment/ReturnReceivedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnReceivedIntegrationEvent'
+  orbit.fulfillment/ReturnShipmentCreatedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnShipmentCreatedIntegrationEvent'
+  orbit.fulfillment/ShipmentCreatedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ShipmentCreatedIntegrationEvent'
+  orbit.fulfillment/ShipmentDeliveredIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ShipmentDeliveredIntegrationEvent'
+  orbit.fulfillment/ShipmentInTransitIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ShipmentInTransitIntegrationEvent'
+  orbit.identity/AccountLockedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AccountLockedIntegrationEvent'
+  orbit.identity/EmailVerifiedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/EmailVerifiedIntegrationEvent'
+  orbit.identity/MfaEnrolledIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/MfaEnrolledIntegrationEvent'
+  orbit.identity/PasswordChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PasswordChangedIntegrationEvent'
+  orbit.identity/SecurityIncidentRaisedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/SecurityIncidentRaisedIntegrationEvent'
+  orbit.identity/SessionRevokedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/SessionRevokedIntegrationEvent'
+  orbit.identity/UserAnonymizedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/UserAnonymizedIntegrationEvent'
+  orbit.identity/UserDeletionRequestedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/UserDeletionRequestedIntegrationEvent'
+  orbit.identity/UserRegisteredIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/UserRegisteredIntegrationEvent'
+  orbit.identity/UserSuspendedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/UserSuspendedIntegrationEvent'
+  orbit.inventory/ReservationCommittedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReservationCommittedIntegrationEvent'
+  orbit.inventory/ReservationExpiredIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReservationExpiredIntegrationEvent'
+  orbit.inventory/ReservationReleasedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReservationReleasedIntegrationEvent'
+  orbit.inventory/ReservedSkuQuantity:
+    publish:
+      message:
+        $ref: '#/components/messages/ReservedSkuQuantity'
+  orbit.inventory/StockAdjustedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/StockAdjustedIntegrationEvent'
+  orbit.inventory/StockLowIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/StockLowIntegrationEvent'
+  orbit.inventory/StockReservationFailedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/StockReservationFailedIntegrationEvent'
+  orbit.inventory/StockReservedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/StockReservedIntegrationEvent'
+  orbit.ordering/CheckoutStartedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CheckoutStartedIntegrationEvent'
+  orbit.ordering/LineCancelledIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/LineCancelledIntegrationEvent'
+  orbit.ordering/OrderCancelledIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderCancelledIntegrationEvent'
+  orbit.ordering/OrderCompletedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderCompletedIntegrationEvent'
+  orbit.ordering/OrderConfirmedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderConfirmedIntegrationEvent'
+  orbit.ordering/OrderDeliveredIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderDeliveredIntegrationEvent'
+  orbit.ordering/OrderGroupPlacedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderGroupPlacedIntegrationEvent'
+  orbit.ordering/OrderGroupRejectedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderGroupRejectedIntegrationEvent'
+  orbit.ordering/OrderPackedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderPackedIntegrationEvent'
+  orbit.ordering/OrderShippedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderShippedIntegrationEvent'
+  orbit.ordering/ReturnWindowClosedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnWindowClosedIntegrationEvent'
+  orbit.payments/CommissionChargedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CommissionChargedIntegrationEvent'
+  orbit.payments/EscrowReleasedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/EscrowReleasedIntegrationEvent'
+  orbit.payments/LedgerReversalPostedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/LedgerReversalPostedIntegrationEvent'
+  orbit.payments/PaymentAuthorizedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PaymentAuthorizedIntegrationEvent'
+  orbit.payments/PaymentCapturedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PaymentCapturedIntegrationEvent'
+  orbit.payments/PaymentFailedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PaymentFailedIntegrationEvent'
+  orbit.payments/PaymentVoidedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PaymentVoidedIntegrationEvent'
+  orbit.payments/ReconciliationDiscrepancyFoundIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReconciliationDiscrepancyFoundIntegrationEvent'
+  orbit.payments/RefundIssuedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/RefundIssuedIntegrationEvent'
+  orbit.payments/VendorBalanceCreditedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorBalanceCreditedIntegrationEvent'
+  orbit.pricing/PriceChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PriceChangedIntegrationEvent'
+  orbit.vendors/StaffInvitedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/StaffInvitedIntegrationEvent'
+  orbit.vendors/VendorApplicationSubmittedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorApplicationSubmittedIntegrationEvent'
+  orbit.vendors/VendorApprovedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorApprovedIntegrationEvent'
+  orbit.vendors/VendorProfileChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorProfileChangedIntegrationEvent'
+  orbit.vendors/VendorReinstatedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorReinstatedIntegrationEvent'
+  orbit.vendors/VendorRejectedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorRejectedIntegrationEvent'
+  orbit.vendors/VendorSuspendedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorSuspendedIntegrationEvent'
+components:
+  messages:
+    ProductChangedIntegrationEvent:
+      name: ProductChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ProductChangedIntegrationEvent'
+    ProductPublishedIntegrationEvent:
+      name: ProductPublishedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ProductPublishedIntegrationEvent'
+    ProductRejectedIntegrationEvent:
+      name: ProductRejectedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ProductRejectedIntegrationEvent'
+    ProductSubmittedIntegrationEvent:
+      name: ProductSubmittedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ProductSubmittedIntegrationEvent'
+    ProductUnpublishedIntegrationEvent:
+      name: ProductUnpublishedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ProductUnpublishedIntegrationEvent'
+    PublishedVariantItem:
+      name: PublishedVariantItem
+      payload:
+        $ref: '#/components/schemas/PublishedVariantItem'
+    DeliveryFailedIntegrationEvent:
+      name: DeliveryFailedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/DeliveryFailedIntegrationEvent'
+    ReturnReceivedIntegrationEvent:
+      name: ReturnReceivedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnReceivedIntegrationEvent'
+    ReturnShipmentCreatedIntegrationEvent:
+      name: ReturnShipmentCreatedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnShipmentCreatedIntegrationEvent'
+    ShipmentCreatedIntegrationEvent:
+      name: ShipmentCreatedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ShipmentCreatedIntegrationEvent'
+    ShipmentDeliveredIntegrationEvent:
+      name: ShipmentDeliveredIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ShipmentDeliveredIntegrationEvent'
+    ShipmentInTransitIntegrationEvent:
+      name: ShipmentInTransitIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ShipmentInTransitIntegrationEvent'
+    AccountLockedIntegrationEvent:
+      name: AccountLockedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AccountLockedIntegrationEvent'
+    EmailVerifiedIntegrationEvent:
+      name: EmailVerifiedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/EmailVerifiedIntegrationEvent'
+    MfaEnrolledIntegrationEvent:
+      name: MfaEnrolledIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/MfaEnrolledIntegrationEvent'
+    PasswordChangedIntegrationEvent:
+      name: PasswordChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PasswordChangedIntegrationEvent'
+    SecurityIncidentRaisedIntegrationEvent:
+      name: SecurityIncidentRaisedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/SecurityIncidentRaisedIntegrationEvent'
+    SessionRevokedIntegrationEvent:
+      name: SessionRevokedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/SessionRevokedIntegrationEvent'
+    UserAnonymizedIntegrationEvent:
+      name: UserAnonymizedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/UserAnonymizedIntegrationEvent'
+    UserDeletionRequestedIntegrationEvent:
+      name: UserDeletionRequestedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/UserDeletionRequestedIntegrationEvent'
+    UserRegisteredIntegrationEvent:
+      name: UserRegisteredIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/UserRegisteredIntegrationEvent'
+    UserSuspendedIntegrationEvent:
+      name: UserSuspendedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/UserSuspendedIntegrationEvent'
+    ReservationCommittedIntegrationEvent:
+      name: ReservationCommittedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReservationCommittedIntegrationEvent'
+    ReservationExpiredIntegrationEvent:
+      name: ReservationExpiredIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReservationExpiredIntegrationEvent'
+    ReservationReleasedIntegrationEvent:
+      name: ReservationReleasedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReservationReleasedIntegrationEvent'
+    ReservedSkuQuantity:
+      name: ReservedSkuQuantity
+      payload:
+        $ref: '#/components/schemas/ReservedSkuQuantity'
+    StockAdjustedIntegrationEvent:
+      name: StockAdjustedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/StockAdjustedIntegrationEvent'
+    StockLowIntegrationEvent:
+      name: StockLowIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/StockLowIntegrationEvent'
+    StockReservationFailedIntegrationEvent:
+      name: StockReservationFailedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/StockReservationFailedIntegrationEvent'
+    StockReservedIntegrationEvent:
+      name: StockReservedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/StockReservedIntegrationEvent'
+    CheckoutStartedIntegrationEvent:
+      name: CheckoutStartedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CheckoutStartedIntegrationEvent'
+    LineCancelledIntegrationEvent:
+      name: LineCancelledIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/LineCancelledIntegrationEvent'
+    OrderCancelledIntegrationEvent:
+      name: OrderCancelledIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderCancelledIntegrationEvent'
+    OrderCompletedIntegrationEvent:
+      name: OrderCompletedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderCompletedIntegrationEvent'
+    OrderConfirmedIntegrationEvent:
+      name: OrderConfirmedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderConfirmedIntegrationEvent'
+    OrderDeliveredIntegrationEvent:
+      name: OrderDeliveredIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderDeliveredIntegrationEvent'
+    OrderGroupPlacedIntegrationEvent:
+      name: OrderGroupPlacedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderGroupPlacedIntegrationEvent'
+    OrderGroupRejectedIntegrationEvent:
+      name: OrderGroupRejectedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderGroupRejectedIntegrationEvent'
+    OrderPackedIntegrationEvent:
+      name: OrderPackedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderPackedIntegrationEvent'
+    OrderShippedIntegrationEvent:
+      name: OrderShippedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/OrderShippedIntegrationEvent'
+    ReturnWindowClosedIntegrationEvent:
+      name: ReturnWindowClosedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnWindowClosedIntegrationEvent'
+    CommissionChargedIntegrationEvent:
+      name: CommissionChargedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CommissionChargedIntegrationEvent'
+    EscrowReleasedIntegrationEvent:
+      name: EscrowReleasedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/EscrowReleasedIntegrationEvent'
+    LedgerReversalPostedIntegrationEvent:
+      name: LedgerReversalPostedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/LedgerReversalPostedIntegrationEvent'
+    PaymentAuthorizedIntegrationEvent:
+      name: PaymentAuthorizedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PaymentAuthorizedIntegrationEvent'
+    PaymentCapturedIntegrationEvent:
+      name: PaymentCapturedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PaymentCapturedIntegrationEvent'
+    PaymentFailedIntegrationEvent:
+      name: PaymentFailedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PaymentFailedIntegrationEvent'
+    PaymentVoidedIntegrationEvent:
+      name: PaymentVoidedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PaymentVoidedIntegrationEvent'
+    ReconciliationDiscrepancyFoundIntegrationEvent:
+      name: ReconciliationDiscrepancyFoundIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReconciliationDiscrepancyFoundIntegrationEvent'
+    RefundIssuedIntegrationEvent:
+      name: RefundIssuedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/RefundIssuedIntegrationEvent'
+    VendorBalanceCreditedIntegrationEvent:
+      name: VendorBalanceCreditedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorBalanceCreditedIntegrationEvent'
+    PriceChangedIntegrationEvent:
+      name: PriceChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PriceChangedIntegrationEvent'
+    StaffInvitedIntegrationEvent:
+      name: StaffInvitedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/StaffInvitedIntegrationEvent'
+    VendorApplicationSubmittedIntegrationEvent:
+      name: VendorApplicationSubmittedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorApplicationSubmittedIntegrationEvent'
+    VendorApprovedIntegrationEvent:
+      name: VendorApprovedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorApprovedIntegrationEvent'
+    VendorProfileChangedIntegrationEvent:
+      name: VendorProfileChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorProfileChangedIntegrationEvent'
+    VendorReinstatedIntegrationEvent:
+      name: VendorReinstatedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorReinstatedIntegrationEvent'
+    VendorRejectedIntegrationEvent:
+      name: VendorRejectedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorRejectedIntegrationEvent'
+    VendorSuspendedIntegrationEvent:
+      name: VendorSuspendedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorSuspendedIntegrationEvent'
+  schemas:
+    EventEnvelope:
+      type: object
+      properties:
+        EventId: { type: string, format: uuid }
+        Type: { type: string }
+        Version: { type: integer }
+        OccurredAt: { type: string, format: date-time }
+        CorrelationId: { type: string }
+        CausationId: { type: string }
+        TraceParent: { type: string }
+        AggregateId: { type: string }
+        AggregateVersion: { type: integer }
+    ProductChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        CategoryId: { type: string }
+        TitleAr: { type: string }
+        TitleEn: { type: string }
+        Slug: { type: string }
+    ProductPublishedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        CategoryId: { type: string }
+        TitleAr: { type: string }
+        TitleEn: { type: string }
+        Variants: { type: array }
+    ProductRejectedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        ReviewerUserId: { type: string }
+        Reason: { type: string }
+    ProductSubmittedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        CategoryId: { type: string }
+        TitleAr: { type: string }
+        TitleEn: { type: string }
+    ProductUnpublishedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        Reason: { type: string }
+        VariantIds: { type: array }
+    PublishedVariantItem:
+      type: object
+      properties:
+        VariantId: { type: string }
+        Sku: { type: string }
+        TitleAr: { type: string }
+        TitleEn: { type: string }
+    DeliveryFailedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        CarrierCode: { type: string }
+        TrackingNumber: { type: string }
+        Reason: { type: string }
+    ReturnReceivedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        StoreId: { type: string }
+        ReceivedAt: { type: string }
+    ReturnShipmentCreatedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        StoreId: { type: string }
+        CarrierCode: { type: string }
+        TrackingNumber: { type: string }
+    ShipmentCreatedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        StoreId: { type: string }
+        CarrierCode: { type: string }
+        TrackingNumber: { type: string }
+    ShipmentDeliveredIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        CarrierCode: { type: string }
+        TrackingNumber: { type: string }
+        DeliveredAt: { type: string }
+    ShipmentInTransitIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ShipmentId: { type: string }
+        SubOrderId: { type: string }
+        CarrierCode: { type: string }
+        TrackingNumber: { type: string }
+        Location: { type: string }
+    AccountLockedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        Reason: { type: string }
+        IpAddress: { type: string }
+    EmailVerifiedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        Email: { type: string }
+    MfaEnrolledIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        FactorType: { type: string }
+    PasswordChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        IpAddress: { type: string }
+    SecurityIncidentRaisedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        IncidentId: { type: string }
+        UserId: { type: string }
+        SessionId: { type: string }
+        Severity: { type: string }
+        EventType: { type: string }
+        Summary: { type: string }
+    SessionRevokedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SessionId: { type: string }
+        UserId: { type: string }
+        KeycloakSessionId: { type: string }
+        Reason: { type: string }
+    UserAnonymizedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+    UserDeletionRequestedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        GraceEndsAt: { type: string }
+    UserRegisteredIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        KeycloakSubjectId: { type: string }
+        Email: { type: string }
+    UserSuspendedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        UserId: { type: string }
+        Reason: { type: string }
+    ReservationCommittedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReservationId: { type: string }
+        OrderGroupId: { type: string }
+    ReservationExpiredIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReservationId: { type: string }
+        OrderGroupId: { type: string }
+    ReservationReleasedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReservationId: { type: string }
+        OrderGroupId: { type: string }
+        Reason: { type: string }
+    ReservedSkuQuantity:
+      type: object
+      properties:
+        StockItemId: { type: string }
+        SkuId: { type: string }
+        Quantity: { type: integer }
+    StockAdjustedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StockItemId: { type: string }
+        StoreId: { type: string }
+        SkuId: { type: string }
+        Delta: { type: integer }
+        OnHandAfter: { type: integer }
+        AvailableAfter: { type: integer }
+        Reason: { type: string }
+    StockLowIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StockItemId: { type: string }
+        StoreId: { type: string }
+        SkuId: { type: string }
+        Available: { type: integer }
+        Threshold: { type: integer }
+    StockReservationFailedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        OrderGroupId: { type: string }
+        FailedSkuId: { type: string }
+        RequestedQuantity: { type: integer }
+        AvailableQuantity: { type: integer }
+        ReasonCode: { type: string }
+    StockReservedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReservationId: { type: string }
+        OrderGroupId: { type: string }
+        ExpiresAt: { type: string }
+        Lines: { type: array }
+    CheckoutStartedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        CartId: { type: string }
+        ExpiresAt: { type: string }
+    LineCancelledIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        OrderLineId: { type: string }
+        StoreId: { type: string }
+        SkuId: { type: string }
+        Quantity: { type: integer }
+        LineNetMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reason: { type: string }
+    OrderCancelledIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        RefundableMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reason: { type: string }
+    OrderCompletedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        TotalMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    OrderConfirmedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+    OrderDeliveredIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        ReturnWindowClosesAt: { type: string }
+    OrderGroupPlacedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        PaymentIntentId: { type: string }
+        CouponCode: { type: string }
+        GrandTotalMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        ReservationIds: { type: array }
+        SubOrderIds: { type: array }
+    OrderGroupRejectedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        IsExpired: { type: boolean }
+        Reason: { type: string }
+    OrderPackedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+    OrderShippedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        ShipmentId: { type: string }
+    ReturnWindowClosedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        StoreId: { type: string }
+        TotalMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    CommissionChargedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        JournalEntryId: { type: string }
+        SubOrderId: { type: string }
+        VendorId: { type: string }
+        CommissionMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    EscrowReleasedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        JournalEntryId: { type: string }
+        SubOrderId: { type: string }
+        VendorId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    LedgerReversalPostedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReversalEntryId: { type: string }
+        ReversedEntryId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reason: { type: string }
+    PaymentAuthorizedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        AuthorizedAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        ProviderName: { type: string }
+        ProviderTransactionId: { type: string }
+    PaymentCapturedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        CapturedAmountMinorUnits: { type: integer }
+        TotalCapturedAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        ProviderName: { type: string }
+        ProviderTransactionId: { type: string }
+    PaymentFailedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        Reason: { type: string }
+        ProviderName: { type: string }
+        ProviderTransactionId: { type: string }
+    PaymentVoidedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        Reason: { type: string }
+    ReconciliationDiscrepancyFoundIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReconciliationRunId: { type: string }
+        ReportDate: { type: object }
+        ProviderName: { type: string }
+        CurrencyCode: { type: string }
+        DiscrepancyCount: { type: integer }
+        LedgerNetMinorUnits: { type: integer }
+        ProviderNetMinorUnits: { type: integer }
+        TotalAbsoluteVarianceMinorUnits: { type: integer }
+    RefundIssuedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        RefundAmountMinorUnits: { type: integer }
+        TotalRefundedAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reason: { type: string }
+        ProviderName: { type: string }
+        ProviderTransactionId: { type: string }
+    VendorBalanceCreditedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        JournalEntryId: { type: string }
+        VendorId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    PriceChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PriceListId: { type: string }
+        PriceEntryId: { type: string }
+        StoreId: { type: string }
+        SkuId: { type: string }
+        PreviousUnitPriceMinorUnits: { type: integer }
+        NewUnitPriceMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    StaffInvitedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        InvitedUserId: { type: string }
+        Email: { type: string }
+        RoleName: { type: string }
+    VendorApplicationSubmittedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ApplicationId: { type: string }
+        ApplicantUserId: { type: string }
+        BusinessName: { type: string }
+    VendorApprovedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        OwnerUserId: { type: string }
+        ApplicationId: { type: string }
+        StoreName: { type: string }
+    VendorProfileChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        Name: { type: string }
+        NameAr: { type: string }
+    VendorReinstatedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+    VendorRejectedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ApplicationId: { type: string }
+        ApplicantUserId: { type: string }
+        Reason: { type: string }
+    VendorSuspendedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        Reason: { type: string }

@@ -1,0 +1,1102 @@
+﻿{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Orbit Market API",
+    "version": "1.0.0",
+    "description": "Release 1 HTTP API contract generated from Orbit.Api endpoints."
+  },
+  "paths": {
+    "/api/v1/admin/dlq/replay": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "post_api_v1_admin_dlq_replay",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/categories": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_categories",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/categories/tree": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "get_api_v1_catalog_categories_tree",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/categories/{categoryId}/attribute-template": {
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "put_api_v1_catalog_categories_categoryId_attribute-template",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/listings": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "get_api_v1_catalog_listings",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/listings/{listingId}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "get_api_v1_catalog_listings_listingId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{productId}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "get_api_v1_catalog_products_productId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "put_api_v1_catalog_products_productId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{productId}/approve": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_products_productId_approve",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{productId}/reject": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_products_productId_reject",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{productId}/submit": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_products_productId_submit",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{productId}/unpublish": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_products_productId_unpublish",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/stores/{storeId}/products": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "get_api_v1_catalog_stores_storeId_products",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "post_api_v1_catalog_stores_storeId_products",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/backchannel-logout": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_backchannel-logout",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/profiles/me": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_api_v1_identity_profiles_me",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/profiles/me/deletion-request": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_profiles_me_deletion-request",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/profiles/register": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_profiles_register",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/security-events": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_api_v1_identity_security-events",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/sessions": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_api_v1_identity_sessions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/sessions/revoke-all": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_sessions_revoke-all",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "delete_api_v1_identity_sessions_sessionId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/users/{userId}/reinstate": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_users_userId_reinstate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/users/{userId}/roles": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_api_v1_identity_users_userId_roles",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_users_userId_roles",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/users/{userId}/roles/{roleName}": {
+      "delete": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "delete_api_v1_identity_users_userId_roles_roleName",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/users/{userId}/suspend": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_users_userId_suspend",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/webhooks/keycloak": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "post_api_v1_identity_webhooks_keycloak",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/cart/": {
+      "get": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "get_api_v1_ordering_cart",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/cart/items": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_cart_items",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/cart/items/{skuId}": {
+      "delete": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "delete_api_v1_ordering_cart_items_skuId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "put_api_v1_ordering_cart_items_skuId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/cart/merge": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_cart_merge",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/checkout/": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_checkout",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/checkout/{orderGroupId}": {
+      "get": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "get_api_v1_ordering_checkout_orderGroupId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/orders/": {
+      "get": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "get_api_v1_ordering_orders",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/orders/{subOrderId}/cancel": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_orders_subOrderId_cancel",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/orders/{subOrderId}/confirm": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_orders_subOrderId_confirm",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/orders/{subOrderId}/pack": {
+      "post": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "post_api_v1_ordering_orders_subOrderId_pack",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/orders/{subOrderId}/timeline": {
+      "get": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "get_api_v1_ordering_orders_subOrderId_timeline",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/ordering/stores/{storeId}/pick-list": {
+      "get": {
+        "tags": [
+          "ordering"
+        ],
+        "operationId": "get_api_v1_ordering_stores_storeId_pick-list",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/ledger/trial-balance": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "get_api_v1_payments_ledger_trial-balance",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/payouts/export": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "get_api_v1_payments_payouts_export",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/reconciliation": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "get_api_v1_payments_reconciliation",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/vendors/{storeId}/bank-details": {
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "put_api_v1_payments_vendors_storeId_bank-details",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhooks/provider": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_webhooks_provider",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/admin/dashboard": {
+      "get": {
+        "tags": [
+          "reporting"
+        ],
+        "operationId": "get_api_v1_reporting_admin_dashboard",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/finance/trial-balance": {
+      "get": {
+        "tags": [
+          "reporting"
+        ],
+        "operationId": "get_api_v1_reporting_finance_trial-balance",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/projections/rebuild": {
+      "post": {
+        "tags": [
+          "reporting"
+        ],
+        "operationId": "post_api_v1_reporting_projections_rebuild",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/vendors/{storeId}/dashboard": {
+      "get": {
+        "tags": [
+          "reporting"
+        ],
+        "operationId": "get_api_v1_reporting_vendors_storeId_dashboard",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    }
+  }
+}

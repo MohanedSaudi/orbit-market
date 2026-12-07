@@ -68,6 +68,12 @@ jobs:
             --results-directory TestResults/fast \
             --report-xunit-trx
 
+      - name: Contract-drift gate (OpenAPI & AsyncAPI)
+        run: |
+          dotnet test tests/Orbit.Api.Tests/Orbit.Api.Tests.csproj \
+            --filter "OpenApiAndAsyncApiContractDriftTests" \
+            --no-build -c Release
+
       - name: Upload fast test results
         if: always()
         uses: actions/upload-artifact@v7
