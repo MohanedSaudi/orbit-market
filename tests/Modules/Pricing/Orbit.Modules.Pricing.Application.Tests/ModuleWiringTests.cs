@@ -175,6 +175,7 @@ public sealed class ModuleWiringTests
         Assert.Equal(2, userUsagePk.Properties.Count);
         Assert.Contains(couponRedemptionEntity.GetIndexes(), idx => idx.IsUnique && idx.GetDatabaseName() == "ux_coupon_redemptions_coupon_order_group");
         Assert.Contains(promotionBudgetUsageEntity.GetIndexes(), idx => idx.IsUnique && idx.GetDatabaseName() == "ux_promotion_budget_usages_promotion_order_group");
+        Assert.False(dbContext.Database.HasPendingModelChanges());
     }
 
     [Fact]

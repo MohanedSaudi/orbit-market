@@ -416,6 +416,13 @@ namespace Orbit.Modules.Pricing.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid?>("CampaignId").HasColumnType("uuid").HasColumnName("campaign_id");
                     b.Property<DateTimeOffset?>("ExpiredAt").HasColumnType("timestamp with time zone").HasColumnName("expired_at");
+                    b.ToTable("promotions", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promotions_spent_non_negative", "spent_budget_minor_units >= 0");
+                            t.HasCheckConstraint("ck_promotions_total_budget_valid", "total_budget_minor_units IS NULL OR (total_budget_minor_units > 0 AND spent_budget_minor_units <= total_budget_minor_units)");
+                            t.HasCheckConstraint("ck_promotions_window_valid", "ends_at > starts_at");
+                            t.HasCheckConstraint("ck_promotions_vendor_funding", "rule_funding = 'Vendor'");
+                        });
                     b.HasIndex("CampaignId", "StoreId")
                         .IsUnique()
                         .HasFilter("campaign_id IS NOT NULL")
