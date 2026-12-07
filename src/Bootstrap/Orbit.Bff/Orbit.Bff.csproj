@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Bff.Tests" />
+    <InternalsVisibleTo Include="Orbit.SecurityTests" />
   </ItemGroup>
 
   <ItemGroup>
