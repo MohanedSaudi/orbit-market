@@ -463,6 +463,14 @@
           "Orbit.Modules.Pricing.Domain": "[1.0.0, )"
         }
       },
+      "orbit.modules.pricing.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Application": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.reporting": {
         "type": "Project",
         "dependencies": {

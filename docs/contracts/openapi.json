@@ -1010,6 +1010,414 @@
         }
       }
     },
+    "/api/v1/pricing/campaigns": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_campaigns",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_campaigns",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/campaigns/{campaignId}/activate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_campaigns_campaignId_activate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/campaigns/{campaignId}/deactivate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_campaigns_campaignId_deactivate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/campaigns/{campaignId}/opt-in": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_campaigns_campaignId_opt-in",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/coupons": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_coupons",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_coupons",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/coupons/{couponId}": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_coupons_couponId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "put_api_v1_pricing_coupons_couponId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/coupons/{couponId}/activate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_coupons_couponId_activate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/coupons/{couponId}/deactivate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_coupons_couponId_deactivate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/promotions": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_promotions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_promotions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/promotions/{promotionId}": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_promotions_promotionId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "put_api_v1_pricing_promotions_promotionId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/promotions/{promotionId}/activate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_promotions_promotionId_activate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/promotions/{promotionId}/deactivate": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "post_api_v1_pricing_promotions_promotionId_deactivate",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/skus/{skuId}": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "get_api_v1_pricing_skus_skuId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/pricing/skus/{skuId}/price": {
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "operationId": "put_api_v1_pricing_skus_skuId_price",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/api/v1/reporting/admin/dashboard": {
       "get": {
         "tags": [

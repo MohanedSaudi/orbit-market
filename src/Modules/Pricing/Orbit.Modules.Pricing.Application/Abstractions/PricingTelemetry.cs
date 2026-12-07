@@ -37,6 +37,12 @@ internal static partial class PricingTelemetry
     public static readonly Counter<long> PromotionBudgetReverts =
         Meter.CreateCounter<long>("pricing.promotions.budget_reverts", description: "Vendor promotion budget reverts processed.");
 
+    public static readonly Counter<long> PromotionsCreated =
+        Meter.CreateCounter<long>("pricing.promotions.created", description: "Vendor promotions and campaign opt-ins created.");
+
+    public static readonly Counter<long> PromotionsExpired =
+        Meter.CreateCounter<long>("pricing.promotions.expired", description: "Promotions automatically expired after their end date.");
+
     [LoggerMessage(
         EventId = 6201,
         Level = LogLevel.Information,
@@ -124,4 +130,41 @@ internal static partial class PricingTelemetry
         string targetType,
         Guid targetId,
         string details);
+
+    [LoggerMessage(
+        EventId = 6209,
+        Level = LogLevel.Information,
+        Message = "Created vendor promotion {PromotionId} for store {StoreId} (campaign={CampaignId}).")]
+    public static partial void PromotionCreated(
+        ILogger logger,
+        Guid promotionId,
+        Guid storeId,
+        Guid? campaignId);
+
+    [LoggerMessage(
+        EventId = 6210,
+        Level = LogLevel.Information,
+        Message = "Expired {ExpiredCount} promotion(s) whose end date had passed.")]
+    public static partial void PromotionsExpiredBatch(
+        ILogger logger,
+        int expiredCount);
+
+    [LoggerMessage(
+        EventId = 6211,
+        Level = LogLevel.Information,
+        Message = "Created platform campaign {CampaignId} ({Name}).")]
+    public static partial void PlatformCampaignCreated(
+        ILogger logger,
+        Guid campaignId,
+        string name);
+
+    [LoggerMessage(
+        EventId = 6212,
+        Level = LogLevel.Information,
+        Message = "Created coupon {CouponId} ({Code}) for store {StoreId}.")]
+    public static partial void CouponCreated(
+        ILogger logger,
+        Guid couponId,
+        string code,
+        Guid storeId);
 }

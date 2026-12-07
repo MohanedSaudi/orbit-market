@@ -59,4 +59,12 @@ internal static class CouponErrors
     public static readonly Error CounterRevertFailed = Error.Conflict(
         "Pricing.Coupon.CounterRevertFailed",
         "Unable to atomically decrement coupon usage counters.");
+
+    public static readonly Error DuplicateCode = Error.Conflict(
+        "Pricing.Coupon.DuplicateCode",
+        "A coupon with this code already exists for the store.");
+
+    public static readonly Error UnauthorizedStoreAction = Error.Forbidden(
+        "Pricing.Coupon.UnauthorizedStoreAction",
+        "Actor is not authorized to manage coupons for this store.");
 }

@@ -40,3 +40,15 @@ internal sealed record PromotionBudgetUsageId : StronglyTypedId
 
     public static PromotionBudgetUsageId From(Guid value) => new(value);
 }
+
+internal sealed record PlatformCampaignId : StronglyTypedId
+{
+    private PlatformCampaignId(Guid value)
+        : base(value)
+    {
+    }
+
+    public static PlatformCampaignId New(TimeProvider timeProvider) => new(NewGuid(timeProvider));
+
+    public static PlatformCampaignId From(Guid value) => new(value);
+}

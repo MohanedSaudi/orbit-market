@@ -33,6 +33,8 @@ internal sealed class PricingDbContext(
 
     public DbSet<Promotion> Promotions => Set<Promotion>();
 
+    public DbSet<PlatformCampaign> PlatformCampaigns => Set<PlatformCampaign>();
+
     public DbSet<PromotionBudgetUsage> PromotionBudgetUsages => Set<PromotionBudgetUsage>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)

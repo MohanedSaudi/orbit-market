@@ -18,6 +18,7 @@ namespace Orbit.Modules.Pricing.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             BuildPricingModel(modelBuilder);
             BuildCouponsAndPromotionsModel(modelBuilder);
+            BuildPromotionRulesAndPlatformCampaignsModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -372,6 +373,76 @@ namespace Orbit.Modules.Pricing.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PromotionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+        }
+
+        internal static void BuildPromotionRulesAndPlatformCampaignsModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.PlatformCampaign", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("Description").HasMaxLength(512).HasColumnType("character varying(512)").HasColumnName("description");
+                    b.Property<string>("Funding").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("funding");
+                    b.Property<bool>("IsActive").HasColumnType("boolean").HasColumnName("is_active");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnType("character varying(160)").HasColumnName("name");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.HasKey("Id");
+                    b.HasIndex("IsActive", "CreatedAt").HasDatabaseName("ix_platform_campaigns_active_created_at");
+                    b.ToTable("platform_campaigns", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_platform_campaigns_window_valid", "ends_at > starts_at");
+                            t.HasCheckConstraint("ck_platform_campaigns_vendor_funding", "funding = 'Vendor'");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.PlatformCampaign", b =>
+                {
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.DateRange", "EffectiveWindow", b1 =>
+                        {
+                            b1.Property<Guid>("PlatformCampaignId").HasColumnType("uuid");
+                            b1.Property<DateTimeOffset>("End").HasColumnType("timestamp with time zone").HasColumnName("ends_at");
+                            b1.Property<DateTimeOffset>("Start").HasColumnType("timestamp with time zone").HasColumnName("starts_at");
+                            b1.HasKey("PlatformCampaignId");
+                            b1.ToTable("platform_campaigns", "pricing");
+                            b1.WithOwner().HasForeignKey("PlatformCampaignId");
+                        });
+
+                    b.Navigation("EffectiveWindow").IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.Promotion", b =>
+                {
+                    b.Property<Guid?>("CampaignId").HasColumnType("uuid").HasColumnName("campaign_id");
+                    b.Property<DateTimeOffset?>("ExpiredAt").HasColumnType("timestamp with time zone").HasColumnName("expired_at");
+                    b.HasIndex("CampaignId", "StoreId")
+                        .IsUnique()
+                        .HasFilter("campaign_id IS NOT NULL")
+                        .HasDatabaseName("ux_promotions_campaign_store");
+                    b.HasOne("Orbit.Modules.Pricing.Domain.Promotions.PlatformCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                    b.OwnsOne("Orbit.Modules.Pricing.Domain.Promotions.PromotionRule", "Rule", b1 =>
+                        {
+                            b1.Property<Guid>("PromotionId").HasColumnType("uuid");
+                            b1.Property<long?>("AmountMinorUnits").HasColumnType("bigint").HasColumnName("rule_amount_minor_units");
+                            b1.Property<int?>("BuyQuantity").HasColumnType("integer").HasColumnName("rule_buy_quantity");
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("rule_currency");
+                            b1.Property<string>("DiscountKind").IsRequired().HasMaxLength(24).HasColumnType("character varying(24)").HasColumnName("rule_discount_kind");
+                            b1.Property<string>("Funding").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("rule_funding");
+                            b1.Property<int?>("GetQuantity").HasColumnType("integer").HasColumnName("rule_get_quantity");
+                            b1.Property<long?>("MaxDiscountMinorUnits").HasColumnType("bigint").HasColumnName("rule_max_discount_minor_units");
+                            b1.Property<long?>("MinimumBasketMinorUnits").HasColumnType("bigint").HasColumnName("rule_minimum_basket_minor_units");
+                            b1.Property<decimal>("Percentage").HasPrecision(5, 2).HasColumnType("numeric(5,2)").HasColumnName("rule_percentage");
+                            b1.Property<string>("TargetSkuIds").IsRequired().HasColumnType("jsonb").HasColumnName("rule_target_sku_ids");
+                            b1.HasKey("PromotionId");
+                            b1.ToTable("promotions", "pricing");
+                            b1.WithOwner().HasForeignKey("PromotionId");
+                        });
+
+                    b.Navigation("Rule").IsRequired();
                 });
         }
     }

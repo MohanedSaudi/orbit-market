@@ -25,4 +25,15 @@ internal static class PricingClaimsHelper
             Error.Unauthorized("Pricing.Unauthenticated", "Authenticated user identifier claim is missing or invalid."),
             traceId: httpContext.TraceIdentifier,
             instance: httpContext.Request.Path));
+
+    public static IResult ToHttpResult<T>(
+        Result<T> result,
+        HttpContext httpContext,
+        Func<T, IResult>? onSuccess = null) =>
+        result.IsSuccess
+            ? (onSuccess is null ? Results.Ok(result.Value) : onSuccess(result.Value))
+            : Results.Problem(ProblemDetailsMapper.ToProblemDetails(
+                result.Error,
+                traceId: httpContext.TraceIdentifier,
+                instance: httpContext.Request.Path));
 }
