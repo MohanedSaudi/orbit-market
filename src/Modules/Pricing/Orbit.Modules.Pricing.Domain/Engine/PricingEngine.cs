@@ -9,7 +9,15 @@ internal static class PricingEngine
         IReadOnlyList<CartLineInput> lines,
         IReadOnlyList<PriceList> priceLists,
         PricingPolicy policy,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider) =>
+        PriceCart(lines, priceLists, policy, timeProvider, promotions: null);
+
+    public static Result<PriceSnapshot> PriceCart(
+        IReadOnlyList<CartLineInput> lines,
+        IReadOnlyList<PriceList> priceLists,
+        PricingPolicy policy,
+        TimeProvider timeProvider,
+        PricingPromotionsRequest? promotions)
     {
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(priceLists);
@@ -37,7 +45,6 @@ internal static class PricingEngine
 
         DateTimeOffset now = timeProvider.GetUtcNow();
         Dictionary<SkuId, (PriceList List, PriceEntry Entry)> entryBySku = [];
-
         foreach (PriceList list in priceLists)
         {
             foreach (PriceEntry entry in list.Entries)
@@ -49,18 +56,12 @@ internal static class PricingEngine
             }
         }
 
-        List<PriceSnapshotLine> pricedLines = new(lines.Count);
+        List<ResolvedCartLine> resolvedLines = new(lines.Count);
         Dictionary<Guid, Money> shippingByStore = [];
-
-        Money totalGross = Money.Zero(Currency.Egp);
-        Money totalDiscount = Money.Zero(Currency.Egp);
-        Money totalNet = Money.Zero(Currency.Egp);
-        Money totalTax = Money.Zero(Currency.Egp);
 
         foreach (CartLineInput input in lines)
         {
             Quantity qty = Quantity.CreatePositive(input.Quantity).Value;
-
             if (!entryBySku.TryGetValue(input.SkuId, out (PriceList List, PriceEntry Entry) matched))
             {
                 return PriceErrors.SkuNotFound;
@@ -76,19 +77,87 @@ internal static class PricingEngine
                 return PriceErrors.UnsupportedCurrency;
             }
 
-            Result<Money> grossResult = matched.Entry.UnitPrice.Multiply(qty);
+            Money effectiveUnitPrice = matched.Entry.UnitPrice;
+            if (input.FlashSaleUnitPrice is not null)
+            {
+                if (!input.IsFlashSale || input.FlashSaleUnitPrice.MinorUnits <= 0 || input.FlashSaleUnitPrice.Currency != Currency.Egp)
+                {
+                    return PricingEngineErrors.InvalidFlashSalePrice;
+                }
+
+                effectiveUnitPrice = input.FlashSaleUnitPrice;
+            }
+
+            if (input.PriceFloor is not null && input.PriceFloor.Currency != Currency.Egp)
+            {
+                return PricingEngineErrors.InvalidPriceFloor;
+            }
+
+            Result<Money> grossResult = effectiveUnitPrice.Multiply(qty);
             if (grossResult.IsFailure)
             {
                 return grossResult.Error;
             }
 
-            Money gross = grossResult.Value;
-            Money discount = Money.Zero(Currency.Egp);
-            Money net = gross;
+            resolvedLines.Add(new ResolvedCartLine(
+                input.SkuId,
+                matched.List.StoreId,
+                matched.Entry.CategoryId,
+                matched.Entry.SkuCode,
+                qty,
+                effectiveUnitPrice,
+                grossResult.Value,
+                matched.Entry.TaxRate,
+                input.IsFlashSale,
+                input.PriceFloor));
 
-            long taxMinorUnits = matched.Entry.TaxRate == 0m
+            shippingByStore.TryAdd(matched.List.StoreId, matched.List.FlatShippingFee);
+        }
+
+        StackingEvaluation? stacking = null;
+        if (promotions is not null)
+        {
+            Result<StackingEvaluation> stackingResult = PricingStackingPipeline.Evaluate(
+                resolvedLines,
+                shippingByStore,
+                Currency.Egp,
+                now,
+                promotions);
+
+            if (stackingResult.IsFailure)
+            {
+                return stackingResult.Error;
+            }
+
+            stacking = stackingResult.Value;
+        }
+
+        List<PriceSnapshotLine> pricedLines = new(resolvedLines.Count);
+        Money totalGross = Money.Zero(Currency.Egp);
+        Money totalDiscount = Money.Zero(Currency.Egp);
+        Money totalNet = Money.Zero(Currency.Egp);
+        Money totalTax = Money.Zero(Currency.Egp);
+
+        foreach (ResolvedCartLine line in resolvedLines)
+        {
+            long discountMinor = stacking is not null ? stacking.LineDiscounts[line.SkuId] : 0L;
+            Result<Money> discountResult = Money.FromMinorUnits(discountMinor, Currency.Egp);
+            if (discountResult.IsFailure)
+            {
+                return discountResult.Error;
+            }
+
+            Result<Money> netResult = line.GrossAmount.Subtract(discountResult.Value);
+            if (netResult.IsFailure)
+            {
+                return netResult.Error;
+            }
+
+            Money discount = discountResult.Value;
+            Money net = netResult.Value;
+            long taxMinorUnits = line.TaxRate == 0m
                 ? 0L
-                : Money.RoundBankers(net.MinorUnits * matched.Entry.TaxRate / (1m + matched.Entry.TaxRate));
+                : Money.RoundBankers(net.MinorUnits * line.TaxRate / (1m + line.TaxRate));
             Result<Money> taxResult = Money.FromMinorUnits(taxMinorUnits, Currency.Egp);
             if (taxResult.IsFailure)
             {
@@ -97,56 +166,65 @@ internal static class PricingEngine
 
             Money tax = taxResult.Value;
             pricedLines.Add(new PriceSnapshotLine(
-                input.SkuId,
-                matched.List.StoreId,
-                matched.Entry.SkuCode,
-                qty,
-                matched.Entry.UnitPrice,
-                gross,
+                line.SkuId,
+                line.StoreId,
+                line.SkuCode,
+                line.Quantity,
+                line.UnitPrice,
+                line.GrossAmount,
                 discount,
                 net,
-                matched.Entry.TaxRate,
+                line.TaxRate,
                 tax,
                 policy.DefaultCommissionRate));
 
-            shippingByStore.TryAdd(matched.List.StoreId, matched.List.FlatShippingFee);
-
-            Result<Money> nextGross = totalGross.Add(gross);
-            if (nextGross.IsFailure)
-            {
-                return nextGross.Error;
-            }
-
+            Result<Money> nextGross = totalGross.Add(line.GrossAmount);
+            Result<Money> nextDiscount = totalDiscount.Add(discount);
             Result<Money> nextNet = totalNet.Add(net);
-            if (nextNet.IsFailure)
-            {
-                return nextNet.Error;
-            }
-
             Result<Money> nextTax = totalTax.Add(tax);
-            if (nextTax.IsFailure)
+            if (nextGross.IsFailure || nextDiscount.IsFailure || nextNet.IsFailure || nextTax.IsFailure)
             {
-                return nextTax.Error;
+                return nextGross.IsFailure ? nextGross.Error
+                    : nextDiscount.IsFailure ? nextDiscount.Error
+                    : nextNet.IsFailure ? nextNet.Error
+                    : nextTax.Error;
             }
 
             totalGross = nextGross.Value;
+            totalDiscount = nextDiscount.Value;
             totalNet = nextNet.Value;
             totalTax = nextTax.Value;
         }
 
         List<VendorShippingLine> vendorShippings = new(shippingByStore.Count);
         Money totalShipping = Money.Zero(Currency.Egp);
+        Money totalShippingDiscount = Money.Zero(Currency.Egp);
 
         foreach (KeyValuePair<Guid, Money> pair in shippingByStore)
         {
-            vendorShippings.Add(new VendorShippingLine(pair.Key, pair.Value));
-            Result<Money> nextShipping = totalShipping.Add(pair.Value);
-            if (nextShipping.IsFailure)
+            long shipDiscountMinor = stacking is not null ? stacking.ShippingDiscounts[pair.Key] : 0L;
+            Result<Money> shipDiscountResult = Money.FromMinorUnits(shipDiscountMinor, Currency.Egp);
+            if (shipDiscountResult.IsFailure)
             {
-                return nextShipping.Error;
+                return shipDiscountResult.Error;
+            }
+
+            Result<Money> netShippingResult = pair.Value.Subtract(shipDiscountResult.Value);
+            if (netShippingResult.IsFailure)
+            {
+                return netShippingResult.Error;
+            }
+
+            vendorShippings.Add(new VendorShippingLine(pair.Key, netShippingResult.Value, pair.Value, shipDiscountResult.Value));
+            Result<Money> nextShipping = totalShipping.Add(netShippingResult.Value);
+            Result<Money> nextShippingDiscount = totalShippingDiscount.Add(shipDiscountResult.Value);
+            if (nextShipping.IsFailure || nextShippingDiscount.IsFailure)
+            {
+                return nextShipping.IsFailure ? nextShipping.Error : nextShippingDiscount.Error;
             }
 
             totalShipping = nextShipping.Value;
+            totalShippingDiscount = nextShippingDiscount.Value;
         }
 
         Result<Money> grandTotalResult = totalNet.Add(totalShipping);
@@ -166,6 +244,9 @@ internal static class PricingEngine
             totalNet,
             totalTax,
             totalShipping,
-            grandTotalResult.Value));
+            grandTotalResult.Value,
+            stacking?.AppliedDiscounts ?? [],
+            stacking?.ExcludedCouponLines ?? [],
+            totalShippingDiscount));
     }
 }

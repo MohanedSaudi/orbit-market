@@ -3,7 +3,12 @@ using Orbit.Modules.Pricing.Domain.PriceLists;
 
 namespace Orbit.Modules.Pricing.Domain.Engine;
 
-internal sealed record CartLineInput(SkuId SkuId, int Quantity);
+internal sealed record CartLineInput(
+    SkuId SkuId,
+    int Quantity,
+    bool IsFlashSale = false,
+    Money? FlashSaleUnitPrice = null,
+    Money? PriceFloor = null);
 
 internal sealed record PricingPolicy
 {
@@ -48,7 +53,9 @@ internal sealed record PriceSnapshotLine(
 
 internal sealed record VendorShippingLine(
     Guid StoreId,
-    Money ShippingAmount);
+    Money ShippingAmount,
+    Money? GrossShippingAmount = null,
+    Money? ShippingDiscountAmount = null);
 
 internal sealed record PriceSnapshot(
     PriceSnapshotId Id,
@@ -61,4 +68,7 @@ internal sealed record PriceSnapshot(
     Money TotalNet,
     Money TotalTax,
     Money TotalShipping,
-    Money GrandTotal);
+    Money GrandTotal,
+    IReadOnlyList<AppliedDiscount>? AppliedDiscounts = null,
+    IReadOnlyList<CouponLineExclusion>? ExcludedCouponLines = null,
+    Money? TotalShippingDiscount = null);
