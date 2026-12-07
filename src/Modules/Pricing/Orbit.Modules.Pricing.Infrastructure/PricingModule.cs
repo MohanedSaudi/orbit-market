@@ -16,6 +16,7 @@ using Orbit.Modules.Pricing.Domain.Coupons;
 using Orbit.Modules.Pricing.Domain.PriceLists;
 using Orbit.Modules.Pricing.Domain.Promotions;
 using Orbit.Modules.Pricing.Infrastructure.Coupons;
+using Orbit.Modules.Pricing.Infrastructure.Jobs;
 using Orbit.Modules.Pricing.Infrastructure.Messaging;
 using Orbit.Modules.Pricing.Infrastructure.Persistence;
 using Orbit.Modules.Pricing.Infrastructure.PriceLists;
@@ -57,10 +58,14 @@ public static class PricingModule
         services.AddScoped<IPriceListRepository, PriceListRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<IPromotionRepository, PromotionRepository>();
+        services.AddScoped<IPricingReadStore, DapperPricingReadStore>();
         services.AddScoped<IAtomicCouponSqlSession, EfCoreAtomicCouponSqlSession>();
         services.AddScoped<IAtomicCouponCounter, AtomicCouponCounter>();
         services.AddScoped<IPricingOutbox, PricingOutbox>();
         services.AddScoped<IPricingApi, PricingApi>();
+
+        services.TryAddSingleton(new ExpirePromotionsOptions());
+        services.AddSingleton<ExpirePromotionsJob>();
 
         services.AddPricingConsumers();
 
@@ -79,6 +84,7 @@ public static class PricingModule
         registry.Register<CouponRedeemedIntegrationEvent>(PricingEventTypes.CouponRedeemed, version: 1);
         registry.Register<CouponRedemptionRevertedIntegrationEvent>(PricingEventTypes.CouponRedemptionReverted, version: 1);
         registry.Register<CouponExhaustedIntegrationEvent>(PricingEventTypes.CouponExhausted, version: 1);
+        registry.Register<PromotionExpiredIntegrationEvent>(PricingEventTypes.PromotionExpired, version: 1);
         registry.RegisterPricingConsumedEvents();
 
         return registry;

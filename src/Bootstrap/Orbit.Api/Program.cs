@@ -22,6 +22,7 @@ using Orbit.Modules.Ordering.Presentation;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Presentation;
 using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Pricing.Presentation;
 using Orbit.Modules.Reporting;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.ServiceDefaults;
@@ -49,6 +50,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddCatalogAuthorization();
 builder.Services.AddOrderingAuthorization();
 builder.Services.AddPaymentsAuthorization(builder.Configuration);
+builder.Services.AddPricingAuthorization();
 builder.Services.AddReportingAuthorization();
 builder.Services.AddSingleton<IAuthorizationHandler, StepUpAuthorizationHandler>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StepUpAuthorizationMiddlewareResultHandler>();
@@ -132,6 +134,7 @@ app.MapCatalogEndpoints();
 app.MapIdentityEndpoints();
 app.MapOrderingEndpoints();
 app.MapPaymentsEndpoints();
+app.MapPricingEndpoints();
 app.MapReportingEndpoints();
 app.MapAdminEndpoints();
 

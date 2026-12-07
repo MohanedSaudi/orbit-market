@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\Modules\Payments\Orbit.Modules.Payments.Infrastructure\Orbit.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Payments\Orbit.Modules.Payments.Presentation\Orbit.Modules.Payments.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\Orbit.Modules.Pricing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Pricing\Orbit.Modules.Pricing.Presentation\Orbit.Modules.Pricing.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Reporting\Orbit.Modules.Reporting\Orbit.Modules.Reporting.csproj" />
     <ProjectReference Include="..\..\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\Orbit.Modules.Vendors.Infrastructure.csproj" />
     <ProjectReference Include="..\Orbit.ServiceDefaults\Orbit.ServiceDefaults.csproj" />

@@ -6,6 +6,22 @@ internal interface IPromotionRepository
 
     void Add(Promotion promotion);
 
+    Task<IReadOnlyList<Promotion>> GetExpiredActiveAsync(
+        DateTimeOffset asOfUtc,
+        int batchSize,
+        CancellationToken cancellationToken);
+
+    Task<PlatformCampaign?> GetPlatformCampaignByIdAsync(
+        PlatformCampaignId campaignId,
+        CancellationToken cancellationToken);
+
+    void AddPlatformCampaign(PlatformCampaign campaign);
+
+    Task<bool> HasStoreOptInForCampaignAsync(
+        PlatformCampaignId campaignId,
+        Guid storeId,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PromotionBudgetUsage>> GetActiveBudgetUsagesByOrderGroupAsync(
         Guid orderGroupId,
         Guid? storeId,

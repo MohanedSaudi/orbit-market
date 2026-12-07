@@ -180,6 +180,70 @@ internal sealed class Coupon : AggregateRoot<CouponId>
 
     public bool IsEffectiveAt(DateTimeOffset at) => EffectiveWindow.Contains(at);
 
+    public Result Update(
+        decimal percentage,
+        Money? fixedAmount,
+        Money? maxDiscount,
+        Money? minimumBasket,
+        CouponCap cap,
+        DateRange effectiveWindow,
+        bool isStackable,
+        bool allowFlashSaleItems,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(cap);
+        ArgumentNullException.ThrowIfNull(effectiveWindow);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if ((minimumBasket is not null && minimumBasket.IsZero)
+            || (maxDiscount is not null && maxDiscount.IsZero)
+            || (cap.GlobalCap.HasValue && cap.GlobalCap.Value < UsedCount))
+        {
+            return CouponErrors.InvalidCoupon;
+        }
+
+        if (DiscountKind == CouponDiscountKind.Percentage)
+        {
+            if (percentage is <= 0m or > 100m)
+            {
+                return CouponErrors.InvalidCoupon;
+            }
+
+            if (maxDiscount is not null && minimumBasket is not null && maxDiscount.Currency != minimumBasket.Currency)
+            {
+                return CouponErrors.CurrencyMismatch;
+            }
+
+            Percentage = percentage;
+            FixedAmount = null;
+            MaxDiscount = maxDiscount;
+        }
+        else
+        {
+            if (fixedAmount is null || fixedAmount.IsZero)
+            {
+                return CouponErrors.InvalidCoupon;
+            }
+
+            if (minimumBasket is not null && fixedAmount.Currency != minimumBasket.Currency)
+            {
+                return CouponErrors.CurrencyMismatch;
+            }
+
+            Percentage = 0m;
+            FixedAmount = fixedAmount;
+            MaxDiscount = null;
+        }
+
+        MinimumBasket = minimumBasket;
+        Cap = cap;
+        EffectiveWindow = effectiveWindow;
+        IsStackable = isStackable;
+        AllowFlashSaleItems = allowFlashSaleItems;
+        UpdatedAt = timeProvider.GetUtcNow();
+        return Result.Success();
+    }
+
     public void Activate(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);

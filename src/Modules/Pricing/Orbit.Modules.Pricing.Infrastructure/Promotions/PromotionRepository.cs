@@ -16,6 +16,58 @@ internal sealed class PromotionRepository(PricingDbContext dbContext) : IPromoti
         dbContext.Promotions.Add(promotion);
     }
 
+    public async Task<IReadOnlyList<Promotion>> GetExpiredActiveAsync(
+        DateTimeOffset asOfUtc,
+        int batchSize,
+        CancellationToken cancellationToken)
+    {
+        DateTimeOffset utc = asOfUtc.ToUniversalTime();
+        if (dbContext.Database.IsRelational())
+        {
+            return await dbContext.Promotions
+                .FromSqlInterpolated(
+                    $"""
+                    SELECT *
+                    FROM pricing.promotions
+                    WHERE is_active = TRUE
+                      AND expired_at IS NULL
+                      AND ends_at <= {utc}
+                    ORDER BY ends_at ASC, id ASC
+                    LIMIT {batchSize}
+                    FOR UPDATE SKIP LOCKED
+                    """)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return await dbContext.Promotions
+            .Where(p => p.IsActive && p.ExpiredAt == null && p.EffectiveWindow.End <= utc)
+            .OrderBy(p => p.EffectiveWindow.End)
+            .ThenBy(p => p.Id)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public Task<PlatformCampaign?> GetPlatformCampaignByIdAsync(
+        PlatformCampaignId campaignId,
+        CancellationToken cancellationToken) =>
+        dbContext.PlatformCampaigns.FirstOrDefaultAsync(c => c.Id == campaignId, cancellationToken);
+
+    public void AddPlatformCampaign(PlatformCampaign campaign)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        dbContext.PlatformCampaigns.Add(campaign);
+    }
+
+    public Task<bool> HasStoreOptInForCampaignAsync(
+        PlatformCampaignId campaignId,
+        Guid storeId,
+        CancellationToken cancellationToken) =>
+        dbContext.Promotions.AnyAsync(
+            p => p.CampaignId == campaignId && p.StoreId == storeId,
+            cancellationToken);
+
     public async Task<IReadOnlyList<PromotionBudgetUsage>> GetActiveBudgetUsagesByOrderGroupAsync(
         Guid orderGroupId,
         Guid? storeId,

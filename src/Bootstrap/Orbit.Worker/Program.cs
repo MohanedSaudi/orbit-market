@@ -14,6 +14,7 @@ using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Pricing.Infrastructure.Jobs;
 using Orbit.Modules.Reporting;
 using Orbit.Modules.Reporting.Consumers;
 using Orbit.Modules.Vendors.Infrastructure;
@@ -31,6 +32,7 @@ IntegrationEventTypeRegistry eventTypeRegistry = new();
 eventTypeRegistry.RegisterIdentityIntegrationEvents();
 eventTypeRegistry.RegisterOrderingIntegrationEvents();
 eventTypeRegistry.RegisterPaymentsIntegrationEvents();
+eventTypeRegistry.RegisterPricingIntegrationEvents();
 builder.Services.AddSingleton<IIntegrationEventTypeRegistry>(eventTypeRegistry);
 
 string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit");
@@ -57,6 +59,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
         PaymentsModule.ModuleName,
         PaymentsModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
+    builder.Services.AddOutboxSchema(
+        PricingModule.ModuleName,
+        PricingModule.SchemaName,
+        sp => sp.GetRequiredService<IDbConnectionFactory>());
 
     builder.Services.AddOrbitRecurringJob<IdentityAnonymizeUsersWorkerJob>(
         AnonymizeUsersJob.JobId,
@@ -77,6 +83,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrbitRecurringJob<NotificationsRetryFailedWorkerJob>(
         RetryFailedNotificationsJob.JobId,
         RetryFailedNotificationsJob.DefaultCronExpression);
+
+    builder.Services.AddOrbitRecurringJob<PricingExpirePromotionsWorkerJob>(
+        ExpirePromotionsJob.JobId,
+        ExpirePromotionsJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {

@@ -68,11 +68,25 @@ public static class PricingConsumers
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        registry.Register<ProductPublishedIntegrationEvent>(CatalogEventTypes.ProductPublished, version: 1);
-        registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
-        registry.Register<OrderGroupRejectedIntegrationEvent>(OrderingEventTypes.OrderGroupRejected, version: 1);
-        registry.Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, version: 1);
+        RegisterIfAbsent<ProductPublishedIntegrationEvent>(registry, CatalogEventTypes.ProductPublished, version: 1);
+        RegisterIfAbsent<OrderCancelledIntegrationEvent>(registry, OrderingEventTypes.OrderCancelled, version: 1);
+        RegisterIfAbsent<OrderGroupRejectedIntegrationEvent>(registry, OrderingEventTypes.OrderGroupRejected, version: 1);
+        RegisterIfAbsent<PaymentFailedIntegrationEvent>(registry, PaymentsEventTypes.PaymentFailed, version: 1);
 
         return registry;
+    }
+
+    private static void RegisterIfAbsent<TEvent>(
+        IntegrationEventTypeRegistry registry,
+        string eventType,
+        int version)
+        where TEvent : class
+    {
+        if (registry.TryResolve(eventType, version, out Type? existing) && existing == typeof(TEvent))
+        {
+            return;
+        }
+
+        registry.Register<TEvent>(eventType, version);
     }
 }

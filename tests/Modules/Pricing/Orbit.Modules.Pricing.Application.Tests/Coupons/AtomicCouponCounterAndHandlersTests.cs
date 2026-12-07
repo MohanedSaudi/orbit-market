@@ -568,6 +568,26 @@ public sealed class AtomicCouponCounterAndHandlersTests
         }
 
         public void AddBudgetUsage(PromotionBudgetUsage usage) => _usages.Add(usage);
+
+        public Task<IReadOnlyList<Promotion>> GetExpiredActiveAsync(DateTimeOffset asOfUtc, int batchSize, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PlatformCampaign?> GetPlatformCampaignByIdAsync(PlatformCampaignId campaignId, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void AddPlatformCampaign(PlatformCampaign campaign)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<bool> HasStoreOptInForCampaignAsync(PlatformCampaignId campaignId, Guid storeId, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
     }
 
     private sealed class StubAtomicCouponCounter : IAtomicCouponCounter

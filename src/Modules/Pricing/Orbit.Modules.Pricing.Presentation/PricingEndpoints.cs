@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
+using Orbit.Modules.Pricing.Presentation.Coupons;
 using Orbit.Modules.Pricing.Presentation.PriceLists;
+using Orbit.Modules.Pricing.Presentation.Promotions;
 
 namespace Orbit.Modules.Pricing.Presentation;
 
@@ -25,6 +27,8 @@ public static class PricingEndpoints
 
         group.MapSetPrice();
         group.MapGetSkuPrice();
+        group.MapPromotionEndpoints();
+        group.MapCouponEndpoints();
 
         return group;
     }

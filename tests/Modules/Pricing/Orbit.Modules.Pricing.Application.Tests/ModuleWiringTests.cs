@@ -19,7 +19,9 @@ using Orbit.Modules.Pricing.Domain.Coupons.Events;
 using Orbit.Modules.Pricing.Domain.PriceLists;
 using Orbit.Modules.Pricing.Domain.PriceLists.Events;
 using Orbit.Modules.Pricing.Domain.Promotions;
+using Orbit.Modules.Pricing.Domain.Promotions.Events;
 using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Pricing.Infrastructure.Jobs;
 using Orbit.Modules.Pricing.Infrastructure.Messaging;
 using Orbit.Modules.Pricing.Infrastructure.Persistence;
 using Orbit.Modules.Pricing.Presentation;
@@ -44,6 +46,8 @@ public sealed class ModuleWiringTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPriceListRepository>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICouponRepository>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPromotionRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPricingReadStore>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ExpirePromotionsJob>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAtomicCouponCounter>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPricingUnitOfWork>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPricingOutbox>());
@@ -63,6 +67,8 @@ public sealed class ModuleWiringTests
         Assert.Equal(typeof(CouponRedemptionRevertedIntegrationEvent), couponRevertedType);
         Assert.True(registry.TryResolve(PricingEventTypes.CouponExhausted, 1, out Type? couponExhaustedType));
         Assert.Equal(typeof(CouponExhaustedIntegrationEvent), couponExhaustedType);
+        Assert.True(registry.TryResolve(PricingEventTypes.PromotionExpired, 1, out Type? promotionExpiredType));
+        Assert.Equal(typeof(PromotionExpiredIntegrationEvent), promotionExpiredType);
         Assert.True(registry.TryResolve(CatalogEventTypes.ProductPublished, 1, out Type? publishedType));
         Assert.Equal(typeof(ProductPublishedIntegrationEvent), publishedType);
         Assert.True(registry.TryResolve(OrderingEventTypes.OrderCancelled, 1, out Type? cancelledType));
@@ -114,9 +120,13 @@ public sealed class ModuleWiringTests
                 .OfType<RouteEndpoint>(),
         ];
 
-        Assert.Equal(2, endpoints.Length);
+        Assert.Equal(19, endpoints.Length);
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/skus/{skuId:guid}/price");
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/skus/{skuId:guid}");
+        Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/promotions");
+        Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/campaigns");
+        Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/campaigns/{campaignId:guid}/opt-in");
+        Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/v1/pricing/coupons");
         Assert.All(endpoints, e =>
             Assert.NotNull(e.Metadata.GetMetadata<IAuthorizeData>()));
     }
@@ -134,6 +144,7 @@ public sealed class ModuleWiringTests
         IEntityType? couponUserUsageEntity = dbContext.Model.FindEntityType(typeof(CouponUserUsage));
         IEntityType? couponRedemptionEntity = dbContext.Model.FindEntityType(typeof(CouponRedemption));
         IEntityType? promotionEntity = dbContext.Model.FindEntityType(typeof(Promotion));
+        IEntityType? platformCampaignEntity = dbContext.Model.FindEntityType(typeof(PlatformCampaign));
         IEntityType? promotionBudgetUsageEntity = dbContext.Model.FindEntityType(typeof(PromotionBudgetUsage));
 
         Assert.NotNull(priceListEntity);
@@ -142,6 +153,7 @@ public sealed class ModuleWiringTests
         Assert.NotNull(couponUserUsageEntity);
         Assert.NotNull(couponRedemptionEntity);
         Assert.NotNull(promotionEntity);
+        Assert.NotNull(platformCampaignEntity);
         Assert.NotNull(promotionBudgetUsageEntity);
         Assert.Equal("price_lists", priceListEntity.GetTableName());
         Assert.Equal("price_entries", priceEntryEntity.GetTableName());
@@ -149,11 +161,13 @@ public sealed class ModuleWiringTests
         Assert.Equal("coupon_user_usages", couponUserUsageEntity.GetTableName());
         Assert.Equal("coupon_redemptions", couponRedemptionEntity.GetTableName());
         Assert.Equal("promotions", promotionEntity.GetTableName());
+        Assert.Equal("platform_campaigns", platformCampaignEntity.GetTableName());
         Assert.Equal("promotion_budget_usages", promotionBudgetUsageEntity.GetTableName());
         Assert.NotNull(priceListEntity.FindProperty("xmin"));
         Assert.NotNull(couponEntity.FindProperty("xmin"));
         Assert.NotNull(couponRedemptionEntity.FindProperty("xmin"));
         Assert.NotNull(promotionEntity.FindProperty("xmin"));
+        Assert.NotNull(platformCampaignEntity.FindProperty("xmin"));
         Assert.NotNull(promotionBudgetUsageEntity.FindProperty("xmin"));
 
         IKey? userUsagePk = couponUserUsageEntity.FindPrimaryKey();
@@ -161,6 +175,7 @@ public sealed class ModuleWiringTests
         Assert.Equal(2, userUsagePk.Properties.Count);
         Assert.Contains(couponRedemptionEntity.GetIndexes(), idx => idx.IsUnique && idx.GetDatabaseName() == "ux_coupon_redemptions_coupon_order_group");
         Assert.Contains(promotionBudgetUsageEntity.GetIndexes(), idx => idx.IsUnique && idx.GetDatabaseName() == "ux_promotion_budget_usages_promotion_order_group");
+        Assert.False(dbContext.Database.HasPendingModelChanges());
     }
 
     [Fact]
@@ -185,5 +200,17 @@ public sealed class ModuleWiringTests
         Assert.Equal(PricingEventTypes.CouponRedeemed, redeemed?.EventType);
         Assert.Equal(PricingEventTypes.CouponRedemptionReverted, reverted?.EventType);
         Assert.Equal(PricingEventTypes.CouponExhausted, exhausted?.EventType);
+
+        PromotionExpiredDomainEvent promoExpired = new(
+            PromotionId.New(clock),
+            storeId,
+            campaignId: null,
+            "Flash 10%",
+            BaseTime,
+            [Guid.CreateVersion7(BaseTime)],
+            clock);
+        OutboxEventDescriptor? mappedPromoExpired = mapper.Map(promoExpired);
+        Assert.Equal(PricingEventTypes.PromotionExpired, mappedPromoExpired?.EventType);
+        Assert.IsType<PromotionExpiredIntegrationEvent>(mappedPromoExpired?.Payload);
     }
 }
