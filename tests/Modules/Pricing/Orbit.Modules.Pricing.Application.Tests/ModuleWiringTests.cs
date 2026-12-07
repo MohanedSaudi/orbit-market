@@ -52,6 +52,7 @@ public sealed class ModuleWiringTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPricingUnitOfWork>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPricingOutbox>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<ProductPublishedIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<OrderCancelledIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<OrderGroupRejectedIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<PaymentFailedIntegrationEvent>>());
@@ -71,6 +72,8 @@ public sealed class ModuleWiringTests
         Assert.Equal(typeof(PromotionExpiredIntegrationEvent), promotionExpiredType);
         Assert.True(registry.TryResolve(CatalogEventTypes.ProductPublished, 1, out Type? publishedType));
         Assert.Equal(typeof(ProductPublishedIntegrationEvent), publishedType);
+        Assert.True(registry.TryResolve(OrderingEventTypes.OrderGroupPlaced, 1, out Type? placedType));
+        Assert.Equal(typeof(OrderGroupPlacedIntegrationEvent), placedType);
         Assert.True(registry.TryResolve(OrderingEventTypes.OrderCancelled, 1, out Type? cancelledType));
         Assert.Equal(typeof(OrderCancelledIntegrationEvent), cancelledType);
         Assert.True(registry.TryResolve(OrderingEventTypes.OrderGroupRejected, 1, out Type? rejectedType));

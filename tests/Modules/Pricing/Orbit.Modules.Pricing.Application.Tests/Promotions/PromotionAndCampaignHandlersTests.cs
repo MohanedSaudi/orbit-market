@@ -452,6 +452,23 @@ public sealed class PromotionAndCampaignHandlersTests
         public Task<Promotion?> GetByIdAsync(PromotionId promotionId, CancellationToken cancellationToken) =>
             Task.FromResult(_promotions.FirstOrDefault(p => p.Id == promotionId));
 
+        public Task<IReadOnlyList<Promotion>> GetActiveByStoreIdsAsync(
+            IReadOnlyCollection<Guid> storeIds,
+            DateTimeOffset asOfUtc,
+            CancellationToken cancellationToken)
+        {
+            HashSet<Guid> lookup = [.. storeIds];
+            IReadOnlyList<Promotion> active =
+            [
+                .. _promotions.Where(p =>
+                    lookup.Contains(p.StoreId)
+                    && p.IsActive
+                    && !p.ExpiredAt.HasValue
+                    && p.IsEffectiveAt(asOfUtc)),
+            ];
+            return Task.FromResult(active);
+        }
+
         public void Add(Promotion promotion) => _promotions.Add(promotion);
 
         public Task<IReadOnlyList<Promotion>> GetExpiredActiveAsync(

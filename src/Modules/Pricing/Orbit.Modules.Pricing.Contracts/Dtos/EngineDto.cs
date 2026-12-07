@@ -8,7 +8,8 @@ public sealed record PriceCartRequestDto(
     Guid? CartId,
     Guid? BuyerId,
     IReadOnlyList<PriceCartLineRequestDto> Lines,
-    string? GovernorateCode = null);
+    string? GovernorateCode = null,
+    string? CouponCode = null);
 
 public sealed record PriceSnapshotLineDto(
     Guid SkuId,
@@ -29,6 +30,13 @@ public sealed record VendorShippingBreakdownDto(
     long ShippingAmountMinorUnits,
     string CurrencyCode);
 
+public sealed record AppliedPromotionDiscountDto(
+    Guid PromotionId,
+    Guid StoreId,
+    string Name,
+    long DiscountAmountMinorUnits,
+    string CurrencyCode);
+
 public sealed record PriceSnapshotDto(
     Guid SnapshotId,
     DateTimeOffset PricedAt,
@@ -40,11 +48,16 @@ public sealed record PriceSnapshotDto(
     long TotalNetMinorUnits,
     long TotalTaxMinorUnits,
     long TotalShippingMinorUnits,
-    long GrandTotalMinorUnits);
+    long GrandTotalMinorUnits,
+    Guid? AppliedCouponId = null,
+    string? AppliedCouponCode = null,
+    long AppliedCouponDiscountMinorUnits = 0,
+    IReadOnlyList<AppliedPromotionDiscountDto>? AppliedPromotions = null);
 
 public sealed record PriceCartResultDto(
     bool Succeeded,
     PriceSnapshotDto? Snapshot,
     string? ErrorCode,
     string? ErrorDescription,
-    Guid? FailedSkuId);
+    Guid? FailedSkuId,
+    string? ErrorType = null);

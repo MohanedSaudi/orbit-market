@@ -13,7 +13,10 @@ internal sealed record OrderGroupPlacedDomainEvent : DomainEvent
         Money grandTotal,
         IReadOnlyList<Guid> reservationIds,
         IReadOnlyList<SubOrderId> subOrderIds,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        Guid? appliedCouponId = null,
+        long appliedCouponDiscountMinorUnits = 0,
+        IReadOnlyList<CheckoutAppliedPromotion>? appliedPromotions = null)
         : base(timeProvider)
     {
         OrderGroupId = orderGroupId;
@@ -23,6 +26,9 @@ internal sealed record OrderGroupPlacedDomainEvent : DomainEvent
         GrandTotal = grandTotal;
         ReservationIds = reservationIds;
         SubOrderIds = subOrderIds;
+        AppliedCouponId = appliedCouponId;
+        AppliedCouponDiscountMinorUnits = appliedCouponDiscountMinorUnits;
+        AppliedPromotions = appliedPromotions ?? [];
     }
 
     public OrderGroupId OrderGroupId { get; }
@@ -38,4 +44,10 @@ internal sealed record OrderGroupPlacedDomainEvent : DomainEvent
     public IReadOnlyList<Guid> ReservationIds { get; }
 
     public IReadOnlyList<SubOrderId> SubOrderIds { get; }
+
+    public Guid? AppliedCouponId { get; }
+
+    public long AppliedCouponDiscountMinorUnits { get; }
+
+    public IReadOnlyList<CheckoutAppliedPromotion> AppliedPromotions { get; }
 }

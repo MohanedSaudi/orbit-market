@@ -37,7 +37,16 @@ internal sealed class OrderingOutboxEventMapper : IOutboxEventMapper
                     e.GrandTotal.MinorUnits,
                     e.GrandTotal.Currency.Code,
                     e.ReservationIds,
-                    [.. e.SubOrderIds.Select(id => id.Value)]),
+                    [.. e.SubOrderIds.Select(id => id.Value)],
+                    e.AppliedCouponId,
+                    e.AppliedCouponDiscountMinorUnits,
+                    e.AppliedPromotions.Count == 0
+                        ? null
+                        : [.. e.AppliedPromotions.Select(static p => new OrderGroupAppliedPromotionItem(
+                            p.PromotionId,
+                            p.StoreId,
+                            p.DiscountAmountMinorUnits,
+                            p.CurrencyCode))]),
                 e.Version),
 
             OrderGroupRejectedDomainEvent e => OutboxEventDescriptor.Create(

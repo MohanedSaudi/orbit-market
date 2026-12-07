@@ -7,4 +7,5 @@ internal sealed record PriceCartCommand(
     Guid? CartId,
     Guid? BuyerId,
     IReadOnlyList<PriceCartLineRequestDto> Lines,
-    string? GovernorateCode = null) : ICommand<PriceSnapshotDto>;
+    string? GovernorateCode = null,
+    string? CouponCode = null) : ICommand<PriceSnapshotDto>;

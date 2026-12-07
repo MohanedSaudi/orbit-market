@@ -61,10 +61,33 @@ internal static class CheckoutErrors
     public static readonly Error PaymentIntentMismatch =
         Error.Conflict("Checkout.PaymentIntentMismatch", "Payment intent identifier does not match the checkout order group.");
 
-    public static Error PricingFailed(string? code, string? description) =>
-        Error.Conflict(
-            string.IsNullOrWhiteSpace(code) ? "Checkout.PricingFailed" : code,
-            string.IsNullOrWhiteSpace(description) ? "Cart pricing failed." : description);
+    public static Error PricingFailed(string? code, string? description, string? errorType = null)
+    {
+        string resolvedCode = string.IsNullOrWhiteSpace(code) ? "Checkout.PricingFailed" : code;
+        string resolvedDescription = string.IsNullOrWhiteSpace(description) ? "Cart pricing failed." : description;
+
+        if (string.Equals(errorType, nameof(ErrorType.Validation), StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Validation(resolvedCode, resolvedDescription);
+        }
+
+        if (string.Equals(errorType, nameof(ErrorType.NotFound), StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.NotFound(resolvedCode, resolvedDescription);
+        }
+
+        if (string.Equals(errorType, nameof(ErrorType.Forbidden), StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Forbidden(resolvedCode, resolvedDescription);
+        }
+
+        if (string.Equals(errorType, nameof(ErrorType.Failure), StringComparison.OrdinalIgnoreCase))
+        {
+            return Error.Failure(resolvedCode, resolvedDescription);
+        }
+
+        return Error.Conflict(resolvedCode, resolvedDescription);
+    }
 
     public static Error StockReservationFailed(string? code, string? description) =>
         Error.Conflict(

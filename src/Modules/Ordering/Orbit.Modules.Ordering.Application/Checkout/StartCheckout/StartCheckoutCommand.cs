@@ -133,7 +133,12 @@ internal sealed class StartCheckoutCommandHandler(
         ];
         Result<PriceCartResultDto> priceCall = await pricingGateway
             .PriceCartAsync(
-                new PriceCartRequestDto(cart.Id.Value, request.BuyerId, priceLines, addressResult.Value.GovernorateCode),
+                new PriceCartRequestDto(
+                    cart.Id.Value,
+                    request.BuyerId,
+                    priceLines,
+                    addressResult.Value.GovernorateCode,
+                    request.CouponCode),
                 cancellationToken)
             .ConfigureAwait(false);
         if (priceCall.IsFailure)
@@ -144,7 +149,10 @@ internal sealed class StartCheckoutCommandHandler(
         if (!priceCall.Value.Succeeded || priceCall.Value.Snapshot is null)
         {
             return Result.Failure<StartCheckoutResponse>(
-                CheckoutErrors.PricingFailed(priceCall.Value.ErrorCode, priceCall.Value.ErrorDescription));
+                CheckoutErrors.PricingFailed(
+                    priceCall.Value.ErrorCode,
+                    priceCall.Value.ErrorDescription,
+                    priceCall.Value.ErrorType));
         }
 
         PriceSnapshotDto snapshot = priceCall.Value.Snapshot;
@@ -191,7 +199,7 @@ internal sealed class StartCheckoutCommandHandler(
         Result recordPriceResult = orderGroup.RecordPricing(
             PriceSnapshotId.From(snapshot.SnapshotId),
             grandTotalResult.Value,
-            request.CouponCode,
+            snapshot.AppliedCouponCode ?? request.CouponCode,
             timeProvider,
             frozenSnapshot);
         if (recordPriceResult.IsFailure)
@@ -367,5 +375,16 @@ internal sealed class StartCheckoutCommandHandler(
                     s.StoreId,
                     s.ShippingAmountMinorUnits,
                     s.CurrencyCode)),
-            ]);
+            ],
+            dto.AppliedCouponId,
+            dto.AppliedCouponCode,
+            dto.AppliedCouponDiscountMinorUnits,
+            dto.AppliedPromotions is null || dto.AppliedPromotions.Count == 0
+                ? null
+                : [.. dto.AppliedPromotions.Select(static p => new CheckoutAppliedPromotion(
+                    p.PromotionId,
+                    p.StoreId,
+                    p.Name,
+                    p.DiscountAmountMinorUnits,
+                    p.CurrencyCode))]);
 }

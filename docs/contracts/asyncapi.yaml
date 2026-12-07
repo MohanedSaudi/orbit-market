@@ -148,6 +148,10 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/OrderDeliveredIntegrationEvent'
+  orbit.ordering/OrderGroupAppliedPromotionItem:
+    publish:
+      message:
+        $ref: '#/components/messages/OrderGroupAppliedPromotionItem'
   orbit.ordering/OrderGroupPlacedIntegrationEvent:
     publish:
       message:
@@ -402,6 +406,10 @@ components:
       name: OrderDeliveredIntegrationEvent
       payload:
         $ref: '#/components/schemas/OrderDeliveredIntegrationEvent'
+    OrderGroupAppliedPromotionItem:
+      name: OrderGroupAppliedPromotionItem
+      payload:
+        $ref: '#/components/schemas/OrderGroupAppliedPromotionItem'
     OrderGroupPlacedIntegrationEvent:
       name: OrderGroupPlacedIntegrationEvent
       payload:
@@ -850,6 +858,13 @@ components:
         BuyerId: { type: string }
         StoreId: { type: string }
         ReturnWindowClosesAt: { type: string }
+    OrderGroupAppliedPromotionItem:
+      type: object
+      properties:
+        PromotionId: { type: string }
+        StoreId: { type: string }
+        DiscountAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
     OrderGroupPlacedIntegrationEvent:
       type: object
       properties:
@@ -863,6 +878,9 @@ components:
         CurrencyCode: { type: string }
         ReservationIds: { type: array }
         SubOrderIds: { type: array }
+        AppliedCouponId: { type: string }
+        AppliedCouponDiscountMinorUnits: { type: integer }
+        AppliedPromotions: { type: array }
     OrderGroupRejectedIntegrationEvent:
       type: object
       properties:

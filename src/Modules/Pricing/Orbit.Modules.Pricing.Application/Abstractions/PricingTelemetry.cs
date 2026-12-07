@@ -167,4 +167,25 @@ internal static partial class PricingTelemetry
         Guid couponId,
         string code,
         Guid storeId);
+
+    [LoggerMessage(
+        EventId = 6213,
+        Level = LogLevel.Information,
+        Message = "Confirmed OrderGroupPlaced {OrderGroupId}: coupon={CouponOutcome}, promotions={PromotionOutcome}.")]
+    public static partial void OrderGroupPlacedConfirmed(
+        ILogger logger,
+        Guid orderGroupId,
+        string couponOutcome,
+        string promotionOutcome);
+
+    [LoggerMessage(
+        EventId = 6214,
+        Level = LogLevel.Warning,
+        Message = "OrderGroupPlaced {OrderGroupId} {TargetKind} confirmation rejected with {ErrorCode}: {ErrorDescription}.")]
+    public static partial void OrderGroupPlacedConfirmationRejected(
+        ILogger logger,
+        Guid orderGroupId,
+        string targetKind,
+        string errorCode,
+        string errorDescription);
 }
