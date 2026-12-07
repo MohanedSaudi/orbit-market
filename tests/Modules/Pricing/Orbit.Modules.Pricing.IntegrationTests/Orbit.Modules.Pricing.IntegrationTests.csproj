@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Bootstrap\Orbit.Worker\Orbit.Worker.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Testing\Orbit.BuildingBlocks.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Contracts\Orbit.Modules.Pricing.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\Orbit.Modules.Pricing.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

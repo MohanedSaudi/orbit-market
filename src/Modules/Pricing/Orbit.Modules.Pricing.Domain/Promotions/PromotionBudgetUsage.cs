@@ -12,7 +12,7 @@ internal sealed class PromotionBudgetUsage : AggregateRoot<PromotionBudgetUsageI
 {
     private PromotionBudgetUsage()
     {
-        PromotionId = PromotionId.From(Guid.Empty);
+        PromotionId = default!;
         Amount = Money.Zero(Currency.Egp);
     }
 

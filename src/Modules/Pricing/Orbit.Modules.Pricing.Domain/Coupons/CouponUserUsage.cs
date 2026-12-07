@@ -4,7 +4,7 @@ internal sealed class CouponUserUsage
 {
     private CouponUserUsage()
     {
-        CouponId = CouponId.From(Guid.Empty);
+        CouponId = default!;
     }
 
     public CouponId CouponId { get; private set; }
