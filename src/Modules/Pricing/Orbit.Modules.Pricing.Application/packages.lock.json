@@ -15,6 +15,12 @@
       "orbit.modules.catalog.contracts": {
         "type": "Project"
       },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.pricing.contracts": {
         "type": "Project"
       },

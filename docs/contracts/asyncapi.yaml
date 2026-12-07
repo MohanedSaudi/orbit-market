@@ -208,6 +208,18 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/VendorBalanceCreditedIntegrationEvent'
+  orbit.pricing/CouponExhaustedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CouponExhaustedIntegrationEvent'
+  orbit.pricing/CouponRedeemedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CouponRedeemedIntegrationEvent'
+  orbit.pricing/CouponRedemptionRevertedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CouponRedemptionRevertedIntegrationEvent'
   orbit.pricing/PriceChangedIntegrationEvent:
     publish:
       message:
@@ -446,6 +458,18 @@ components:
       name: VendorBalanceCreditedIntegrationEvent
       payload:
         $ref: '#/components/schemas/VendorBalanceCreditedIntegrationEvent'
+    CouponExhaustedIntegrationEvent:
+      name: CouponExhaustedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CouponExhaustedIntegrationEvent'
+    CouponRedeemedIntegrationEvent:
+      name: CouponRedeemedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CouponRedeemedIntegrationEvent'
+    CouponRedemptionRevertedIntegrationEvent:
+      name: CouponRedemptionRevertedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CouponRedemptionRevertedIntegrationEvent'
     PriceChangedIntegrationEvent:
       name: PriceChangedIntegrationEvent
       payload:
@@ -980,6 +1004,43 @@ components:
         VendorId: { type: string }
         AmountMinorUnits: { type: integer }
         CurrencyCode: { type: string }
+    CouponExhaustedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        CouponId: { type: string }
+        StoreId: { type: string }
+        CouponCode: { type: string }
+        GlobalCap: { type: integer }
+        UsedCount: { type: integer }
+    CouponRedeemedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        RedemptionId: { type: string }
+        CouponId: { type: string }
+        StoreId: { type: string }
+        CouponCode: { type: string }
+        BuyerId: { type: string }
+        OrderGroupId: { type: string }
+        DiscountAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    CouponRedemptionRevertedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        RedemptionId: { type: string }
+        CouponId: { type: string }
+        StoreId: { type: string }
+        CouponCode: { type: string }
+        BuyerId: { type: string }
+        OrderGroupId: { type: string }
+        DiscountAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reason: { type: string }
     PriceChangedIntegrationEvent:
       type: object
       properties:

@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Pricing.Domain.Coupons;
 using Orbit.Modules.Pricing.Domain.PriceLists;
+using Orbit.Modules.Pricing.Domain.Promotions;
+using Orbit.Modules.Pricing.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Pricing.Infrastructure.Persistence;
 
@@ -12,7 +15,7 @@ internal sealed class PricingDbContext(
     IOutboxContext? outboxContext = null,
     ILogger<PricingDbContext>? logger = null,
     IOutboxEventMapper? outboxEventMapper = null)
-    : ModuleDbContextBase(options, timeProvider, outboxContext, logger, outboxEventMapper)
+    : ModuleDbContextBase(options, timeProvider, outboxContext, logger, outboxEventMapper ?? new PricingOutboxEventMapper())
 {
     public const string SchemaName = "pricing";
 
@@ -21,6 +24,16 @@ internal sealed class PricingDbContext(
     public DbSet<PriceList> PriceLists => Set<PriceList>();
 
     public DbSet<PriceEntry> PriceEntries => Set<PriceEntry>();
+
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
+    public DbSet<CouponUserUsage> CouponUserUsages => Set<CouponUserUsage>();
+
+    public DbSet<CouponRedemption> CouponRedemptions => Set<CouponRedemption>();
+
+    public DbSet<Promotion> Promotions => Set<Promotion>();
+
+    public DbSet<PromotionBudgetUsage> PromotionBudgetUsages => Set<PromotionBudgetUsage>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {
