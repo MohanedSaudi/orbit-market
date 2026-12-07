@@ -4,6 +4,11 @@ internal interface IPromotionRepository
 {
     Task<Promotion?> GetByIdAsync(PromotionId promotionId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Promotion>> GetActiveByStoreIdsAsync(
+        IReadOnlyCollection<Guid> storeIds,
+        DateTimeOffset asOfUtc,
+        CancellationToken cancellationToken);
+
     void Add(Promotion promotion);
 
     Task<IReadOnlyList<Promotion>> GetExpiredActiveAsync(

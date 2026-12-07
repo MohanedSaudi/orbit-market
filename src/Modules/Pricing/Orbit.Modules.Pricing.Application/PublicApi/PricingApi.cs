@@ -25,7 +25,12 @@ internal sealed class PricingApi(
 
         Result<PriceSnapshotDto> result = await dispatcher
             .SendAsync(
-                new PriceCartCommand(request.CartId, request.BuyerId, request.Lines, request.GovernorateCode),
+                new PriceCartCommand(
+                    request.CartId,
+                    request.BuyerId,
+                    request.Lines,
+                    request.GovernorateCode,
+                    request.CouponCode),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -35,13 +40,15 @@ internal sealed class PricingApi(
                 Snapshot: result.Value,
                 ErrorCode: null,
                 ErrorDescription: null,
-                FailedSkuId: null)
+                FailedSkuId: null,
+                ErrorType: null)
             : new PriceCartResultDto(
                 Succeeded: false,
                 Snapshot: null,
                 ErrorCode: result.Error.Code,
                 ErrorDescription: result.Error.Description,
-                FailedSkuId: null);
+                FailedSkuId: null,
+                ErrorType: result.Error.Type.ToString());
     }
 
     public async Task<SkuPriceDto?> GetSkuPriceAsync(

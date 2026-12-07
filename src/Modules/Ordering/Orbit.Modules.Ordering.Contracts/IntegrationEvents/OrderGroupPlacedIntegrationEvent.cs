@@ -1,5 +1,11 @@
 namespace Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 
+public sealed record OrderGroupAppliedPromotionItem(
+    Guid PromotionId,
+    Guid StoreId,
+    long DiscountAmountMinorUnits,
+    string CurrencyCode);
+
 public sealed record OrderGroupPlacedIntegrationEvent(
     Guid EventId,
     DateTimeOffset OccurredAt,
@@ -10,4 +16,7 @@ public sealed record OrderGroupPlacedIntegrationEvent(
     long GrandTotalMinorUnits,
     string CurrencyCode,
     IReadOnlyList<Guid> ReservationIds,
-    IReadOnlyList<Guid> SubOrderIds);
+    IReadOnlyList<Guid> SubOrderIds,
+    Guid? AppliedCouponId = null,
+    long AppliedCouponDiscountMinorUnits = 0,
+    IReadOnlyList<OrderGroupAppliedPromotionItem>? AppliedPromotions = null);

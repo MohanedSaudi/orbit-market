@@ -19,11 +19,22 @@ internal sealed record CheckoutVendorShipping(
     long ShippingAmountMinorUnits,
     string CurrencyCode);
 
+internal sealed record CheckoutAppliedPromotion(
+    Guid PromotionId,
+    Guid StoreId,
+    string Name,
+    long DiscountAmountMinorUnits,
+    string CurrencyCode);
+
 internal sealed record CheckoutPricingSnapshot(
     DateTimeOffset PricedAt,
     string CurrencyCode,
     IReadOnlyList<CheckoutSnapshotLine> Lines,
-    IReadOnlyList<CheckoutVendorShipping> VendorShippings)
+    IReadOnlyList<CheckoutVendorShipping> VendorShippings,
+    Guid? AppliedCouponId = null,
+    string? AppliedCouponCode = null,
+    long AppliedCouponDiscountMinorUnits = 0,
+    IReadOnlyList<CheckoutAppliedPromotion>? AppliedPromotions = null)
 {
     public long GetShippingFeeMinorUnits(Guid storeId)
     {

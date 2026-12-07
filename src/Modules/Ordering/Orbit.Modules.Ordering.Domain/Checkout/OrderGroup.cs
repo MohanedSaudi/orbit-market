@@ -295,7 +295,10 @@ internal sealed class OrderGroup : AggregateRoot<OrderGroupId>
             GrandTotal,
             [.. StoredReservationIds],
             [.. StoredSubOrderIds],
-            timeProvider));
+            timeProvider,
+            PricingSnapshot?.AppliedCouponId,
+            PricingSnapshot?.AppliedCouponDiscountMinorUnits ?? 0L,
+            PricingSnapshot?.AppliedPromotions));
 
         return Result.Success();
     }

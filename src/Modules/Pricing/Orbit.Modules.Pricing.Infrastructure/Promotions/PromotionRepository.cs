@@ -10,6 +10,31 @@ internal sealed class PromotionRepository(PricingDbContext dbContext) : IPromoti
     public Task<Promotion?> GetByIdAsync(PromotionId promotionId, CancellationToken cancellationToken) =>
         dbContext.Promotions.FirstOrDefaultAsync(p => p.Id == promotionId, cancellationToken);
 
+    public async Task<IReadOnlyList<Promotion>> GetActiveByStoreIdsAsync(
+        IReadOnlyCollection<Guid> storeIds,
+        DateTimeOffset asOfUtc,
+        CancellationToken cancellationToken)
+    {
+        if (storeIds.Count == 0)
+        {
+            return [];
+        }
+
+        DateTimeOffset utc = asOfUtc.ToUniversalTime();
+        return await dbContext.Promotions
+            .Where(p =>
+                storeIds.Contains(p.StoreId)
+                && p.IsActive
+                && p.ExpiredAt == null
+                && p.EffectiveWindow.Start <= utc
+                && p.EffectiveWindow.End > utc)
+            .OrderByDescending(p => p.Priority)
+            .ThenBy(p => p.EffectiveWindow.Start)
+            .ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public void Add(Promotion promotion)
     {
         ArgumentNullException.ThrowIfNull(promotion);

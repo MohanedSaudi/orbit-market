@@ -25,6 +25,7 @@ public static class PricingConsumers
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<ProductPublishedIntegrationEvent>, OnProductPublishedHandler>();
+        services.AddScoped<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>, OnOrderGroupPlacedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderGroupRejectedIntegrationEvent>, OnOrderGroupRejectedHandler>();
         services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, OnPaymentFailedHandler>();
@@ -46,6 +47,7 @@ public static class PricingConsumers
             publisherModule: "ordering",
             routingKeys:
             [
+                OrderingEventTypes.OrderGroupPlaced,
                 OrderingEventTypes.OrderCancelled,
                 OrderingEventTypes.OrderGroupRejected,
             ]));
@@ -69,6 +71,7 @@ public static class PricingConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         RegisterIfAbsent<ProductPublishedIntegrationEvent>(registry, CatalogEventTypes.ProductPublished, version: 1);
+        RegisterIfAbsent<OrderGroupPlacedIntegrationEvent>(registry, OrderingEventTypes.OrderGroupPlaced, version: 1);
         RegisterIfAbsent<OrderCancelledIntegrationEvent>(registry, OrderingEventTypes.OrderCancelled, version: 1);
         RegisterIfAbsent<OrderGroupRejectedIntegrationEvent>(registry, OrderingEventTypes.OrderGroupRejected, version: 1);
         RegisterIfAbsent<PaymentFailedIntegrationEvent>(registry, PaymentsEventTypes.PaymentFailed, version: 1);

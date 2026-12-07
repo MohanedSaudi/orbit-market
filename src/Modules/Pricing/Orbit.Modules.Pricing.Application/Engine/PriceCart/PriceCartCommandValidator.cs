@@ -1,5 +1,7 @@
 using FluentValidation;
 
+using Orbit.Modules.Pricing.Domain.Coupons;
+
 namespace Orbit.Modules.Pricing.Application.Engine.PriceCart;
 
 internal sealed class PriceCartCommandValidator : AbstractValidator<PriceCartCommand>
@@ -12,5 +14,8 @@ internal sealed class PriceCartCommandValidator : AbstractValidator<PriceCartCom
             line.RuleFor(l => l.SkuId).NotEmpty();
             line.RuleFor(l => l.Quantity).GreaterThan(0);
         });
+        RuleFor(x => x.CouponCode)
+            .MaximumLength(Coupon.MaxCodeLength)
+            .When(x => !string.IsNullOrWhiteSpace(x.CouponCode));
     }
 }
