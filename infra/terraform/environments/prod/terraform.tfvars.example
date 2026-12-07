@@ -1,0 +1,13 @@
+environment               = "prod"
+location                  = "uaenorth"
+dr_location               = "qatarcentral"
+postgres_version          = "18"
+postgres_backup_retention = 35
+aks_kubernetes_version    = "1.31"
+container_registry_server = "crorbitprodmena01.azurecr.io"
+api_image_tag             = "1.0.0"
+worker_image_tag          = "1.0.0"
+bff_image_tag             = "1.0.0"
+custom_domain_name        = "shop.orbitmarket.example"
+bff_origin_host_name      = "origin.orbitmarket.example"
+alert_email_address       = "sre-oncall@orbitmarket.example"
