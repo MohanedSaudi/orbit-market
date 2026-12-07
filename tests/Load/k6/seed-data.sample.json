@@ -1,0 +1,69 @@
+{
+  "datasetVersion": "r1-baseline-v1",
+  "categoryIds": [
+    "01960000-0000-7000-8000-000000000101",
+    "01960000-0000-7000-8000-000000000102",
+    "01960000-0000-7000-8000-000000000103"
+  ],
+  "listingIds": [
+    "01960000-0000-7000-8000-000000001001",
+    "01960000-0000-7000-8000-000000001002",
+    "01960000-0000-7000-8000-000000001003"
+  ],
+  "arabicQueries": [
+    "هاتف ذكي",
+    "أحمد",
+    "احمد",
+    "مكتبة",
+    "مكتبه",
+    "قهوة عربية",
+    "شاحن سريع",
+    "سماعة لاسلكية"
+  ],
+  "englishQueries": [
+    "smartphone",
+    "laptop",
+    "headphones",
+    "coffee",
+    "charger",
+    "watch"
+  ],
+  "brands": [
+    "OrbitTech",
+    "NileHome",
+    "CairoAudio"
+  ],
+  "multiVendorSkus": [
+    {
+      "skuId": "01960000-0000-7000-8000-000000002001",
+      "storeId": "01960000-0000-7000-8000-000000003001",
+      "label": "Vendor A - SKU 1"
+    },
+    {
+      "skuId": "01960000-0000-7000-8000-000000002002",
+      "storeId": "01960000-0000-7000-8000-000000003002",
+      "label": "Vendor B - SKU 2"
+    },
+    {
+      "skuId": "01960000-0000-7000-8000-000000002003",
+      "storeId": "01960000-0000-7000-8000-000000003003",
+      "label": "Vendor C - SKU 3"
+    }
+  ],
+  "buyers": [
+    {
+      "email": "load-buyer-001@staging.orbit.local",
+      "password": "SET_VIA_STAGING_SEED_FILE",
+      "displayName": "Cairo Load Buyer 1",
+      "phone": "+201001234501",
+      "bearerToken": null
+    },
+    {
+      "email": "load-buyer-002@staging.orbit.local",
+      "password": "SET_VIA_STAGING_SEED_FILE",
+      "displayName": "Giza Load Buyer 2",
+      "phone": "+201001234502",
+      "bearerToken": null
+    }
+  ]
+}

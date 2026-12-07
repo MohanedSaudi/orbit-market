@@ -9,8 +9,8 @@ using Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 namespace Orbit.Modules.Catalog.Infrastructure.Products;
 
 internal sealed class DapperListingReadCopyRepository(
-    IConsumerTransactionAccessor transactionAccessor,
-    IDbConnectionFactory connectionFactory) : IListingReadCopyRepository
+    IDbConnectionFactory connectionFactory,
+    IConsumerTransactionAccessor? transactionAccessor = null) : IListingReadCopyRepository
 {
     private const string SelectSkuSql = """
         SELECT p.id AS ProductId,
@@ -171,7 +171,7 @@ internal sealed class DapperListingReadCopyRepository(
         object parameters,
         CancellationToken cancellationToken)
     {
-        if (transactionAccessor.HasActiveTransaction)
+        if (transactionAccessor?.HasActiveTransaction == true)
         {
             return await transactionAccessor
                 .QuerySingleOrDefaultAsync<T>(sql, parameters, cancellationToken: cancellationToken)
@@ -191,7 +191,7 @@ internal sealed class DapperListingReadCopyRepository(
         object parameters,
         CancellationToken cancellationToken)
     {
-        if (transactionAccessor.HasActiveTransaction)
+        if (transactionAccessor?.HasActiveTransaction == true)
         {
             return await transactionAccessor
                 .ExecuteAsync(sql, parameters, cancellationToken: cancellationToken)

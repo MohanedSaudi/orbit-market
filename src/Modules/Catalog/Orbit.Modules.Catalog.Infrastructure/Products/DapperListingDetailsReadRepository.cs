@@ -71,6 +71,9 @@ internal sealed class DapperListingDetailsReadRepository(
         ORDER BY pm.is_primary DESC, pm.display_order ASC, pm.id ASC;
         """;
 
+    private const string GetListingDetailsBatchSql =
+        GetListingSql + "\n" + GetVariantsSql + "\n" + GetMediaSql;
+
     public async Task<ListingDetailsDto?> GetByListingIdAsync(Guid listingId, CancellationToken cancellationToken)
     {
         if (listingId == Guid.Empty)
@@ -82,28 +85,21 @@ internal sealed class DapperListingDetailsReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        ListingRow? row = await connection.QuerySingleOrDefaultAsync<ListingRow>(
+        // Single round trip for listing, variants, and media on cache miss.
+        await using SqlMapper.GridReader grid = await connection.QueryMultipleAsync(
             new CommandDefinition(
-                commandText: GetListingSql,
+                commandText: GetListingDetailsBatchSql,
                 parameters: new { ListingId = listingId },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
+        ListingRow? row = await grid.ReadSingleOrDefaultAsync<ListingRow>().ConfigureAwait(false);
         if (row is null)
         {
             return null;
         }
 
-        IEnumerable<VariantRow> variantRows = await connection.QueryAsync<VariantRow>(
-            new CommandDefinition(
-                commandText: GetVariantsSql,
-                parameters: new { ListingId = listingId },
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
-
-        IEnumerable<MediaRow> mediaRows = await connection.QueryAsync<MediaRow>(
-            new CommandDefinition(
-                commandText: GetMediaSql,
-                parameters: new { ListingId = listingId },
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        IEnumerable<VariantRow> variantRows = await grid.ReadAsync<VariantRow>().ConfigureAwait(false);
+        IEnumerable<MediaRow> mediaRows = await grid.ReadAsync<MediaRow>().ConfigureAwait(false);
 
         IReadOnlyList<ListingVariantDetailsDto> variants =
         [
