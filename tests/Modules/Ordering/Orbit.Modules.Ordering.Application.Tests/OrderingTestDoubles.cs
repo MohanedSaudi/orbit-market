@@ -185,6 +185,11 @@ internal sealed class FakeSubOrderRepository : ISubOrderRepository
     public Task<IReadOnlyList<SubOrder>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SubOrder>>([.. Items.Where(x => x.BuyerId == buyerId)]);
 
+    public Task<IReadOnlyList<SubOrder>> GetUnshippedByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SubOrder>>([
+            .. Items.Where(x => x.StoreId == storeId && x.IsUnshippedOpenOrder()),
+        ]);
+
     public Task AddRangeAsync(IEnumerable<SubOrder> subOrders, CancellationToken cancellationToken)
     {
         Items.AddRange(subOrders);

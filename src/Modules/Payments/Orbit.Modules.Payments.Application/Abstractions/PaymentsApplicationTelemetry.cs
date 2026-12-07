@@ -46,6 +46,11 @@ internal static partial class PaymentsApplicationTelemetry
         unit: "{discrepancy}",
         description: "Total provider-to-ledger reconciliation discrepancies detected.");
 
+    public static readonly Counter<long> VendorPayoutHoldEvents = Meter.CreateCounter<long>(
+        "orbit.payments.vendor_payout_holds.events",
+        unit: "{event}",
+        description: "VendorSuspended/VendorReinstated payout hold events processed.");
+
     [LoggerMessage(
         EventId = 4601,
         Level = LogLevel.Information,
@@ -245,4 +250,35 @@ internal static partial class PaymentsApplicationTelemetry
         DateOnly reportDate,
         int runsExecuted,
         int totalDiscrepanciesFound);
+
+    [LoggerMessage(
+        EventId = 4618,
+        Level = LogLevel.Warning,
+        Message = "Placed payout and escrow hold for suspended vendor. VendorId={VendorId} EventId={EventId} Reason={Reason}")]
+    public static partial void VendorPayoutHeld(
+        ILogger logger,
+        Guid vendorId,
+        Guid eventId,
+        string reason);
+
+    [LoggerMessage(
+        EventId = 4619,
+        Level = LogLevel.Information,
+        Message = "Released payout and escrow hold for reinstated vendor. VendorId={VendorId} EventId={EventId}")]
+    public static partial void VendorPayoutHoldReleased(
+        ILogger logger,
+        Guid vendorId,
+        Guid eventId);
+
+    [LoggerMessage(
+        EventId = 4620,
+        Level = LogLevel.Information,
+        Message = "Ignored stale vendor event. EventType={EventType} EventId={EventId} VendorId={VendorId} IncomingVersion={IncomingVersion} CurrentVersion={CurrentVersion}")]
+    public static partial void StaleVendorEventIgnored(
+        ILogger logger,
+        string eventType,
+        Guid eventId,
+        Guid vendorId,
+        long incomingVersion,
+        long currentVersion);
 }

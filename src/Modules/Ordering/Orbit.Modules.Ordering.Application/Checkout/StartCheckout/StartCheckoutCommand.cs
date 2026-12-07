@@ -81,7 +81,8 @@ internal sealed class StartCheckoutCommandHandler(
     IInventoryCheckoutGateway inventoryGateway,
     IPaymentsCheckoutGateway paymentsGateway,
     TimeProvider timeProvider,
-    ILogger<StartCheckoutCommandHandler> logger)
+    ILogger<StartCheckoutCommandHandler> logger,
+    IVendorStoreStatusRepository? vendorStoreStatusRepository = null)
     : ICommandHandler<StartCheckoutCommand, StartCheckoutResponse>
 {
     public async Task<Result<StartCheckoutResponse>> HandleAsync(
@@ -147,6 +148,18 @@ internal sealed class StartCheckoutCommandHandler(
         }
 
         PriceSnapshotDto snapshot = priceCall.Value.Snapshot;
+        if (vendorStoreStatusRepository is not null)
+        {
+            Guid[] storeIds = [.. snapshot.Lines.Select(static l => l.StoreId).Distinct()];
+            IReadOnlyList<Guid> suspendedStores = await vendorStoreStatusRepository
+                .GetSuspendedStoreIdsAsync(storeIds, cancellationToken)
+                .ConfigureAwait(false);
+            if (suspendedStores.Count > 0)
+            {
+                return Result.Failure<StartCheckoutResponse>(CheckoutErrors.VendorSuspended(suspendedStores[0]));
+            }
+        }
+
         Result<Currency> currencyResult = Currency.FromCode(snapshot.CurrencyCode);
         if (currencyResult.IsFailure)
         {

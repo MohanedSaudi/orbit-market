@@ -72,4 +72,28 @@ internal sealed class Warehouse : Entity<WarehouseId>
             isDefault,
             timeProvider.GetUtcNow()));
     }
+
+    public bool Deactivate(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        if (!IsActive)
+        {
+            return false;
+        }
+
+        IsActive = false;
+        return true;
+    }
+
+    public bool Activate(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        if (IsActive)
+        {
+            return false;
+        }
+
+        IsActive = true;
+        return true;
+    }
 }

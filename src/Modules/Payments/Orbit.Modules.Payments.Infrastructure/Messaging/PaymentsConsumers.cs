@@ -6,6 +6,7 @@ using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.IntegrationEventHandlers;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Payments.Infrastructure.Messaging;
 
@@ -17,6 +18,8 @@ public static class PaymentsConsumers
 
     public const string FulfillmentQueueName = "payments.on-fulfillment";
 
+    public const string VendorsQueueName = "payments.on-vendors";
+
     public static IServiceCollection AddPaymentsConsumers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -24,6 +27,8 @@ public static class PaymentsConsumers
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>, OnReturnWindowClosedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
             queueName: OrderingQueueName,
@@ -46,6 +51,17 @@ public static class PaymentsConsumers
                 FulfillmentEventTypes.ShipmentCreated,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
+            queueName: VendorsQueueName,
+            consumerModule: ModuleName,
+            schema: PaymentsDbContext.SchemaName,
+            publisherModule: "vendors",
+            routingKeys:
+            [
+                VendorEventTypes.VendorSuspended,
+                VendorEventTypes.VendorReinstated,
+            ]));
+
         return services;
     }
 
@@ -57,6 +73,8 @@ public static class PaymentsConsumers
         RegisterIfAbsent<OrderCancelledIntegrationEvent>(registry, OrderingEventTypes.OrderCancelled, version: 1);
         RegisterIfAbsent<ReturnWindowClosedIntegrationEvent>(registry, OrderingEventTypes.ReturnWindowClosed, version: 1);
         RegisterIfAbsent<ShipmentCreatedIntegrationEvent>(registry, FulfillmentEventTypes.ShipmentCreated, version: 1);
+        RegisterIfAbsent<VendorSuspendedIntegrationEvent>(registry, VendorEventTypes.VendorSuspended, version: 1);
+        RegisterIfAbsent<VendorReinstatedIntegrationEvent>(registry, VendorEventTypes.VendorReinstated, version: 1);
 
         return registry;
     }

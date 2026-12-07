@@ -67,6 +67,7 @@ public static class OrderingModule
         services.AddTransient<CloseReturnWindowsJob>();
         services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
+        services.AddScoped<IVendorStoreStatusRepository, VendorStoreStatusRepository>();
         services.AddScoped<IOrderReadRepository, DapperOrderReadRepository>();
         services.AddScoped<IOrderingOutbox, OrderingOutbox>();
         services.AddScoped<IOrderingApi, OrderingApi>();

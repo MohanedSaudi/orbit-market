@@ -9,7 +9,8 @@ internal sealed record VendorPayoutExportCandidate(
     string? BankName,
     string? Iban,
     string? SwiftBic,
-    DateTimeOffset? CoolingOffUntil);
+    DateTimeOffset? CoolingOffUntil,
+    bool IsPayoutHeld = false);
 
 internal interface IPayoutReadRepository
 {

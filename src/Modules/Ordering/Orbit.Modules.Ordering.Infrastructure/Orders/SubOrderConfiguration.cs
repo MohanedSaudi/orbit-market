@@ -142,6 +142,9 @@ internal sealed class SubOrderConfiguration : IEntityTypeConfiguration<SubOrder>
         builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at");
         builder.Property(x => x.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(500);
         builder.Property(x => x.ShipmentId).HasColumnName("shipment_id");
+        builder.Property(x => x.IsFlaggedForReview).HasColumnName("is_flagged_for_review").HasDefaultValue(false).IsRequired();
+        builder.Property(x => x.ReviewFlagReason).HasColumnName("review_flag_reason").HasMaxLength(SubOrder.MaxReviewFlagReasonLength);
+        builder.Property(x => x.ReviewFlaggedAt).HasColumnName("review_flagged_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
 
         builder.Ignore(x => x.Lines);

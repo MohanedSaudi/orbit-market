@@ -57,6 +57,11 @@ internal static class SubOrderErrors
     public static readonly Error ReturnWindowStillOpen =
         Error.Conflict("SubOrder.ReturnWindowStillOpen", "Cannot complete sub-order while the return window is still open.");
 
+    public static readonly Error FlaggedForReview =
+        Error.Conflict(
+            "SubOrder.FlaggedForReview",
+            "Sub-order is flagged for review and cannot be processed until the hold is cleared.");
+
     public static Error InvalidTransition(SubOrderStatus current, SubOrderStatus target) =>
         Error.Conflict(
             "SubOrder.InvalidTransition",

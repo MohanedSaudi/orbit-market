@@ -8,6 +8,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Domain.Ledger;
+using Orbit.Modules.Payments.Domain.Payouts;
 
 namespace Orbit.Modules.Payments.Application.Ledger.ReleaseEscrow;
 
@@ -36,7 +37,8 @@ internal sealed class ReleaseEscrowCommandHandler(
     ISettlementLedgerAccountProvider accountProvider,
     IJournalEntryRepository journalEntryRepository,
     TimeProvider timeProvider,
-    ILogger<ReleaseEscrowCommandHandler> logger)
+    ILogger<ReleaseEscrowCommandHandler> logger,
+    IVendorPayoutHoldRepository? payoutHoldRepository = null)
     : ICommandHandler<ReleaseEscrowCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(
@@ -46,6 +48,12 @@ internal sealed class ReleaseEscrowCommandHandler(
         using Activity? activity = PaymentsApplicationTelemetry.ActivitySource.StartActivity("payments.release_escrow");
         activity?.SetTag("orbit.payments.sub_order_id", request.SubOrderId);
         activity?.SetTag("orbit.payments.vendor_id", request.VendorId);
+
+        if (payoutHoldRepository is not null
+            && await payoutHoldRepository.IsPayoutHeldAsync(request.VendorId, cancellationToken).ConfigureAwait(false))
+        {
+            return PayoutErrors.VendorPayoutHeld;
+        }
 
         string normalizedKey = request.IdempotencyKey.Trim();
         JournalEntry? existing = await journalEntryRepository

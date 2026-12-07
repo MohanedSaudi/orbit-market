@@ -386,7 +386,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         VendorsApi.Reset();
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.outbox_messages, ordering.inbox_messages, ordering.idempotency_records;",
+            "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.vendor_store_statuses, ordering.outbox_messages, ordering.inbox_messages, ordering.idempotency_records;",
             cancellationToken: ct)).ConfigureAwait(false);
     }
 

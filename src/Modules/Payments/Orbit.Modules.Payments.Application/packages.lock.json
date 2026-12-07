@@ -27,6 +27,9 @@
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
         }
       },
+      "orbit.modules.vendors.contracts": {
+        "type": "Project"
+      },
       "FluentValidation": {
         "type": "CentralTransitive",
         "requested": "[12.2.0, )",
