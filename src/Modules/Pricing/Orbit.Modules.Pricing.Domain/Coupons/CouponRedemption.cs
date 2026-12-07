@@ -13,7 +13,7 @@ internal sealed class CouponRedemption : AggregateRoot<CouponRedemptionId>
 {
     private CouponRedemption()
     {
-        CouponId = CouponId.From(Guid.Empty);
+        CouponId = default!;
         CouponCode = string.Empty;
         DiscountAmount = Money.Zero(Currency.Egp);
     }

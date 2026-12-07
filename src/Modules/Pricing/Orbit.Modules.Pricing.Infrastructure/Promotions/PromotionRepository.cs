@@ -49,10 +49,10 @@ internal sealed class PromotionRepository(PricingDbContext dbContext) : IPromoti
         DateTimeOffset utc = asOfUtc.ToUniversalTime();
         if (dbContext.Database.IsRelational())
         {
-            return await dbContext.Promotions
-                .FromSqlInterpolated(
+            List<Guid> lockedIds = await dbContext.Database
+                .SqlQuery<Guid>(
                     $"""
-                    SELECT *
+                    SELECT id AS "Value"
                     FROM pricing.promotions
                     WHERE is_active = TRUE
                       AND expired_at IS NULL
@@ -61,6 +61,19 @@ internal sealed class PromotionRepository(PricingDbContext dbContext) : IPromoti
                     LIMIT {batchSize}
                     FOR UPDATE SKIP LOCKED
                     """)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (lockedIds.Count == 0)
+            {
+                return [];
+            }
+
+            List<PromotionId> typedIds = [.. lockedIds.Select(PromotionId.From)];
+            return await dbContext.Promotions
+                .Where(p => typedIds.Contains(p.Id))
+                .OrderBy(p => p.EffectiveWindow.End)
+                .ThenBy(p => p.Id)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
