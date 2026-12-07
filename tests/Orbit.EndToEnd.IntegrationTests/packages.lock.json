@@ -636,7 +636,8 @@
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Domain": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )"
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.ordering.contracts": {
@@ -679,7 +680,8 @@
           "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Payments.Domain": "[1.0.0, )"
+          "Orbit.Modules.Payments.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.payments.contracts": {
@@ -700,7 +702,8 @@
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Application": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Payments.Domain": "[1.0.0, )"
+          "Orbit.Modules.Payments.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.payments.presentation": {

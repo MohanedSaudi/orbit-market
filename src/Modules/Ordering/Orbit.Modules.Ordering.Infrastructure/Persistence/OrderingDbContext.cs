@@ -32,6 +32,8 @@ internal sealed class OrderingDbContext(
 
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
 
+    public DbSet<VendorStoreStatus> VendorStoreStatuses => Set<VendorStoreStatus>();
+
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)

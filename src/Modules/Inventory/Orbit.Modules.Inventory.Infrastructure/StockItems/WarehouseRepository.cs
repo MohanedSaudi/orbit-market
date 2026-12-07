@@ -13,5 +13,11 @@ internal sealed class WarehouseRepository(InventoryDbContext dbContext) : IWareh
             .ThenBy(x => x.CreatedAt)
             .FirstOrDefaultAsync(x => x.StoreId == storeId && x.IsActive, cancellationToken);
 
+    public async Task<IReadOnlyList<Warehouse>> GetByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
+        await dbContext.Warehouses
+            .Where(x => x.StoreId == storeId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public void Add(Warehouse warehouse) => dbContext.Warehouses.Add(warehouse);
 }

@@ -6,6 +6,7 @@ using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Application.IntegrationEventHandlers;
 using Orbit.Modules.Inventory.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Inventory.Infrastructure.Messaging;
 
@@ -17,12 +18,17 @@ public static class InventoryConsumers
 
     public const string OrderingQueueName = "inventory.on-ordering";
 
+    public const string VendorsQueueName = "inventory.on-vendors";
+
     public static IServiceCollection AddInventoryConsumers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<ProductPublishedIntegrationEvent>, OnProductPublishedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProductUnpublishedIntegrationEvent>, OnProductUnpublishedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<InventoryDbContext>(
             queueName: CatalogQueueName,
@@ -32,6 +38,7 @@ public static class InventoryConsumers
             routingKeys:
             [
                 CatalogEventTypes.ProductPublished,
+                CatalogEventTypes.ProductUnpublished,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<InventoryDbContext>(
@@ -44,6 +51,17 @@ public static class InventoryConsumers
                 OrderingEventTypes.OrderCancelled,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<InventoryDbContext>(
+            queueName: VendorsQueueName,
+            consumerModule: ModuleName,
+            schema: InventoryDbContext.SchemaName,
+            publisherModule: "vendors",
+            routingKeys:
+            [
+                VendorEventTypes.VendorSuspended,
+                VendorEventTypes.VendorReinstated,
+            ]));
+
         return services;
     }
 
@@ -53,7 +71,10 @@ public static class InventoryConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<ProductPublishedIntegrationEvent>(CatalogEventTypes.ProductPublished, version: 1);
+        registry.Register<ProductUnpublishedIntegrationEvent>(CatalogEventTypes.ProductUnpublished, version: 1);
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);
+        registry.Register<VendorReinstatedIntegrationEvent>(VendorEventTypes.VendorReinstated, version: 1);
 
         return registry;
     }

@@ -214,11 +214,12 @@ internal sealed class AtomicStockUpdater(
         """;
 
     internal const string StockDiagnosticSql = """
-        SELECT is_active AS IsActive,
-               (on_hand - reserved) AS Available
-        FROM inventory.stock_items
-        WHERE sku_id = @SkuId
-        ORDER BY is_active DESC, (on_hand - reserved) DESC, id ASC
+        SELECT (si.is_active AND w.is_active) AS IsActive,
+               (si.on_hand - si.reserved) AS Available
+        FROM inventory.stock_items si
+        INNER JOIN inventory.warehouses w ON w.id = si.warehouse_id
+        WHERE si.sku_id = @SkuId
+        ORDER BY (si.is_active AND w.is_active) DESC, (si.on_hand - si.reserved) DESC, si.id ASC
         LIMIT 1;
         """;
 

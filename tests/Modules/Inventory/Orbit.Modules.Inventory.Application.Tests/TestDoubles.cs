@@ -62,6 +62,9 @@ internal sealed class FakeWarehouseRepository : IWarehouseRepository
     public Task<Warehouse?> GetDefaultByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
         Task.FromResult(Items.FirstOrDefault(w => w.StoreId == storeId && w.IsDefault));
 
+    public Task<IReadOnlyList<Warehouse>> GetByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Warehouse>>([.. Items.Where(w => w.StoreId == storeId)]);
+
     public void Add(Warehouse warehouse) => Items.Add(warehouse);
 }
 

@@ -84,4 +84,7 @@ internal static class CheckoutErrors
 
     public static Error InvalidStepTransition(CheckoutStep current, CheckoutStep target) =>
         Error.Conflict("Checkout.InvalidStepTransition", $"Cannot advance checkout saga from '{current}' to '{target}'.");
+
+    public static Error VendorSuspended(Guid storeId) =>
+        Error.Conflict("Checkout.VendorSuspended", $"Store '{storeId:D}' is currently suspended and cannot accept new orders.");
 }

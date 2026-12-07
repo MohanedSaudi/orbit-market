@@ -27,4 +27,9 @@ internal static class PayoutErrors
 
     public static readonly Error BankAccountNotFound =
         Error.NotFound("Payments.Payouts.BankAccountNotFound", "No payout bank account is registered for this vendor.");
+
+    public static readonly Error VendorPayoutHeld =
+        Error.Conflict(
+            "Payments.Payouts.VendorPayoutHeld",
+            "Vendor payouts and escrow releases are currently held due to store suspension.");
 }

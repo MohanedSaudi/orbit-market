@@ -200,9 +200,12 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ConfirmedAt").HasColumnType("timestamp with time zone").HasColumnName("confirmed_at");
                     b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
                     b.Property<DateTimeOffset?>("DeliveredAt").HasColumnType("timestamp with time zone").HasColumnName("delivered_at");
+                    b.Property<bool>("IsFlaggedForReview").ValueGeneratedOnAdd().HasColumnType("boolean").HasDefaultValue(false).HasColumnName("is_flagged_for_review");
                     b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
                     b.Property<DateTimeOffset?>("PackedAt").HasColumnType("timestamp with time zone").HasColumnName("packed_at");
                     b.Property<DateTimeOffset>("PlacedAt").HasColumnType("timestamp with time zone").HasColumnName("placed_at");
+                    b.Property<string>("ReviewFlagReason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("review_flag_reason");
+                    b.Property<DateTimeOffset?>("ReviewFlaggedAt").HasColumnType("timestamp with time zone").HasColumnName("review_flagged_at");
                     b.Property<DateTimeOffset?>("ReturnWindowClosesAt").HasColumnType("timestamp with time zone").HasColumnName("return_window_closes_at");
                     b.Property<int>("ReturnWindowDays").HasColumnType("integer").HasColumnName("return_window_days");
                     b.Property<Guid?>("ShipmentId").HasColumnType("uuid").HasColumnName("shipment_id");
@@ -342,6 +345,18 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbit.Modules.Ordering.Domain.Orders.SubOrder", b =>
                 {
                     b.Navigation("_lines");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Ordering.Domain.Checkout.VendorStoreStatus", b =>
+                {
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<bool>("IsSuspended").ValueGeneratedOnAdd().HasColumnType("boolean").HasDefaultValue(false).HasColumnName("is_suspended");
+                    b.Property<long>("SourceAggregateVersion").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("source_aggregate_version");
+                    b.Property<string>("SuspensionReason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("suspension_reason");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.HasKey("StoreId");
+                    b.HasIndex("IsSuspended").HasDatabaseName("ix_vendor_store_statuses_is_suspended");
+                    b.ToTable("vendor_store_statuses", "ordering");
                 });
         }
     }

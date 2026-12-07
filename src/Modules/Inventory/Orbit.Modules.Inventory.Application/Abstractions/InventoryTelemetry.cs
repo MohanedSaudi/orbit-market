@@ -34,6 +34,9 @@ internal static partial class InventoryTelemetry
     public static readonly Counter<long> CatalogEventsProcessed =
         Meter.CreateCounter<long>("inventory.catalog_events.processed", description: "Catalog events processed by Inventory.");
 
+    public static readonly Counter<long> VendorEventsProcessed =
+        Meter.CreateCounter<long>("inventory.vendor_events.processed", description: "Vendor lifecycle events processed by Inventory.");
+
     public static readonly Counter<long> OrderEventsProcessed =
         Meter.CreateCounter<long>("inventory.order_events.processed", description: "Ordering events processed by Inventory.");
 
@@ -159,4 +162,35 @@ internal static partial class InventoryTelemetry
         Guid storeId,
         string action,
         int lineCount);
+
+    [LoggerMessage(
+        EventId = 6112,
+        Level = LogLevel.Information,
+        Message = "Processed ProductUnpublished event {EventId} for product {ProductId} (store {StoreId}): deactivated {DeactivatedCount} stock item(s).")]
+    public static partial void ProductUnpublishedProcessed(
+        ILogger logger,
+        Guid eventId,
+        Guid productId,
+        Guid storeId,
+        int deactivatedCount);
+
+    [LoggerMessage(
+        EventId = 6113,
+        Level = LogLevel.Warning,
+        Message = "Processed VendorSuspended event {EventId} for store {StoreId}: deactivated {DeactivatedWarehouses} warehouse(s).")]
+    public static partial void VendorSuspendedProcessed(
+        ILogger logger,
+        Guid eventId,
+        Guid storeId,
+        int deactivatedWarehouses);
+
+    [LoggerMessage(
+        EventId = 6114,
+        Level = LogLevel.Information,
+        Message = "Processed VendorReinstated event {EventId} for store {StoreId}: reactivated {ReactivatedWarehouses} warehouse(s).")]
+    public static partial void VendorReinstatedProcessed(
+        ILogger logger,
+        Guid eventId,
+        Guid storeId,
+        int reactivatedWarehouses);
 }

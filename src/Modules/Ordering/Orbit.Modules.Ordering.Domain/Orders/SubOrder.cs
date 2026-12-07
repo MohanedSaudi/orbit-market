@@ -7,6 +7,8 @@ namespace Orbit.Modules.Ordering.Domain.Orders;
 internal sealed class SubOrder : AggregateRoot<SubOrderId>
 {
     public const int DefaultReturnWindowDays = 14;
+    public const int MaxReviewFlagReasonLength = 500;
+    public const string VendorSuspendedFlagPrefix = "VendorSuspended:";
 
     private readonly List<OrderLine> _lines = [];
 
@@ -88,6 +90,12 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
     public string? CancellationReason { get; private set; }
 
     public Guid? ShipmentId { get; private set; }
+
+    public bool IsFlaggedForReview { get; private set; }
+
+    public string? ReviewFlagReason { get; private set; }
+
+    public DateTimeOffset? ReviewFlaggedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -215,6 +223,11 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
 
+        if (IsFlaggedForReview)
+        {
+            return SubOrderErrors.FlaggedForReview;
+        }
+
         if (Status != SubOrderStatus.Placed)
         {
             return SubOrderErrors.InvalidTransition(Status, SubOrderStatus.Confirmed);
@@ -231,6 +244,11 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
     public Result Pack(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (IsFlaggedForReview)
+        {
+            return SubOrderErrors.FlaggedForReview;
+        }
 
         if (Status != SubOrderStatus.Confirmed)
         {
@@ -507,6 +525,54 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
         ArgumentNullException.ThrowIfNull(timeProvider);
         ShippingAddress = Address.Anonymized(ShippingAddress.CountryCode);
         UpdatedAt = timeProvider.GetUtcNow();
+    }
+
+    public bool IsUnshippedOpenOrder() => IsCancellableState(Status);
+
+    public bool FlagForReview(string reason, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (!IsUnshippedOpenOrder())
+        {
+            return false;
+        }
+
+        string trimmed = string.IsNullOrWhiteSpace(reason) ? "Flagged for review." : reason.Trim();
+        if (trimmed.Length > MaxReviewFlagReasonLength)
+        {
+            trimmed = trimmed[..MaxReviewFlagReasonLength];
+        }
+
+        if (IsFlaggedForReview && string.Equals(ReviewFlagReason, trimmed, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        IsFlaggedForReview = true;
+        ReviewFlagReason = trimmed;
+        ReviewFlaggedAt = now;
+        UpdatedAt = now;
+        return true;
+    }
+
+    public bool ClearVendorSuspensionReviewFlag(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (!IsFlaggedForReview
+            || ReviewFlagReason is null
+            || !ReviewFlagReason.StartsWith(VendorSuspendedFlagPrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        IsFlaggedForReview = false;
+        ReviewFlagReason = null;
+        ReviewFlaggedAt = null;
+        UpdatedAt = timeProvider.GetUtcNow();
+        return true;
     }
 
     private static bool IsCancellableState(SubOrderStatus status) =>

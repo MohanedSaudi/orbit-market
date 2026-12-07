@@ -19,11 +19,13 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
             vba.bank_name AS BankName,
             vba.iban AS Iban,
             vba.swift_bic AS SwiftBic,
-            vba.cooling_off_until AS CoolingOffUntil
+            vba.cooling_off_until AS CoolingOffUntil,
+            COALESCE(vph.is_held, FALSE) AS IsPayoutHeld
         FROM payments.ledger_accounts la
         INNER JOIN payments.journal_lines jl ON jl.ledger_account_id = la.id
         INNER JOIN payments.journal_entries je ON je.id = jl.journal_entry_id
         LEFT JOIN payments.vendor_bank_accounts vba ON vba.vendor_id = la.owner_id
+        LEFT JOIN payments.vendor_payout_holds vph ON vph.vendor_id = la.owner_id
         WHERE la.account_type = 'Liability'
           AND la.owner_id IS NOT NULL
           AND la.code LIKE 'LIABILITY:VENDOR_PAYABLE:%'
@@ -37,7 +39,8 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
             vba.bank_name,
             vba.iban,
             vba.swift_bic,
-            vba.cooling_off_until
+            vba.cooling_off_until,
+            vph.is_held
         HAVING COALESCE(SUM(jl.credit_minor_units - jl.debit_minor_units), 0) > 0
         ORDER BY la.owner_id ASC;
         """;
@@ -73,7 +76,8 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
                 row.BankName,
                 row.Iban,
                 row.SwiftBic,
-                row.CoolingOffUntil));
+                row.CoolingOffUntil,
+                row.IsPayoutHeld));
         }
 
         return result;
@@ -98,5 +102,7 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
         public string? SwiftBic { get; init; }
 
         public DateTimeOffset? CoolingOffUntil { get; init; }
+
+        public bool IsPayoutHeld { get; init; }
     }
 }

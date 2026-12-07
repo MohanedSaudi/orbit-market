@@ -79,6 +79,7 @@ public static class PaymentsModule
         services.AddScoped<ILedgerAccountRepository, LedgerAccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+        services.AddScoped<IVendorPayoutHoldRepository, VendorPayoutHoldRepository>();
         services.AddScoped<IReconciliationRunRepository, ReconciliationRunRepository>();
         services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
         services.AddScoped<PlatformLedgerAccountProvider>();

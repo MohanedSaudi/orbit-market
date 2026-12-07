@@ -104,6 +104,11 @@ internal static partial class OrderTelemetry
         unit: "{user}",
         description: "Number of buyer accounts anonymized in Ordering.");
 
+    public static readonly Counter<long> VendorSuspensionEventsCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.vendors.suspension_events",
+        unit: "{event}",
+        description: "Number of VendorSuspended/VendorReinstated events processed in Ordering.");
+
     [LoggerMessage(EventId = 5201, Level = LogLevel.Information,
         Message = "SubOrder {SubOrderId} for Store {StoreId} confirmed by actor {ActorUserId}.")]
     public static partial void SubOrderConfirmed(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
@@ -160,4 +165,30 @@ internal static partial class OrderTelemetry
         Guid buyerId,
         int orderGroupCount,
         int subOrderCount);
+
+    [LoggerMessage(EventId = 5212, Level = LogLevel.Warning,
+        Message = "Processed VendorSuspended for Store {StoreId} (event {EventId}): flagged {FlaggedSubOrders} unshipped sub-order(s) for review.")]
+    public static partial void VendorSuspendedProcessed(
+        ILogger logger,
+        Guid storeId,
+        Guid eventId,
+        int flaggedSubOrders);
+
+    [LoggerMessage(EventId = 5213, Level = LogLevel.Information,
+        Message = "Processed VendorReinstated for Store {StoreId} (event {EventId}): cleared suspension review hold on {ClearedSubOrders} sub-order(s).")]
+    public static partial void VendorReinstatedProcessed(
+        ILogger logger,
+        Guid storeId,
+        Guid eventId,
+        int clearedSubOrders);
+
+    [LoggerMessage(EventId = 5214, Level = LogLevel.Information,
+        Message = "Ignored stale {EventType} event {EventId} for Store {StoreId} (incoming version {IncomingVersion} < current {CurrentVersion}).")]
+    public static partial void StaleVendorEventIgnored(
+        ILogger logger,
+        string eventType,
+        Guid eventId,
+        Guid storeId,
+        long incomingVersion,
+        long currentVersion);
 }

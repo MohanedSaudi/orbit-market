@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Orbit.Api.Admin;
 using Orbit.Api.Middleware;
 using Orbit.Api.Observability;
 using Orbit.Api.Security;
 using Orbit.BuildingBlocks.Application.Security;
+using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
@@ -101,6 +103,17 @@ else if (!builder.Environment.IsDevelopment())
     throw new InvalidOperationException("ConnectionStrings:orbit is required for Orbit.Api outside Development.");
 }
 
+string? rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq");
+if (!string.IsNullOrWhiteSpace(rabbitMqConnectionString))
+{
+    builder.Services.AddOrbitRabbitMqPublisher(new RabbitMqOptions
+    {
+        ConnectionString = rabbitMqConnectionString,
+    });
+}
+
+builder.Services.AddAdminDlqReplay();
+
 WebApplication app = builder.Build();
 
 app.UseApiObservability();
@@ -115,6 +128,7 @@ app.MapIdentityEndpoints();
 app.MapOrderingEndpoints();
 app.MapPaymentsEndpoints();
 app.MapReportingEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();
 

@@ -115,6 +115,11 @@ internal static class PayoutCsvFormatter
                 continue;
             }
 
+            if (candidate.IsPayoutHeld)
+            {
+                continue;
+            }
+
             if (asOfUtc < candidate.CoolingOffUntil.Value.ToUniversalTime())
             {
                 blockedCoolingOffCount++;

@@ -36,6 +36,9 @@
       "orbit.modules.pricing.contracts": {
         "type": "Project"
       },
+      "orbit.modules.vendors.contracts": {
+        "type": "Project"
+      },
       "FluentValidation": {
         "type": "CentralTransitive",
         "requested": "[12.2.0, )",

@@ -8,6 +8,7 @@ using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Application.IntegrationEventHandlers;
 using Orbit.Modules.Ordering.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Ordering.Infrastructure.Messaging;
 
@@ -23,6 +24,8 @@ public static class OrderingConsumers
 
     public const string FulfillmentQueueName = "ordering.on-fulfillment";
 
+    public const string VendorsQueueName = "ordering.on-vendors";
+
     private const string UserAnonymizedEventType = "identity.user-anonymized";
 
     public static IServiceCollection AddOrderingConsumers(this IServiceCollection services)
@@ -35,6 +38,8 @@ public static class OrderingConsumers
         services.AddScoped<IIntegrationEventHandler<ReservationExpiredIntegrationEvent>, OnReservationExpiredHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentDeliveredIntegrationEvent>, OnShipmentDeliveredHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<OrderingDbContext>(
             queueName: IdentityQueueName,
@@ -78,6 +83,17 @@ public static class OrderingConsumers
                 FulfillmentEventTypes.ShipmentDelivered,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<OrderingDbContext>(
+            queueName: VendorsQueueName,
+            consumerModule: ModuleName,
+            schema: OrderingDbContext.SchemaName,
+            publisherModule: "vendors",
+            routingKeys:
+            [
+                VendorEventTypes.VendorSuspended,
+                VendorEventTypes.VendorReinstated,
+            ]));
+
         return services;
     }
 
@@ -92,6 +108,8 @@ public static class OrderingConsumers
         registry.Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, version: 1);
         registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
         registry.Register<ShipmentDeliveredIntegrationEvent>(FulfillmentEventTypes.ShipmentDelivered, version: 1);
+        registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);
+        registry.Register<VendorReinstatedIntegrationEvent>(VendorEventTypes.VendorReinstated, version: 1);
 
         return registry;
     }

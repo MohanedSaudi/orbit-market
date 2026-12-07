@@ -10,5 +10,7 @@ internal interface ISubOrderRepository
 
     Task<IReadOnlyList<SubOrder>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<SubOrder>> GetUnshippedByStoreIdAsync(Guid storeId, CancellationToken cancellationToken);
+
     Task AddRangeAsync(IEnumerable<SubOrder> subOrders, CancellationToken cancellationToken);
 }

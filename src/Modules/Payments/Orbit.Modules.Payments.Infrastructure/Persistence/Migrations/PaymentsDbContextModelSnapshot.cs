@@ -19,6 +19,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             BuildPaymentsModel(modelBuilder);
             BuildVendorBankAccountsModel(modelBuilder);
             BuildReconciliationModel(modelBuilder);
+            BuildVendorPayoutHoldsModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -321,6 +322,24 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbit.Modules.Payments.Domain.Reconciliation.ReconciliationRun", b =>
                 {
                     b.Navigation("Discrepancies");
+                });
+        }
+
+        internal static void BuildVendorPayoutHoldsModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.VendorPayoutHold", b =>
+                {
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+                    b.Property<DateTimeOffset?>("HeldAt").HasColumnType("timestamp with time zone").HasColumnName("held_at");
+                    b.Property<bool>("IsHeld").ValueGeneratedOnAdd().HasColumnType("boolean").HasDefaultValue(false).HasColumnName("is_held");
+                    b.Property<string>("Reason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("reason");
+                    b.Property<DateTimeOffset?>("ReinstatedAt").HasColumnType("timestamp with time zone").HasColumnName("reinstated_at");
+                    b.Property<long>("SourceAggregateVersion").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("source_aggregate_version");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+
+                    b.HasKey("VendorId");
+                    b.HasIndex("IsHeld").HasDatabaseName("ix_vendor_payout_holds_is_held");
+                    b.ToTable("vendor_payout_holds", "payments");
                 });
         }
     }
