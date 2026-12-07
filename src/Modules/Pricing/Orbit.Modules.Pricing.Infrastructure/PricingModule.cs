@@ -12,10 +12,14 @@ using Orbit.Modules.Pricing.Application.Abstractions;
 using Orbit.Modules.Pricing.Application.PublicApi;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Domain.Coupons;
 using Orbit.Modules.Pricing.Domain.PriceLists;
+using Orbit.Modules.Pricing.Domain.Promotions;
+using Orbit.Modules.Pricing.Infrastructure.Coupons;
 using Orbit.Modules.Pricing.Infrastructure.Messaging;
 using Orbit.Modules.Pricing.Infrastructure.Persistence;
 using Orbit.Modules.Pricing.Infrastructure.PriceLists;
+using Orbit.Modules.Pricing.Infrastructure.Promotions;
 
 namespace Orbit.Modules.Pricing.Infrastructure;
 
@@ -51,6 +55,10 @@ public static class PricingModule
         services.AddModuleUnitOfWork<IPricingUnitOfWork, IPricingUnitOfWork>();
 
         services.AddScoped<IPriceListRepository, PriceListRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<IPromotionRepository, PromotionRepository>();
+        services.AddScoped<IAtomicCouponSqlSession, EfCoreAtomicCouponSqlSession>();
+        services.AddScoped<IAtomicCouponCounter, AtomicCouponCounter>();
         services.AddScoped<IPricingOutbox, PricingOutbox>();
         services.AddScoped<IPricingApi, PricingApi>();
 
@@ -68,6 +76,9 @@ public static class PricingModule
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<PriceChangedIntegrationEvent>(PricingEventTypes.PriceChanged, version: 1);
+        registry.Register<CouponRedeemedIntegrationEvent>(PricingEventTypes.CouponRedeemed, version: 1);
+        registry.Register<CouponRedemptionRevertedIntegrationEvent>(PricingEventTypes.CouponRedemptionReverted, version: 1);
+        registry.Register<CouponExhaustedIntegrationEvent>(PricingEventTypes.CouponExhausted, version: 1);
         registry.RegisterPricingConsumedEvents();
 
         return registry;

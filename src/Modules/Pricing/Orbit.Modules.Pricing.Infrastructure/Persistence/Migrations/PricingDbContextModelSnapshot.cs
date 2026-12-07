@@ -17,6 +17,7 @@ namespace Orbit.Modules.Pricing.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             BuildPricingModel(modelBuilder);
+            BuildCouponsAndPromotionsModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -146,6 +147,231 @@ namespace Orbit.Modules.Pricing.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbit.Modules.Pricing.Domain.PriceLists.PriceList", b =>
                 {
                     b.Navigation("_entries");
+                });
+        }
+
+        internal static void BuildCouponsAndPromotionsModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.Coupon", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<bool>("AllowFlashSaleItems").HasColumnType("boolean").HasColumnName("allow_flash_sale_items");
+                    b.Property<string>("Code").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("code");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("DiscountKind").IsRequired().HasMaxLength(24).HasColumnType("character varying(24)").HasColumnName("discount_kind");
+                    b.Property<bool>("IsActive").HasColumnType("boolean").HasColumnName("is_active");
+                    b.Property<bool>("IsStackable").HasColumnType("boolean").HasColumnName("is_stackable");
+                    b.Property<decimal>("Percentage").HasPrecision(5, 2).HasColumnType("numeric(5,2)").HasColumnName("percentage");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<int>("UsedCount").HasColumnType("integer").HasColumnName("used_count");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.ComplexProperty<Dictionary<string, object>>("Cap", "Orbit.Modules.Pricing.Domain.Coupons.Coupon.Cap#CouponCap", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<int?>("GlobalCap").HasColumnType("integer").HasColumnName("global_cap");
+                            b1.Property<int>("PerUserLimit").HasColumnType("integer").HasColumnName("per_user_limit");
+                        });
+                    b.HasKey("Id");
+                    b.HasIndex("StoreId", "Code").IsUnique().HasDatabaseName("ux_coupons_store_code");
+                    b.HasIndex("CreatedAt", "Id").HasDatabaseName("ix_coupons_created_at_id");
+                    b.ToTable("coupons", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_used_count_non_negative", "used_count >= 0");
+                            t.HasCheckConstraint("ck_coupons_global_cap_valid", "global_cap IS NULL OR (global_cap > 0 AND used_count <= global_cap)");
+                            t.HasCheckConstraint("ck_coupons_per_user_limit_positive", "per_user_limit > 0");
+                            t.HasCheckConstraint("ck_coupons_window_valid", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.CouponUserUsage", b =>
+                {
+                    b.Property<Guid>("CouponId").HasColumnType("uuid").HasColumnName("coupon_id");
+                    b.Property<Guid>("BuyerId").HasColumnType("uuid").HasColumnName("buyer_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<int>("UsedCount").HasColumnType("integer").HasColumnName("used_count");
+                    b.HasKey("CouponId", "BuyerId");
+                    b.ToTable("coupon_user_usages", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupon_user_usages_used_count_non_negative", "used_count >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.CouponRedemption", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<Guid>("BuyerId").HasColumnType("uuid").HasColumnName("buyer_id");
+                    b.Property<string>("CouponCode").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("coupon_code");
+                    b.Property<Guid>("CouponId").HasColumnType("uuid").HasColumnName("coupon_id");
+                    b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
+                    b.Property<DateTimeOffset>("RedeemedAt").HasColumnType("timestamp with time zone").HasColumnName("redeemed_at");
+                    b.Property<string>("RevertReason").HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("revert_reason");
+                    b.Property<DateTimeOffset?>("RevertedAt").HasColumnType("timestamp with time zone").HasColumnName("reverted_at");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("status");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.ComplexProperty<Dictionary<string, object>>("DiscountAmount", "Orbit.Modules.Pricing.Domain.Coupons.CouponRedemption.DiscountAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("discount_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("discount_minor_units");
+                        });
+                    b.HasKey("Id");
+                    b.HasIndex("CouponId", "OrderGroupId").IsUnique().HasDatabaseName("ux_coupon_redemptions_coupon_order_group");
+                    b.HasIndex("OrderGroupId", "Status").HasDatabaseName("ix_coupon_redemptions_order_group_status");
+                    b.HasIndex("CouponId", "BuyerId").HasDatabaseName("ix_coupon_redemptions_coupon_buyer");
+                    b.ToTable("coupon_redemptions", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupon_redemptions_discount_non_negative", "discount_minor_units >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.Promotion", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<bool>("AllowsCouponStacking").HasColumnType("boolean").HasColumnName("allows_coupon_stacking");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<bool>("IsActive").HasColumnType("boolean").HasColumnName("is_active");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(160).HasColumnType("character varying(160)").HasColumnName("name");
+                    b.Property<int>("Priority").HasColumnType("integer").HasColumnName("priority");
+                    b.Property<string>("StackingGroup").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("stacking_group");
+                    b.Property<string>("Stage").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("stage");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.ComplexProperty<Dictionary<string, object>>("Budget", "Orbit.Modules.Pricing.Domain.Promotions.Promotion.Budget#PromotionBudget", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("budget_currency");
+                            b1.Property<long>("SpentBudgetMinorUnits").HasColumnType("bigint").HasColumnName("spent_budget_minor_units");
+                            b1.Property<long?>("TotalBudgetMinorUnits").HasColumnType("bigint").HasColumnName("total_budget_minor_units");
+                        });
+                    b.HasKey("Id");
+                    b.HasIndex("StoreId", "IsActive").HasDatabaseName("ix_promotions_store_active");
+                    b.HasIndex("CreatedAt", "Id").HasDatabaseName("ix_promotions_created_at_id");
+                    b.ToTable("promotions", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promotions_spent_non_negative", "spent_budget_minor_units >= 0");
+                            t.HasCheckConstraint("ck_promotions_total_budget_valid", "total_budget_minor_units IS NULL OR (total_budget_minor_units > 0 AND spent_budget_minor_units <= total_budget_minor_units)");
+                            t.HasCheckConstraint("ck_promotions_window_valid", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.PromotionBudgetUsage", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<Guid>("BuyerId").HasColumnType("uuid").HasColumnName("buyer_id");
+                    b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
+                    b.Property<Guid>("PromotionId").HasColumnType("uuid").HasColumnName("promotion_id");
+                    b.Property<DateTimeOffset>("ReservedAt").HasColumnType("timestamp with time zone").HasColumnName("reserved_at");
+                    b.Property<string>("RevertReason").HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("revert_reason");
+                    b.Property<DateTimeOffset?>("RevertedAt").HasColumnType("timestamp with time zone").HasColumnName("reverted_at");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)").HasColumnName("status");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.ComplexProperty<Dictionary<string, object>>("Amount", "Orbit.Modules.Pricing.Domain.Promotions.PromotionBudgetUsage.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("amount_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("amount_minor_units");
+                        });
+                    b.HasKey("Id");
+                    b.HasIndex("PromotionId", "OrderGroupId").IsUnique().HasDatabaseName("ux_promotion_budget_usages_promotion_order_group");
+                    b.HasIndex("OrderGroupId", "Status").HasDatabaseName("ix_promotion_budget_usages_order_group_status");
+                    b.ToTable("promotion_budget_usages", "pricing", t =>
+                        {
+                            t.HasCheckConstraint("ck_promotion_budget_usages_amount_positive", "amount_minor_units > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.Coupon", b =>
+                {
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.DateRange", "EffectiveWindow", b1 =>
+                        {
+                            b1.Property<Guid>("CouponId").HasColumnType("uuid");
+                            b1.Property<DateTimeOffset>("End").HasColumnType("timestamp with time zone").HasColumnName("ends_at");
+                            b1.Property<DateTimeOffset>("Start").HasColumnType("timestamp with time zone").HasColumnName("starts_at");
+                            b1.HasKey("CouponId");
+                            b1.ToTable("coupons", "pricing");
+                            b1.WithOwner().HasForeignKey("CouponId");
+                        });
+
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.Money", "FixedAmount", b1 =>
+                        {
+                            b1.Property<Guid>("CouponId").HasColumnType("uuid");
+                            b1.Property<string>("Currency").HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("fixed_amount_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("fixed_amount_minor_units");
+                            b1.HasKey("CouponId");
+                            b1.ToTable("coupons", "pricing");
+                            b1.WithOwner().HasForeignKey("CouponId");
+                        });
+
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.Money", "MaxDiscount", b1 =>
+                        {
+                            b1.Property<Guid>("CouponId").HasColumnType("uuid");
+                            b1.Property<string>("Currency").HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("max_discount_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("max_discount_minor_units");
+                            b1.HasKey("CouponId");
+                            b1.ToTable("coupons", "pricing");
+                            b1.WithOwner().HasForeignKey("CouponId");
+                        });
+
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.Money", "MinimumBasket", b1 =>
+                        {
+                            b1.Property<Guid>("CouponId").HasColumnType("uuid");
+                            b1.Property<string>("Currency").HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("minimum_basket_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("minimum_basket_minor_units");
+                            b1.HasKey("CouponId");
+                            b1.ToTable("coupons", "pricing");
+                            b1.WithOwner().HasForeignKey("CouponId");
+                        });
+
+                    b.Navigation("EffectiveWindow").IsRequired();
+                    b.Navigation("FixedAmount");
+                    b.Navigation("MaxDiscount");
+                    b.Navigation("MinimumBasket");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.CouponUserUsage", b =>
+                {
+                    b.HasOne("Orbit.Modules.Pricing.Domain.Coupons.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Coupons.CouponRedemption", b =>
+                {
+                    b.HasOne("Orbit.Modules.Pricing.Domain.Coupons.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.Promotion", b =>
+                {
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.DateRange", "EffectiveWindow", b1 =>
+                        {
+                            b1.Property<Guid>("PromotionId").HasColumnType("uuid");
+                            b1.Property<DateTimeOffset>("End").HasColumnType("timestamp with time zone").HasColumnName("ends_at");
+                            b1.Property<DateTimeOffset>("Start").HasColumnType("timestamp with time zone").HasColumnName("starts_at");
+                            b1.HasKey("PromotionId");
+                            b1.ToTable("promotions", "pricing");
+                            b1.WithOwner().HasForeignKey("PromotionId");
+                        });
+
+                    b.Navigation("EffectiveWindow").IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Pricing.Domain.Promotions.PromotionBudgetUsage", b =>
+                {
+                    b.HasOne("Orbit.Modules.Pricing.Domain.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
         }
     }

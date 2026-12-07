@@ -1,8 +1,11 @@
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Pricing.Application.Coupons.RedeemCoupon;
+using Orbit.Modules.Pricing.Application.Coupons.RevertCouponRedemption;
 using Orbit.Modules.Pricing.Application.Engine.PriceCart;
 using Orbit.Modules.Pricing.Application.PriceLists.GetSkuPrice;
 using Orbit.Modules.Pricing.Application.PriceLists.SetPrice;
+using Orbit.Modules.Pricing.Application.Promotions.ReservePromotionBudgets;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.Dtos;
 using Orbit.Modules.Pricing.Domain.PriceLists;
@@ -88,5 +91,80 @@ internal sealed class PricingApi(
         }
 
         return results;
+    }
+
+    public async Task<RedeemCouponResultDto> RedeemCouponAsync(
+        RedeemCouponRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<RedeemCouponResultDto> result = await dispatcher
+            .SendAsync(
+                new RedeemCouponCommand(
+                    request.CouponId,
+                    request.BuyerId,
+                    request.OrderGroupId,
+                    request.DiscountAmountMinorUnits,
+                    request.CurrencyCode),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : new RedeemCouponResultDto(
+                Succeeded: false,
+                RedemptionId: null,
+                UsedCountAfter: null,
+                GlobalCap: null,
+                Exhausted: false,
+                ErrorCode: result.Error.Code,
+                ErrorDescription: result.Error.Description);
+    }
+
+    public async Task<RevertCouponRedemptionResultDto> RevertCouponRedemptionAsync(
+        RevertCouponRedemptionRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<RevertCouponRedemptionResultDto> result = await dispatcher
+            .SendAsync(
+                new RevertCouponRedemptionCommand(
+                    request.OrderGroupId,
+                    request.Reason,
+                    request.StoreId,
+                    request.RedemptionId),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : new RevertCouponRedemptionResultDto(0, 0);
+    }
+
+    public async Task<ReservePromotionBudgetsResultDto> ReservePromotionBudgetsAsync(
+        ReservePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<ReservePromotionBudgetsResultDto> result = await dispatcher
+            .SendAsync(
+                new ReservePromotionBudgetsCommand(
+                    request.OrderGroupId,
+                    request.BuyerId,
+                    request.Lines),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : new ReservePromotionBudgetsResultDto(
+                Succeeded: false,
+                UsageIds: [],
+                FailedPromotionId: null,
+                ErrorCode: result.Error.Code,
+                ErrorDescription: result.Error.Description);
     }
 }

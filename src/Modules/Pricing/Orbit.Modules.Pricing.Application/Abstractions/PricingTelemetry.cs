@@ -22,6 +22,21 @@ internal static partial class PricingTelemetry
     public static readonly Counter<long> CatalogEventsProcessed =
         Meter.CreateCounter<long>("pricing.catalog_events.processed", description: "Catalog events processed by Pricing.");
 
+    public static readonly Counter<long> CouponRedemptions =
+        Meter.CreateCounter<long>("pricing.coupons.redemptions", description: "Coupon redemption attempts by outcome.");
+
+    public static readonly Counter<long> CouponReverts =
+        Meter.CreateCounter<long>("pricing.coupons.reverts", description: "Coupon redemption reverts processed.");
+
+    public static readonly Counter<long> CouponsExhausted =
+        Meter.CreateCounter<long>("pricing.coupons.exhausted", description: "Coupons that reached their global cap.");
+
+    public static readonly Counter<long> PromotionBudgetReservations =
+        Meter.CreateCounter<long>("pricing.promotions.budget_reservations", description: "Vendor promotion budget reservation attempts by outcome.");
+
+    public static readonly Counter<long> PromotionBudgetReverts =
+        Meter.CreateCounter<long>("pricing.promotions.budget_reverts", description: "Vendor promotion budget reverts processed.");
+
     [LoggerMessage(
         EventId = 6201,
         Level = LogLevel.Information,
@@ -64,4 +79,49 @@ internal static partial class PricingTelemetry
         ILogger logger,
         string errorCode,
         string errorDescription);
+
+    [LoggerMessage(
+        EventId = 6205,
+        Level = LogLevel.Information,
+        Message = "Redeemed coupon {CouponId} ({CouponCode}) for order group {OrderGroupId} (buyer {BuyerId}): used={UsedCount}/{GlobalCap}.")]
+    public static partial void CouponRedeemed(
+        ILogger logger,
+        Guid couponId,
+        string couponCode,
+        Guid orderGroupId,
+        Guid buyerId,
+        int usedCount,
+        int? globalCap);
+
+    [LoggerMessage(
+        EventId = 6206,
+        Level = LogLevel.Warning,
+        Message = "Coupon {CouponId} ({CouponCode}) exhausted its global cap of {GlobalCap} (store {StoreId}).")]
+    public static partial void CouponExhausted(
+        ILogger logger,
+        Guid couponId,
+        string couponCode,
+        Guid storeId,
+        int globalCap);
+
+    [LoggerMessage(
+        EventId = 6207,
+        Level = LogLevel.Information,
+        Message = "Reverted {CouponCount} coupon redemption(s) and {PromotionCount} promotion budget usage(s) for order group {OrderGroupId} (reason: {Reason}).")]
+    public static partial void CouponAndPromotionReverted(
+        ILogger logger,
+        Guid orderGroupId,
+        int couponCount,
+        int promotionCount,
+        string reason);
+
+    [LoggerMessage(
+        EventId = 6208,
+        Level = LogLevel.Warning,
+        Message = "Atomic counter revert rejected for {TargetType} {TargetId} (details: {Details}).")]
+    public static partial void AtomicCounterRevertRejected(
+        ILogger logger,
+        string targetType,
+        Guid targetId,
+        string details);
 }
