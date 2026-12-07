@@ -25,6 +25,9 @@ internal static class BffTelemetry
 
     public static readonly Counter<long> RefreshTokenReuseDetected =
         Meter.CreateCounter<long>("orbit.bff.token.refresh.reuse_detected", description: "Refresh token reuse / invalid_grant detections during server-side token rotation.");
+
+    public static readonly Counter<long> RateLimitBlocked =
+        Meter.CreateCounter<long>("orbit.bff.rate_limit.blocked", description: "Requests rejected by BFF Redis rate limiting on login, OTP, or checkout.");
 }
 
 internal static partial class BffLog
@@ -52,4 +55,7 @@ internal static partial class BffLog
 
     [LoggerMessage(EventId = 1008, Level = LogLevel.Warning, Message = "BFF failed to deliver refresh-token reuse security incident callback to Orbit.Api: status {StatusCode}.")]
     public static partial void SecurityIncidentCallbackFailed(ILogger logger, int statusCode);
+
+    [LoggerMessage(EventId = 1009, Level = LogLevel.Warning, Message = "BFF rate limit exceeded for policy {Policy} on {Method} {Path}; retry after {RetryAfterSeconds}s.")]
+    public static partial void RateLimitRejected(ILogger logger, string policy, string method, string path, int retryAfterSeconds);
 }

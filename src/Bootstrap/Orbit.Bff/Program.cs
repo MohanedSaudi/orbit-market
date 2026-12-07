@@ -37,11 +37,13 @@ if (!string.IsNullOrWhiteSpace(redisConnectionString))
 
     builder.Services.AddSingleton<IConnectionMultiplexer>(redisMultiplexer);
     builder.Services.AddSingleton<IBffSessionBackend, RedisBffSessionBackend>();
+    builder.Services.AddSingleton<IBffRateLimitStore, RedisBffRateLimitStore>();
     dataProtection.PersistKeysToStackExchangeRedis(redisMultiplexer, "orbit:bff:dataprotection-keys");
 }
 else if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddSingleton<IBffSessionBackend, DevelopmentInMemorySessionBackend>();
+    builder.Services.AddSingleton<IBffRateLimitStore, InMemoryBffRateLimitStore>();
 }
 else
 {
@@ -53,6 +55,7 @@ builder.Services.AddSingleton<ITicketStore>(sp => sp.GetRequiredService<RedisTic
 builder.Services.AddSingleton<BffTokenRefreshService>();
 builder.Services.AddSingleton<BffSecurityHeadersMiddleware>();
 builder.Services.AddSingleton<BffCsrfMiddleware>();
+builder.Services.AddSingleton<BffRateLimitMiddleware>();
 builder.Services.AddSingleton<BffTokenResolutionMiddleware>();
 builder.Services.AddSingleton<BffBearerTokenTransform>();
 
@@ -179,6 +182,7 @@ WebApplication app = builder.Build();
 app.UseBffObservability();
 app.UseMiddleware<BffSecurityHeadersMiddleware>();
 app.UseMiddleware<BffCsrfMiddleware>();
+app.UseMiddleware<BffRateLimitMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 

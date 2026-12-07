@@ -32,12 +32,16 @@ internal sealed class BffSecurityHeadersMiddleware(IOptions<BffOptions> options)
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["X-Frame-Options"] = "DENY";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+            headers["Cross-Origin-Opener-Policy"] = "same-origin";
+            headers["Cross-Origin-Resource-Policy"] = "same-origin";
             headers["Content-Security-Policy"] = BuildContentSecurityPolicy(nonce);
 
-            if (context.Request.Path.StartsWithSegments("/bff", StringComparison.OrdinalIgnoreCase) &&
+            if ((context.Request.Path.StartsWithSegments("/bff", StringComparison.OrdinalIgnoreCase) ||
+                 context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)) &&
                 !headers.ContainsKey("Cache-Control"))
             {
                 headers["Cache-Control"] = "no-store";
+                headers["Pragma"] = "no-cache";
             }
 
             return Task.CompletedTask;

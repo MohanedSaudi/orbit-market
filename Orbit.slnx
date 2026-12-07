@@ -106,6 +106,7 @@
     <Project Path="tests/Orbit.ArchitectureTests/Orbit.ArchitectureTests.csproj" />
     <Project Path="tests/Orbit.Bff.Tests/Orbit.Bff.Tests.csproj" />
     <Project Path="tests/Orbit.EndToEnd.IntegrationTests/Orbit.EndToEnd.IntegrationTests.csproj" />
+    <Project Path="tests/Orbit.SecurityTests/Orbit.SecurityTests.csproj" />
     <Project Path="tests/Orbit.BuildingBlocks.Application.Tests/Orbit.BuildingBlocks.Application.Tests.csproj" />
     <Project Path="tests/Orbit.BuildingBlocks.Domain.Tests/Orbit.BuildingBlocks.Domain.Tests.csproj" />
     <Project Path="tests/Orbit.BuildingBlocks.Infrastructure.Tests/Orbit.BuildingBlocks.Infrastructure.Tests.csproj" />

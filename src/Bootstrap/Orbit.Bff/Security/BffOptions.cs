@@ -13,6 +13,8 @@ internal sealed class BffOptions
     public BffBackchannelLogoutOptions BackchannelLogout { get; set; } = new();
 
     public BffSecurityIncidentCallbackOptions SecurityIncidentCallback { get; set; } = new();
+
+    public BffRateLimitOptions RateLimiting { get; set; } = new();
 }
 
 internal sealed class BffOidcOptions
@@ -74,4 +76,26 @@ internal sealed class BffSecurityIncidentCallbackOptions
     public string SignatureHeader { get; set; } = "X-Keycloak-Signature";
 
     public string TimestampHeader { get; set; } = "X-Keycloak-Timestamp";
+}
+
+internal sealed class BffRateLimitOptions
+{
+    public bool Enabled { get; set; } = true;
+
+    public string KeyPrefix { get; set; } = "orbit:bff:rl";
+
+    public bool FailClosedOnStoreError { get; set; }
+
+    public BffRateLimitPolicyOptions Login { get; set; } = new() { PermitLimit = 20, WindowSeconds = 60 };
+
+    public BffRateLimitPolicyOptions Otp { get; set; } = new() { PermitLimit = 5, WindowSeconds = 300 };
+
+    public BffRateLimitPolicyOptions Checkout { get; set; } = new() { PermitLimit = 10, WindowSeconds = 60 };
+}
+
+internal sealed class BffRateLimitPolicyOptions
+{
+    public int PermitLimit { get; set; } = 10;
+
+    public int WindowSeconds { get; set; } = 60;
 }

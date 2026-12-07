@@ -72,11 +72,14 @@ internal sealed class BffCsrfMiddleware(
 
     private static string? ExtractRequestOrigin(HttpRequest request)
     {
-        if (request.Headers.TryGetValue("Origin", out Microsoft.Extensions.Primitives.StringValues originValues) &&
-            originValues.Count == 1 &&
-            !string.IsNullOrWhiteSpace(originValues[0]))
+        if (request.Headers.TryGetValue("Origin", out Microsoft.Extensions.Primitives.StringValues originValues))
         {
-            return TryNormalizeOrigin(originValues[0]!, out string? normalized) ? normalized : null;
+            if (originValues.Count == 1 && !string.IsNullOrWhiteSpace(originValues[0]))
+            {
+                return TryNormalizeOrigin(originValues[0]!, out string? normalized) ? normalized : null;
+            }
+
+            return null;
         }
 
         if (request.Headers.TryGetValue("Referer", out Microsoft.Extensions.Primitives.StringValues refererValues) &&
