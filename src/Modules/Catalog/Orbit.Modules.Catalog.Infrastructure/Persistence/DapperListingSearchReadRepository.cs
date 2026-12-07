@@ -11,7 +11,7 @@ namespace Orbit.Modules.Catalog.Infrastructure.Persistence;
 internal sealed class DapperListingSearchReadRepository(
     IDbConnectionFactory connectionFactory) : IListingSearchReadRepository
 {
-    private const string BaseCteSql = """
+    private const string CategoryTreeCteSql = """
         WITH RECURSIVE category_tree AS (
             SELECT c.id
             FROM "catalog".categories c
@@ -21,8 +21,9 @@ internal sealed class DapperListingSearchReadRepository(
             FROM "catalog".categories child
             INNER JOIN category_tree ct ON child.parent_id = ct.id
         ),
-        filtered AS (
-            SELECT
+        """;
+
+    private const string SharedProjectedColumnsSql = """
                 p.id AS ProductId,
                 p.store_id AS StoreId,
                 s.name AS StoreName,
@@ -45,24 +46,9 @@ internal sealed class DapperListingSearchReadRepository(
                 ) AS PrimaryImageStorageKey,
                 p.published_at AS PublishedAt,
                 COALESCE(p.published_at, '1970-01-01 00:00:00+00'::timestamptz) AS SortPublishedAt,
-                CASE
-                    WHEN @HasQuery THEN
-                        CAST(
-                            ROUND((
-                                ts_rank_cd(
-                                    p.search_vector,
-                                    plainto_tsquery('simple', @NormalizedQuery) || plainto_tsquery('english', @RawQuery)
-                                ) * 1000.0
-                                + GREATEST(
-                                    "catalog".similarity(p.search_text_ar, @NormalizedQuery),
-                                    "catalog".similarity(p.search_text_en, @LowerQuery)
-                                ) * 1000.0
-                            )::numeric, 0)
-                            AS bigint
-                        )
-                    ELSE 0::bigint
-                END AS RelevanceScore,
-                COALESCE(p.min_price_minor, @NullPriceSentinel) AS PriceSortValue
+        """;
+
+    private const string SharedFacetFiltersSql = """
             FROM "catalog".products p
             LEFT JOIN "catalog".store_summaries s ON s.id = p.store_id
             WHERE p.status = 'Published'
@@ -72,16 +58,9 @@ internal sealed class DapperListingSearchReadRepository(
               AND (@MinPriceMinor IS NULL OR p.min_price_minor >= @MinPriceMinor)
               AND (@MaxPriceMinor IS NULL OR p.min_price_minor <= @MaxPriceMinor)
               AND (@MinRating IS NULL OR p.rating_average >= @MinRating)
-              AND (
-                  NOT @HasQuery
-                  OR p.search_vector @@ plainto_tsquery('simple', @NormalizedQuery)
-                  OR p.search_vector @@ plainto_tsquery('english', @RawQuery)
-                  OR p.search_text_ar OPERATOR("catalog".%) @NormalizedQuery
-                  OR p.search_text_ar LIKE @NormalizedLikePattern ESCAPE '\'
-                  OR p.search_text_en OPERATOR("catalog".%) @LowerQuery
-                  OR p.search_text_en LIKE @LowerLikePattern ESCAPE '\'
-              )
-        )
+        """;
+
+    private const string OuterSelectSql = """
         SELECT
             ProductId,
             StoreId,
@@ -103,35 +82,95 @@ internal sealed class DapperListingSearchReadRepository(
         FROM filtered
         """;
 
-    private const string RelevanceSql = BaseCteSql + "\n" + """
+    // Separate browse-only CTE avoids generic-plan bitmap scans over FTS/pg_trgm branches when no text query is supplied.
+    private const string BrowseBaseCteSql =
+        CategoryTreeCteSql + "\n"
+        + "filtered AS (\n    SELECT\n"
+        + SharedProjectedColumnsSql + "\n"
+        + "        0::bigint AS RelevanceScore,\n"
+        + "        COALESCE(p.min_price_minor, @NullPriceSentinel) AS PriceSortValue\n"
+        + SharedFacetFiltersSql + "\n)\n"
+        + OuterSelectSql;
+
+    private const string SearchBaseCteSql =
+        CategoryTreeCteSql + "\n"
+        + "filtered AS (\n    SELECT\n"
+        + SharedProjectedColumnsSql + "\n"
+        + """
+                CAST(
+                    ROUND((
+                        ts_rank_cd(
+                            p.search_vector,
+                            plainto_tsquery('simple', @NormalizedQuery) || plainto_tsquery('english', @RawQuery)
+                        ) * 1000.0
+                        + GREATEST(
+                            "catalog".similarity(p.search_text_ar, @NormalizedQuery),
+                            "catalog".similarity(p.search_text_en, @LowerQuery)
+                        ) * 1000.0
+                    )::numeric, 0)
+                    AS bigint
+                ) AS RelevanceScore,
+                COALESCE(p.min_price_minor, @NullPriceSentinel) AS PriceSortValue
+        """ + "\n"
+        + SharedFacetFiltersSql + "\n"
+        + """
+              AND (
+                  p.search_vector @@ plainto_tsquery('simple', @NormalizedQuery)
+                  OR p.search_vector @@ plainto_tsquery('english', @RawQuery)
+                  OR p.search_text_ar OPERATOR("catalog".%) @NormalizedQuery
+                  OR p.search_text_ar LIKE @NormalizedLikePattern ESCAPE '\'
+                  OR p.search_text_en OPERATOR("catalog".%) @LowerQuery
+                  OR p.search_text_en LIKE @LowerLikePattern ESCAPE '\'
+              )
+        )
+        """ + "\n"
+        + OuterSelectSql;
+
+    private const string RelevanceOrderSql = """
         WHERE (NOT @HasCursor OR (RelevanceScore, ProductId) < (@CursorInt, @CursorId))
         ORDER BY RelevanceScore DESC, ProductId DESC
         LIMIT @Limit;
         """;
 
-    private const string NewestSql = BaseCteSql + "\n" + """
+    private const string NewestOrderSql = """
         WHERE (NOT @HasCursor OR (SortPublishedAt, ProductId) < (@CursorTimestamp, @CursorId))
         ORDER BY SortPublishedAt DESC, ProductId DESC
         LIMIT @Limit;
         """;
 
-    private const string PriceAscSql = BaseCteSql + "\n" + """
+    private const string PriceAscOrderSql = """
         WHERE (NOT @HasCursor OR (PriceSortValue, ProductId) > (@CursorInt, @CursorId))
         ORDER BY PriceSortValue ASC, ProductId ASC
         LIMIT @Limit;
         """;
 
-    private const string PriceDescSql = BaseCteSql + "\n" + """
+    private const string PriceDescOrderSql = """
         WHERE (NOT @HasCursor OR (PriceSortValue, ProductId) < (@CursorInt, @CursorId))
         ORDER BY PriceSortValue DESC, ProductId DESC
         LIMIT @Limit;
         """;
 
-    private const string RatingDescSql = BaseCteSql + "\n" + """
+    private const string RatingDescOrderSql = """
         WHERE (NOT @HasCursor OR (RatingAverage, ProductId) < (@CursorDecimal, @CursorId))
         ORDER BY RatingAverage DESC, ProductId DESC
         LIMIT @Limit;
         """;
+
+    internal static string BuildSql(ListingSortBy sortBy, bool hasQuery)
+    {
+        string baseSql = hasQuery ? SearchBaseCteSql : BrowseBaseCteSql;
+        string orderSql = sortBy switch
+        {
+            ListingSortBy.Relevance => RelevanceOrderSql,
+            ListingSortBy.Newest => NewestOrderSql,
+            ListingSortBy.PriceAsc => PriceAscOrderSql,
+            ListingSortBy.PriceDesc => PriceDescOrderSql,
+            ListingSortBy.RatingDesc => RatingDescOrderSql,
+            _ => NewestOrderSql
+        };
+
+        return $"{baseSql}\n{orderSql}";
+    }
 
     public async Task<IReadOnlyList<ListingSearchRow>> SearchAsync(
         ListingSearchCriteria criteria,
@@ -139,47 +178,55 @@ internal sealed class DapperListingSearchReadRepository(
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
-        string sql = criteria.SortBy switch
-        {
-            ListingSortBy.Relevance => RelevanceSql,
-            ListingSortBy.Newest => NewestSql,
-            ListingSortBy.PriceAsc => PriceAscSql,
-            ListingSortBy.PriceDesc => PriceDescSql,
-            ListingSortBy.RatingDesc => RatingDescSql,
-            _ => NewestSql
-        };
-
         bool hasQuery = !string.IsNullOrEmpty(criteria.NormalizedQuery);
+        string sql = BuildSql(criteria.SortBy, hasQuery);
         long nullPriceSentinel = criteria.SortBy == ListingSortBy.PriceAsc ? long.MaxValue : -1L;
 
         await using DbConnection connection = await connectionFactory
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        object parameters = hasQuery
+            ? new
+            {
+                RawQuery = criteria.RawQuery ?? string.Empty,
+                NormalizedQuery = criteria.NormalizedQuery ?? string.Empty,
+                LowerQuery = criteria.LowerQuery ?? string.Empty,
+                NormalizedLikePattern = criteria.NormalizedLikePattern ?? string.Empty,
+                LowerLikePattern = criteria.LowerLikePattern ?? string.Empty,
+                criteria.CategoryId,
+                criteria.NormalizedBrand,
+                criteria.MinPriceMinor,
+                criteria.MaxPriceMinor,
+                criteria.MinRating,
+                NullPriceSentinel = nullPriceSentinel,
+                HasCursor = criteria.Cursor is not null,
+                CursorInt = criteria.Cursor?.IntSortValue ?? 0L,
+                CursorDecimal = criteria.Cursor?.DecimalSortValue ?? 0m,
+                CursorTimestamp = (criteria.Cursor?.TimestampSortValue ?? DateTimeOffset.UnixEpoch).ToUniversalTime(),
+                CursorId = criteria.Cursor?.Id ?? Guid.Empty,
+                Limit = Math.Clamp(criteria.Limit, 1, 101)
+            }
+            : new
+            {
+                criteria.CategoryId,
+                criteria.NormalizedBrand,
+                criteria.MinPriceMinor,
+                criteria.MaxPriceMinor,
+                criteria.MinRating,
+                NullPriceSentinel = nullPriceSentinel,
+                HasCursor = criteria.Cursor is not null,
+                CursorInt = criteria.Cursor?.IntSortValue ?? 0L,
+                CursorDecimal = criteria.Cursor?.DecimalSortValue ?? 0m,
+                CursorTimestamp = (criteria.Cursor?.TimestampSortValue ?? DateTimeOffset.UnixEpoch).ToUniversalTime(),
+                CursorId = criteria.Cursor?.Id ?? Guid.Empty,
+                Limit = Math.Clamp(criteria.Limit, 1, 101)
+            };
+
         IEnumerable<SearchRow> rows = await connection.QueryAsync<SearchRow>(
             new CommandDefinition(
                 commandText: sql,
-                parameters: new
-                {
-                    HasQuery = hasQuery,
-                    RawQuery = criteria.RawQuery ?? string.Empty,
-                    NormalizedQuery = criteria.NormalizedQuery ?? string.Empty,
-                    LowerQuery = criteria.LowerQuery ?? string.Empty,
-                    NormalizedLikePattern = criteria.NormalizedLikePattern ?? string.Empty,
-                    LowerLikePattern = criteria.LowerLikePattern ?? string.Empty,
-                    criteria.CategoryId,
-                    criteria.NormalizedBrand,
-                    criteria.MinPriceMinor,
-                    criteria.MaxPriceMinor,
-                    criteria.MinRating,
-                    NullPriceSentinel = nullPriceSentinel,
-                    HasCursor = criteria.Cursor is not null,
-                    CursorInt = criteria.Cursor?.IntSortValue ?? 0L,
-                    CursorDecimal = criteria.Cursor?.DecimalSortValue ?? 0m,
-                    CursorTimestamp = (criteria.Cursor?.TimestampSortValue ?? DateTimeOffset.UnixEpoch).ToUniversalTime(),
-                    CursorId = criteria.Cursor?.Id ?? Guid.Empty,
-                    Limit = Math.Clamp(criteria.Limit, 1, 101)
-                },
+                parameters: parameters,
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
         return

@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\Orbit.Modules.Catalog.Infrastructure\Orbit.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\Orbit.Modules.Catalog.Presentation\Orbit.Modules.Catalog.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Infrastructure\Orbit.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Presentation\Orbit.Modules.Identity.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\Orbit.Modules.Inventory.Infrastructure.csproj" />

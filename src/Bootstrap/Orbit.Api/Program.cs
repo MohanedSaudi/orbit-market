@@ -11,6 +11,8 @@ using Orbit.Api.Security;
 using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Catalog.Infrastructure;
+using Orbit.Modules.Catalog.Presentation;
 using Orbit.Modules.Identity.Infrastructure;
 using Orbit.Modules.Identity.Presentation;
 using Orbit.Modules.Inventory.Infrastructure;
@@ -44,6 +46,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
     options.AddStepUpMfaPolicy();
 });
+builder.Services.AddCatalogAuthorization();
 builder.Services.AddOrderingAuthorization();
 builder.Services.AddPaymentsAuthorization(builder.Configuration);
 builder.Services.AddReportingAuthorization();
@@ -91,6 +94,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
 {
     builder.Services.AddIdentityModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddCatalogModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddInventoryModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
@@ -124,6 +128,7 @@ app.UseMiddleware<SessionRevocationMiddleware>();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
+app.MapCatalogEndpoints();
 app.MapIdentityEndpoints();
 app.MapOrderingEndpoints();
 app.MapPaymentsEndpoints();
