@@ -7,8 +7,12 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { csrfAndStepUpInterceptor } from '@orbit-web/shared/auth';
-import { GetCategoryTreeResponse } from '@orbit-web/shared/data-access';
+import {
+  GetCategoryTreeResponse,
+  PricingService,
+} from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
+import { of } from 'rxjs';
 import { SearchListingsResponse } from './catalog.models';
 import { CatalogSearchComponent } from './catalog-search.component';
 
@@ -101,6 +105,7 @@ describe('CatalogSearchComponent', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
         provideHttpClientTesting(),
+        { provide: PricingService, useValue: { listPromotions: () => of([]) } },
       ],
     }).compileComponents();
 

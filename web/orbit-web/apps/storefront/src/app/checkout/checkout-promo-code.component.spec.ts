@@ -8,6 +8,7 @@ describe('CheckoutPromoCodeComponent', () => {
   let component: CheckoutPromoCodeComponent;
 
   beforeEach(async () => {
+    TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [CheckoutPromoCodeComponent],
       providers: [LocaleService],
