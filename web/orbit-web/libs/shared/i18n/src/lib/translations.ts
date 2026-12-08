@@ -1,4 +1,8 @@
 import { SupportedLocale } from './locale.types';
+import {
+  PRICING_TRANSLATIONS,
+  PricingTranslationKey,
+} from './pricing.translations';
 
 export type TranslationKey =
   | 'app.brand'
@@ -9,7 +13,8 @@ export type TranslationKey =
   | 'vendor.title'
   | 'vendor.subtitle'
   | 'admin.title'
-  | 'admin.subtitle';
+  | 'admin.subtitle'
+  | PricingTranslationKey;
 
 export const TRANSLATIONS: Record<
   SupportedLocale,
@@ -25,6 +30,7 @@ export const TRANSLATIONS: Record<
     'vendor.subtitle': 'أدر متجرك ومنتجاتك والطلبات والمدفوعات من مكان واحد.',
     'admin.title': 'لوحة الإدارة',
     'admin.subtitle': 'إدارة السوق والموافقات والعمليات المالية.',
+    ...PRICING_TRANSLATIONS['ar-EG'],
   },
   en: {
     'app.brand': 'Orbit Market',
@@ -37,5 +43,6 @@ export const TRANSLATIONS: Record<
       'Manage your store, catalog, orders, and payouts in one place.',
     'admin.title': 'Admin Portal',
     'admin.subtitle': 'Marketplace governance, approvals, and operations.',
+    ...PRICING_TRANSLATIONS.en,
   },
 };

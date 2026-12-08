@@ -1,0 +1,263 @@
+<section
+  class="builder-layout"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  data-testid="promotions-builder"
+>
+  <form class="builder-form panel" (submit)="$event.preventDefault(); submit()">
+    <h3>{{ t('promotions.builderTitle') }}</h3>
+
+    @if (error(); as err) {
+      <div class="alert alert-error" role="alert" data-testid="promotion-error">
+        {{ err }}
+      </div>
+    }
+    @if (status(); as msg) {
+      <div
+        class="alert alert-success"
+        aria-live="polite"
+        data-testid="promotion-status"
+      >
+        {{ msg }}
+      </div>
+    }
+
+    <div class="field">
+      <label for="promo-name">{{ t('promotions.nameLabel') }}</label>
+      <input
+        id="promo-name"
+        type="text"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="promo-kind">{{ t('promotions.discountKindLabel') }}</label>
+        <select
+          id="promo-kind"
+          [value]="discountKind()"
+          (change)="onDiscountKindChange($any($event.target).value)"
+        >
+          <option value="Percentage">
+            {{ t('promotions.kindPercentage') }}
+          </option>
+          <option value="FixedAmount">
+            {{ t('promotions.kindFixedAmount') }}
+          </option>
+          <option value="BuyXGetY">{{ t('promotions.kindBuyXGetY') }}</option>
+          <option value="MultiBuy">{{ t('promotions.kindMultiBuy') }}</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="promo-stage">{{ t('promotions.stageLabel') }}</label>
+        <select
+          id="promo-stage"
+          [value]="stage()"
+          (change)="stage.set($any($event.target).value)"
+        >
+          <option value="Item">{{ t('promotions.stageItem') }}</option>
+          <option value="Basket">{{ t('promotions.stageBasket') }}</option>
+          <option value="Shipping">{{ t('promotions.stageShipping') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="promo-stacking">{{
+          t('promotions.stackingGroupLabel')
+        }}</label>
+        <select
+          id="promo-stacking"
+          [value]="stackingGroup()"
+          (change)="stackingGroup.set($any($event.target).value)"
+        >
+          <option value="Exclusive">
+            {{ t('promotions.stackingExclusive') }}
+          </option>
+          <option value="Stackable">
+            {{ t('promotions.stackingStackable') }}
+          </option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="promo-priority">{{ t('promotions.priorityLabel') }}</label>
+        <input
+          id="promo-priority"
+          type="number"
+          min="0"
+          [value]="priority()"
+          (input)="priority.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="field-row">
+      @if (showPercentageField()) {
+        <div class="field">
+          <label for="promo-percentage">{{
+            t('promotions.percentageLabel')
+          }}</label>
+          <input
+            id="promo-percentage"
+            type="number"
+            min="1"
+            max="100"
+            [value]="percentage()"
+            (input)="percentage.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      @if (showAmountField()) {
+        <div class="field">
+          <label for="promo-amount">{{ t('promotions.amountEgpLabel') }}</label>
+          <input
+            id="promo-amount"
+            type="text"
+            [value]="amountEgp()"
+            (input)="amountEgp.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      @if (showBuyGetFields()) {
+        <div class="field">
+          <label for="promo-buy-qty">{{
+            t('promotions.buyQuantityLabel')
+          }}</label>
+          <input
+            id="promo-buy-qty"
+            type="number"
+            min="1"
+            [value]="buyQuantity()"
+            (input)="buyQuantity.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="promo-get-qty">{{
+            t('promotions.getQuantityLabel')
+          }}</label>
+          <input
+            id="promo-get-qty"
+            type="number"
+            min="1"
+            [value]="getQuantity()"
+            (input)="getQuantity.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      <div class="field">
+        <label for="promo-budget">{{
+          t('promotions.budgetCapEgpLabel')
+        }}</label>
+        <input
+          id="promo-budget"
+          type="text"
+          [value]="budgetCapEgp()"
+          (input)="budgetCapEgp.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="promo-starts">{{ t('promotions.startsAtLabel') }}</label>
+        <input
+          id="promo-starts"
+          type="datetime-local"
+          [value]="startsAt()"
+          (input)="startsAt.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="promo-ends">{{ t('promotions.endsAtLabel') }}</label>
+        <input
+          id="promo-ends"
+          type="datetime-local"
+          [value]="endsAt()"
+          (input)="endsAt.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="promo-skus">{{ t('promotions.targetSkusLabel') }}</label>
+      <textarea
+        id="promo-skus"
+        rows="2"
+        [value]="targetSkusText()"
+        (input)="targetSkusText.set($any($event.target).value)"
+      ></textarea>
+      <small class="hint">{{ t('promotions.targetSkusHint') }}</small>
+    </div>
+
+    <label class="checkbox-field">
+      <input
+        type="checkbox"
+        [checked]="allowsCouponStacking()"
+        (change)="allowsCouponStacking.set($any($event.target).checked)"
+      />
+      <span>{{ t('promotions.allowsCouponStackingLabel') }}</span>
+    </label>
+
+    <button
+      type="submit"
+      class="btn-primary"
+      [disabled]="submitting()"
+      data-testid="submit-promotion"
+    >
+      {{ t('promotions.submitPromotion') }}
+    </button>
+  </form>
+
+  <aside class="preview-panel panel" aria-labelledby="promo-preview-heading">
+    <h3 id="promo-preview-heading">{{ t('promotions.previewTitle') }}</h3>
+
+    <div class="field">
+      <label for="preview-unit-price">{{
+        t('promotions.previewUnitPriceLabel')
+      }}</label>
+      <input
+        id="preview-unit-price"
+        type="text"
+        [value]="previewUnitPriceEgp()"
+        (input)="previewUnitPriceEgp.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="field">
+      <label for="preview-qty">{{
+        t('promotions.previewQuantityLabel')
+      }}</label>
+      <input
+        id="preview-qty"
+        type="number"
+        min="1"
+        [value]="previewQuantity()"
+        (input)="previewQuantity.set($any($event.target).value)"
+      />
+    </div>
+
+    <dl class="preview-summary">
+      <div class="summary-row">
+        <dt>{{ t('promotions.previewOriginalTotal') }}</dt>
+        <dd>{{ formatEgp(previewResult().originalMinorUnits) }} EGP</dd>
+      </div>
+      <div class="summary-row discount">
+        <dt>{{ t('promotions.previewDiscountAmount') }}</dt>
+        <dd>-{{ formatEgp(previewResult().discountMinorUnits) }} EGP</dd>
+      </div>
+      <div class="summary-row total">
+        <dt>{{ t('promotions.previewFinalTotal') }}</dt>
+        <dd>{{ formatEgp(previewResult().finalMinorUnits) }} EGP</dd>
+      </div>
+    </dl>
+  </aside>
+</section>

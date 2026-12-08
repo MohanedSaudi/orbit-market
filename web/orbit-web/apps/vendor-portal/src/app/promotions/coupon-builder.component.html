@@ -1,0 +1,216 @@
+<section
+  class="builder-layout"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  data-testid="coupon-builder"
+>
+  <form class="builder-form panel" (submit)="$event.preventDefault(); submit()">
+    <h3>{{ t('promotions.couponBuilderTitle') }}</h3>
+
+    @if (error(); as err) {
+      <div class="alert alert-error" role="alert" data-testid="coupon-error">
+        {{ err }}
+      </div>
+    }
+    @if (status(); as msg) {
+      <div
+        class="alert alert-success"
+        aria-live="polite"
+        data-testid="coupon-status"
+      >
+        {{ msg }}
+      </div>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="coupon-code">{{ t('promotions.couponCodeLabel') }}</label>
+        <input
+          id="coupon-code"
+          type="text"
+          [value]="code()"
+          (input)="code.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="coupon-kind">{{ t('promotions.discountKindLabel') }}</label>
+        <select
+          id="coupon-kind"
+          [value]="discountKind()"
+          (change)="discountKind.set($any($event.target).value)"
+        >
+          <option value="Percentage">
+            {{ t('promotions.kindPercentage') }}
+          </option>
+          <option value="FixedAmount">
+            {{ t('promotions.kindFixedAmount') }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      @if (discountKind() === 'Percentage') {
+        <div class="field">
+          <label for="coupon-pct">{{ t('promotions.percentageLabel') }}</label>
+          <input
+            id="coupon-pct"
+            type="number"
+            min="1"
+            max="100"
+            [value]="percentage()"
+            (input)="percentage.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="coupon-max">{{
+            t('promotions.maxDiscountEgpLabel')
+          }}</label>
+          <input
+            id="coupon-max"
+            type="text"
+            [value]="maxDiscountEgp()"
+            (input)="maxDiscountEgp.set($any($event.target).value)"
+          />
+        </div>
+      } @else {
+        <div class="field">
+          <label for="coupon-fixed">{{ t('promotions.amountEgpLabel') }}</label>
+          <input
+            id="coupon-fixed"
+            type="text"
+            [value]="fixedAmountEgp()"
+            (input)="fixedAmountEgp.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      <div class="field">
+        <label for="coupon-min-basket">{{
+          t('promotions.minBasketEgpLabel')
+        }}</label>
+        <input
+          id="coupon-min-basket"
+          type="text"
+          [value]="minBasketEgp()"
+          (input)="minBasketEgp.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="coupon-global-cap">{{
+          t('promotions.globalCapLabel')
+        }}</label>
+        <input
+          id="coupon-global-cap"
+          type="number"
+          min="1"
+          [value]="globalCap()"
+          (input)="globalCap.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="coupon-per-user">{{
+          t('promotions.perUserLimitLabel')
+        }}</label>
+        <input
+          id="coupon-per-user"
+          type="number"
+          min="1"
+          [value]="perUserLimit()"
+          (input)="perUserLimit.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="coupon-starts">{{ t('promotions.startsAtLabel') }}</label>
+        <input
+          id="coupon-starts"
+          type="datetime-local"
+          [value]="startsAt()"
+          (input)="startsAt.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="coupon-ends">{{ t('promotions.endsAtLabel') }}</label>
+        <input
+          id="coupon-ends"
+          type="datetime-local"
+          [value]="endsAt()"
+          (input)="endsAt.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <label class="checkbox-field">
+      <input
+        type="checkbox"
+        [checked]="isStackable()"
+        (change)="isStackable.set($any($event.target).checked)"
+      />
+      <span>{{ t('promotions.isStackableLabel') }}</span>
+    </label>
+
+    <label class="checkbox-field">
+      <input
+        type="checkbox"
+        [checked]="allowFlashSaleItems()"
+        (change)="allowFlashSaleItems.set($any($event.target).checked)"
+      />
+      <span>{{ t('promotions.allowFlashSaleLabel') }}</span>
+    </label>
+
+    <button
+      type="submit"
+      class="btn-primary"
+      [disabled]="submitting()"
+      data-testid="submit-coupon"
+    >
+      {{ t('promotions.submitCoupon') }}
+    </button>
+  </form>
+
+  <aside class="preview-panel panel" aria-labelledby="coupon-preview-heading">
+    <h3 id="coupon-preview-heading">{{ t('promotions.previewTitle') }}</h3>
+
+    <div class="field">
+      <label for="coupon-preview-basket"
+        >{{ t('promotions.previewOriginalTotal') }} (EGP)</label
+      >
+      <input
+        id="coupon-preview-basket"
+        type="text"
+        [value]="previewBasketEgp()"
+        (input)="previewBasketEgp.set($any($event.target).value)"
+      />
+    </div>
+
+    @if (previewResult().minBasketNotMet) {
+      <p class="alert alert-error" role="status">
+        {{ t('promotions.previewMinBasketNotMet') }}
+      </p>
+    }
+
+    <dl class="preview-summary">
+      <div class="summary-row">
+        <dt>{{ t('promotions.previewOriginalTotal') }}</dt>
+        <dd>{{ formatEgp(previewResult().originalMinorUnits) }} EGP</dd>
+      </div>
+      <div class="summary-row discount">
+        <dt>{{ t('promotions.previewDiscountAmount') }}</dt>
+        <dd>-{{ formatEgp(previewResult().discountMinorUnits) }} EGP</dd>
+      </div>
+      <div class="summary-row total">
+        <dt>{{ t('promotions.previewFinalTotal') }}</dt>
+        <dd>{{ formatEgp(previewResult().finalMinorUnits) }} EGP</dd>
+      </div>
+    </dl>
+  </aside>
+</section>

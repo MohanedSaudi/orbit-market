@@ -1,0 +1,156 @@
+<section
+  class="campaigns-section"
+  [attr.dir]="isRtl() ? 'rtl' : 'ltr'"
+  data-testid="platform-campaigns"
+>
+  <header class="section-header">
+    <div>
+      <h3>{{ t('promotions.campaignsTitle') }}</h3>
+      <p class="subtitle">{{ t('promotions.campaignsSubtitle') }}</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="loadCampaigns()">
+      {{ t('promotions.loadStoreData') }}
+    </button>
+  </header>
+
+  @if (error(); as err) {
+    <div class="alert alert-error" role="alert">{{ err }}</div>
+  }
+  @if (optInStatus(); as msg) {
+    <div class="alert alert-success" aria-live="polite">{{ msg }}</div>
+  }
+
+  @if (loading()) {
+    <p>{{ t('promotions.loading') }}</p>
+  } @else if (campaigns().length === 0) {
+    <p class="empty-state">{{ t('promotions.emptyCampaigns') }}</p>
+  } @else {
+    <div class="campaign-grid">
+      @for (campaign of campaigns(); track campaign.campaignId) {
+        <article class="campaign-card panel">
+          <h4>{{ campaign.name }}</h4>
+          @if (campaign.description) {
+            <p>{{ campaign.description }}</p>
+          }
+          <dl class="meta-list">
+            <div>
+              <dt>{{ t('promotions.campaignWindow') }}</dt>
+              <dd>{{ campaign.startsAt }} - {{ campaign.endsAt }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('promotions.campaignFunding') }}</dt>
+              <dd>{{ campaign.funding }}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="openOptIn(campaign)"
+            [attr.data-testid]="'join-campaign-' + campaign.campaignId"
+          >
+            {{ t('promotions.joinCampaign') }}
+          </button>
+        </article>
+      }
+    </div>
+  }
+
+  @if (selectedCampaign(); as activeCampaign) {
+    <form
+      class="opt-in-form panel"
+      (submit)="$event.preventDefault(); submitOptIn()"
+      data-testid="opt-in-form"
+    >
+      <h4>{{ t('promotions.optInTitle') }}: {{ activeCampaign.name }}</h4>
+
+      @if (optInError(); as err) {
+        <div class="alert alert-error" role="alert" data-testid="opt-in-error">
+          {{ err }}
+        </div>
+      }
+
+      <div class="field-row">
+        <div class="field">
+          <label for="optin-name">{{ t('promotions.nameLabel') }}</label>
+          <input
+            id="optin-name"
+            type="text"
+            [value]="optInName()"
+            (input)="optInName.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="optin-pct">{{ t('promotions.percentageLabel') }}</label>
+          <input
+            id="optin-pct"
+            type="number"
+            min="1"
+            max="100"
+            [value]="optInPercentage()"
+            (input)="optInPercentage.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="optin-budget">{{
+            t('promotions.budgetCapEgpLabel')
+          }}</label>
+          <input
+            id="optin-budget"
+            type="text"
+            [value]="optInBudgetEgp()"
+            (input)="optInBudgetEgp.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="optin-starts">{{ t('promotions.startsAtLabel') }}</label>
+          <input
+            id="optin-starts"
+            type="datetime-local"
+            [value]="optInStartsAt()"
+            (input)="optInStartsAt.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="optin-ends">{{ t('promotions.endsAtLabel') }}</label>
+          <input
+            id="optin-ends"
+            type="datetime-local"
+            [value]="optInEndsAt()"
+            (input)="optInEndsAt.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="optin-skus">{{ t('promotions.targetSkusLabel') }}</label>
+        <textarea
+          id="optin-skus"
+          rows="2"
+          [value]="optInSkusText()"
+          (input)="optInSkusText.set($any($event.target).value)"
+        ></textarea>
+        <small class="hint">{{ t('promotions.targetSkusHint') }}</small>
+      </div>
+
+      <div class="actions-row">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="optInSubmitting()"
+          data-testid="submit-opt-in"
+        >
+          {{ t('promotions.optInSubmit') }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="cancelOptIn()">
+          {{ t('promotions.optInCancel') }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

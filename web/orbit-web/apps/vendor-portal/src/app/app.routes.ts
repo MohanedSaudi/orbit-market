@@ -38,6 +38,11 @@ export const appRoutes: Route[] = [
       import('./payouts/payouts.routes').then((m) => m.VENDOR_PAYOUTS_ROUTES),
   },
   {
+    path: 'promotions',
+    loadChildren: () =>
+      import('./promotions/promotions.routes').then((m) => m.PROMOTIONS_ROUTES),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'onboarding',
