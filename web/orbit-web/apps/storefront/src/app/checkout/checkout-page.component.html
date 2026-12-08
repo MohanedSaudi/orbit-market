@@ -200,15 +200,12 @@
             </div>
 
             <div class="checkout-field">
-              <label for="checkout-coupon">{{
-                t('checkout.couponLabel')
-              }}</label>
-              <input
-                id="checkout-coupon"
-                type="text"
-                dir="ltr"
-                formControlName="couponCode"
-                data-testid="checkout-coupon"
+              <orbit-checkout-promo-code
+                [appliedCode]="appliedCouponCode()"
+                [refusalProblem]="promoRefusalProblem()"
+                [disabled]="submitting() || redirecting()"
+                (applyCode)="applyCouponCode($event)"
+                (clearCode)="clearCouponCode()"
               />
             </div>
           </div>
@@ -276,6 +273,16 @@
             formattedSubtotal()
           }}</strong>
         </div>
+
+        @if (appliedCouponCode(); as activeCode) {
+          <div
+            class="checkout-summary__total"
+            data-testid="checkout-applied-promo"
+          >
+            <span>{{ t('checkout.discountLabel') }} ({{ activeCode }})</span>
+            <strong>—</strong>
+          </div>
+        }
 
         <p class="checkout-summary__vat">{{ t('checkout.vatInclusive') }}</p>
         <a class="checkout-back" routerLink="/cart">{{

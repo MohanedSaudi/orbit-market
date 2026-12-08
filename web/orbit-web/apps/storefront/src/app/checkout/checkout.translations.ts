@@ -18,6 +18,11 @@ export type CheckoutTranslationKey =
   | 'checkout.governorateLabel'
   | 'checkout.postalCodeLabel'
   | 'checkout.couponLabel'
+  | 'checkout.promoApply'
+  | 'checkout.promoClear'
+  | 'checkout.promoRefusedFallback'
+  | 'checkout.discountLabel'
+  | 'checkout.netTotalLabel'
   | 'checkout.paymentHeading'
   | 'checkout.methodCard'
   | 'checkout.methodMeeza'
@@ -78,6 +83,11 @@ export const CHECKOUT_TRANSLATIONS: Record<
     'checkout.governorateLabel': 'المحافظة',
     'checkout.postalCodeLabel': 'الرمز البريدي (اختياري)',
     'checkout.couponLabel': 'كود الخصم (اختياري)',
+    'checkout.promoApply': 'تطبيق',
+    'checkout.promoClear': 'إزالة',
+    'checkout.promoRefusedFallback': 'تعذر تطبيق كود الخصم.',
+    'checkout.discountLabel': 'الخصم',
+    'checkout.netTotalLabel': 'الإجمالي الصافي',
     'checkout.paymentHeading': 'طريقة الدفع',
     'checkout.methodCard': 'بطاقة بنكية (فيزا / ماستركارد)',
     'checkout.methodMeeza': 'بطاقة ميزة',
@@ -138,6 +148,11 @@ export const CHECKOUT_TRANSLATIONS: Record<
     'checkout.governorateLabel': 'Governorate',
     'checkout.postalCodeLabel': 'Postal Code (Optional)',
     'checkout.couponLabel': 'Coupon Code (Optional)',
+    'checkout.promoApply': 'Apply',
+    'checkout.promoClear': 'Clear',
+    'checkout.promoRefusedFallback': 'Could not apply promo code.',
+    'checkout.discountLabel': 'Discount',
+    'checkout.netTotalLabel': 'Net Total',
     'checkout.paymentHeading': 'Payment Method',
     'checkout.methodCard': 'Credit / Debit Card (Visa / Mastercard)',
     'checkout.methodMeeza': 'Meeza Card',
