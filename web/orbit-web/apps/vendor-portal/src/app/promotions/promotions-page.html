@@ -1,0 +1,154 @@
+<section class="promotions-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="page-header">
+    <h2>{{ t('promotions.pageTitle') }}</h2>
+    <p class="subtitle">{{ t('promotions.pageSubtitle') }}</p>
+  </header>
+
+  <div class="store-bar panel">
+    <div class="field store-field">
+      <label for="promotions-store-id"
+        >{{ t('promotions.storeIdLabel') }}</label
+      >
+      <input
+        id="promotions-store-id"
+        type="text"
+        [placeholder]="t('promotions.storeIdPlaceholder')"
+        [value]="storeId()"
+        (input)="storeId.set($any($event.target).value)"
+      />
+    </div>
+    <button type="button" class="btn-secondary" (click)="loadStoreItems()">
+      {{ t('promotions.loadStoreData') }}
+    </button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'list'"
+      [class.active]="activeTab() === 'list'"
+      (click)="activeTab.set('list')"
+    >
+      {{ t('promotions.tabList') }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'create-promotion'"
+      [class.active]="activeTab() === 'create-promotion'"
+      (click)="activeTab.set('create-promotion')"
+    >
+      {{ t('promotions.tabCreatePromotion') }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'create-coupon'"
+      [class.active]="activeTab() === 'create-coupon'"
+      (click)="activeTab.set('create-coupon')"
+    >
+      {{ t('promotions.tabCreateCoupon') }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'campaigns'"
+      [class.active]="activeTab() === 'campaigns'"
+      (click)="activeTab.set('campaigns')"
+    >
+      {{ t('promotions.tabCampaigns') }}
+    </button>
+  </nav>
+
+  @if (activeTab() === 'list') {
+  <div class="list-stack">
+    @if (listError(); as err) {
+    <div class="alert alert-error" role="alert">{{ err }}</div>
+    }
+
+    <section class="panel">
+      <h3>{{ t('promotions.activePromotionsTitle') }}</h3>
+      @if (loadingList()) {
+      <p>{{ t('promotions.loading') }}</p>
+      } @else if (promotions().length === 0) {
+      <p class="empty-state">{{ t('promotions.emptyPromotions') }}</p>
+      } @else {
+      <ul class="item-list">
+        @for (promo of promotions(); track promo.promotionId) {
+        <li class="item-row">
+          <div>
+            <strong>{{ promo.name }}</strong>
+            <span class="badge">
+              {{ promo.isActive ? t('promotions.statusActive') :
+              t('promotions.statusInactive') }}
+            </span>
+            <div class="meta">
+              {{ promo.rule.discountKind }} · {{ promo.stackingGroup }}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="togglePromotion(promo)"
+          >
+            {{ promo.isActive ? t('promotions.deactivate') :
+            t('promotions.activate') }}
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </section>
+
+    <section class="panel">
+      <h3>{{ t('promotions.activeCouponsTitle') }}</h3>
+      @if (coupons().length === 0) {
+      <p class="empty-state">{{ t('promotions.emptyCoupons') }}</p>
+      } @else {
+      <ul class="item-list">
+        @for (coupon of coupons(); track coupon.couponId) {
+        <li class="item-row">
+          <div>
+            <strong>{{ coupon.code }}</strong>
+            <span class="badge">
+              {{ coupon.isActive ? t('promotions.statusActive') :
+              t('promotions.statusInactive') }}
+            </span>
+            <div class="meta">
+              {{ coupon.discountKind }} @if (coupon.fixedAmountMinorUnits !==
+              null) { · {{ formatEgp(coupon.fixedAmountMinorUnits) }} EGP }
+              @else { · {{ coupon.percentage }}% }
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="toggleCoupon(coupon)"
+          >
+            {{ coupon.isActive ? t('promotions.deactivate') :
+            t('promotions.activate') }}
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </section>
+  </div>
+  } @else if (activeTab() === 'create-promotion') {
+  <orbit-promotions-builder
+    [storeId]="storeId()"
+    (created)="onPromotionCreated($event)"
+  />
+  } @else if (activeTab() === 'create-coupon') {
+  <orbit-coupon-builder
+    [storeId]="storeId()"
+    (created)="onCouponCreated($event)"
+  />
+  } @else {
+  <orbit-platform-campaigns
+    [storeId]="storeId()"
+    (optedIn)="onPromotionCreated($event)"
+  />
+  }
+</section>
