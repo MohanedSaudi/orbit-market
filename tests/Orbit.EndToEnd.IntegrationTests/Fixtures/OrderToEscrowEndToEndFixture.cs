@@ -303,10 +303,14 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         return total;
     }
 
+    // Shared CI runners (2 vCPU, Docker-in-Docker) can take well over 20s for RabbitMQ
+    // cross-module hops; the poll exits as soon as the condition holds, so a larger cap costs nothing when healthy.
+    private static readonly TimeSpan AsyncSettleTimeout = TimeSpan.FromSeconds(60);
+
     public async Task WaitUntilAsync(Func<Task<bool>> predicate, CancellationToken ct)
     {
         Stopwatch sw = Stopwatch.StartNew();
-        while (sw.Elapsed < TimeSpan.FromSeconds(20))
+        while (sw.Elapsed < AsyncSettleTimeout)
         {
             await DrainOutboxesAsync(ct).ConfigureAwait(false);
             if (await predicate().ConfigureAwait(false))
