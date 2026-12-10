@@ -1,0 +1,2 @@
+﻿tests\Orbit.BuildingBlocks.Infrastructure.Tests\Idempotency\PostgresIdempotencyStoreConcurrencyTests.cs:260: $"SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = '{SchemaName}' AND table_name = 'idempotency_records')",
+tests\Orbit.EndToEnd.IntegrationTests\Fixtures\OrderToEscrowEndToEndFixture.cs:300: $"SELECT COUNT(*) FROM \"{schema}\".outbox_messages WHERE processed_at IS NULL OR quarantined_at IS NOT NULL;", cancellationToken: ct)).ConfigureAwait(false);

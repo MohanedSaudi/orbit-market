@@ -20,3 +20,5 @@ appsettings.Local.json
 # Editors
 .idea/
 .vscode/*.local
+
+docs/reviews/evidence/*/coverage/

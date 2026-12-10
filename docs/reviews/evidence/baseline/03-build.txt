@@ -1,0 +1,179 @@
+﻿  Determining projects to restore...
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Domain.Tests\Orbit.Modules.Pricing.Domain.Tests.csproj (in 2.28 sec).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Application.Tests\Orbit.Modules.Vendors.Application.Tests.csproj (in 2.28 sec).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\Orbit.Modules.Reporting.Tests.csproj (in 2.29 sec).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.IntegrationTests\Orbit.Modules.Pricing.IntegrationTests.csproj (in 2.37 sec).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Domain.Tests\Orbit.Modules.Inventory.Domain.Tests.csproj (in 68 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Application.Tests\Orbit.Modules.Pricing.Application.Tests.csproj (in 169 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.IntegrationTests\Orbit.Modules.Payments.IntegrationTests.csproj (in 131 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Domain.Tests\Orbit.BuildingBlocks.Domain.Tests.csproj (in 115 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Application.Tests\Orbit.BuildingBlocks.Application.Tests.csproj (in 166 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Bff.Tests\Orbit.Bff.Tests.csproj (in 116 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.ArchitectureTests\Orbit.ArchitectureTests.csproj (in 267 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Infrastructure.Tests\Orbit.BuildingBlocks.Infrastructure.Tests.csproj (in 430 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Domain.Tests\Orbit.Modules.Vendors.Domain.Tests.csproj (in 84 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.Domain.Tests\Orbit.Modules.Payments.Domain.Tests.csproj (in 51 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Api.Tests\Orbit.Api.Tests.csproj (in 258 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Domain.Tests\Orbit.Modules.Ordering.Domain.Tests.csproj (in 66 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.IntegrationTests\Orbit.Modules.Vendors.IntegrationTests.csproj (in 396 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.IntegrationTests\Orbit.Modules.Ordering.IntegrationTests.csproj (in 319 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Application.Tests\Orbit.Modules.Ordering.Application.Tests.csproj (in 216 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.IntegrationTests\Orbit.Modules.Inventory.IntegrationTests.csproj (in 268 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Application\Orbit.Modules.Pricing.Application.csproj (in 30 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Notifications\Orbit.Modules.Notifications.Tests\Orbit.Modules.Notifications.Tests.csproj (in 310 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain.Tests\Orbit.Modules.Fulfillment.Domain.Tests.csproj (in 131 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\Orbit.Modules.Fulfillment.Application.Tests.csproj (in 239 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Domain.Tests\Orbit.Modules.Catalog.Domain.Tests.csproj (in 310 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Presentation\Orbit.Modules.Vendors.Presentation.csproj (in 218 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Application.Tests\Orbit.Modules.Catalog.Application.Tests.csproj (in 235 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Domain\Orbit.Modules.Vendors.Domain.csproj (in 19 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj (in 16 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Application\Orbit.Modules.Vendors.Application.csproj (in 109 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\Orbit.Modules.Vendors.Infrastructure.csproj (in 222 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\Orbit.Modules.Catalog.IntegrationTests.csproj (in 643 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Reporting\Orbit.Modules.Reporting\Orbit.Modules.Reporting.csproj (in 166 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Reporting\Orbit.Modules.Reporting.Contracts\Orbit.Modules.Reporting.Contracts.csproj (in 194 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Domain\Orbit.Modules.Pricing.Domain.csproj (in 6 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Presentation\Orbit.Modules.Pricing.Presentation.csproj (in 36 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Contracts\Orbit.Modules.Pricing.Contracts.csproj (in 64 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Domain\Orbit.Modules.Payments.Domain.csproj (in 6 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\Orbit.Modules.Pricing.Infrastructure.csproj (in 92 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Infrastructure\Orbit.Modules.Payments.Infrastructure.csproj (in 119 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Presentation\Orbit.Modules.Payments.Presentation.csproj (in 150 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj (in 62 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Application\Orbit.Modules.Payments.Application.csproj (in 169 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Presentation\Orbit.Modules.Ordering.Presentation.csproj (in 70 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj (in 106 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Domain\Orbit.Modules.Ordering.Domain.csproj (in 7 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\Orbit.Modules.Ordering.Infrastructure.csproj (in 212 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Notifications\Orbit.Modules.Notifications.Contracts\Orbit.Modules.Notifications.Contracts.csproj (in 87 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Application\Orbit.Modules.Ordering.Application.csproj (in 121 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Notifications\Orbit.Modules.Notifications\Orbit.Modules.Notifications.csproj (in 145 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Presentation\Orbit.Modules.Inventory.Presentation.csproj (in 32 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Domain\Orbit.Modules.Inventory.Domain.csproj (in 6 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Contracts\Orbit.Modules.Inventory.Contracts.csproj (in 40 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\Orbit.Modules.Inventory.Infrastructure.csproj (in 225 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Domain\Orbit.Modules.Identity.Domain.csproj (in 6 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Application\Orbit.Modules.Inventory.Application.csproj (in 106 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj (in 32 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Presentation\Orbit.Modules.Identity.Presentation.csproj (in 170 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Infrastructure\Orbit.Modules.Identity.Infrastructure.csproj (in 105 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Application.Tests\Orbit.Modules.Inventory.Application.Tests.csproj (in 199 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Domain.Tests\Orbit.Modules.Identity.Domain.Tests.csproj (in 110 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.EndToEnd.IntegrationTests\Orbit.EndToEnd.IntegrationTests.csproj (in 467 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.SecurityTests\Orbit.SecurityTests.csproj (in 471 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Presentation\Orbit.Modules.Fulfillment.Presentation.csproj (in 30 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\Orbit.Modules.Identity.IntegrationTests.csproj (in 570 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Application\Orbit.Modules.Identity.Application.csproj (in 212 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\Orbit.Modules.Identity.Application.Tests.csproj (in 266 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain\Orbit.Modules.Fulfillment.Domain.csproj (in 61 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Contracts\Orbit.Modules.Fulfillment.Contracts.csproj (in 5 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Infrastructure\Orbit.Modules.Fulfillment.Infrastructure.csproj (in 162 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application\Orbit.Modules.Fulfillment.Application.csproj (in 105 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Presentation\Orbit.Modules.Catalog.Presentation.csproj (in 35 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Contracts\Orbit.Modules.Catalog.Contracts.csproj (in 4 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Domain\Orbit.Modules.Catalog.Domain.csproj (in 8 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Testing\Orbit.BuildingBlocks.Testing.csproj (in 67 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Infrastructure\Orbit.Modules.Catalog.Infrastructure.csproj (in 90 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Application\Orbit.Modules.Catalog.Application.csproj (in 157 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Presentation\Orbit.BuildingBlocks.Presentation.csproj (in 58 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Domain\Orbit.BuildingBlocks.Domain.csproj (in 4 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj (in 190 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj (in 135 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.ServiceDefaults\Orbit.ServiceDefaults.csproj (in 307 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Bff\Orbit.Bff.csproj (in 101 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Worker\Orbit.Worker.csproj (in 248 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Api\Orbit.Api.csproj (in 337 ms).
+  Restored E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.AppHost\Orbit.AppHost.csproj (in 1.23 sec).
+  Orbit.BuildingBlocks.Testing -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Testing\bin\Debug\net10.0\Orbit.BuildingBlocks.Testing.dll
+  Orbit.BuildingBlocks.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Domain\bin\Debug\net10.0\Orbit.BuildingBlocks.Domain.dll
+  Orbit.Modules.Catalog.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Contracts\bin\Debug\net10.0\Orbit.Modules.Catalog.Contracts.dll
+  Orbit.Modules.Identity.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Contracts\bin\Debug\net10.0\Orbit.Modules.Identity.Contracts.dll
+  Orbit.BuildingBlocks.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Application\bin\Debug\net10.0\Orbit.BuildingBlocks.Application.dll
+  Orbit.Modules.Fulfillment.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Contracts\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Contracts.dll
+  Orbit.Modules.Identity.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Domain\bin\Debug\net10.0\Orbit.Modules.Identity.Domain.dll
+  Orbit.Modules.Catalog.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Domain\bin\Debug\net10.0\Orbit.Modules.Catalog.Domain.dll
+  Orbit.Modules.Pricing.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Contracts\bin\Debug\net10.0\Orbit.Modules.Pricing.Contracts.dll
+  Orbit.Modules.Fulfillment.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Domain.dll
+  Orbit.Modules.Inventory.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Contracts\bin\Debug\net10.0\Orbit.Modules.Inventory.Contracts.dll
+  Orbit.Modules.Vendors.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Contracts\bin\Debug\net10.0\Orbit.Modules.Vendors.Contracts.dll
+  Orbit.Modules.Identity.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Domain.Tests.dll
+  Orbit.Modules.Fulfillment.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Domain.Tests.dll
+  Orbit.BuildingBlocks.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Domain.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Domain.Tests.dll
+  Orbit.BuildingBlocks.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\bin\Debug\net10.0\Orbit.BuildingBlocks.Infrastructure.dll
+  Orbit.BuildingBlocks.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\BuildingBlocks\Orbit.BuildingBlocks.Presentation\bin\Debug\net10.0\Orbit.BuildingBlocks.Presentation.dll
+  Orbit.ServiceDefaults -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.ServiceDefaults\bin\Debug\net10.0\Orbit.ServiceDefaults.dll
+  Orbit.Modules.Vendors.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Domain\bin\Debug\net10.0\Orbit.Modules.Vendors.Domain.dll
+  Orbit.Modules.Ordering.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Contracts\bin\Debug\net10.0\Orbit.Modules.Ordering.Contracts.dll
+  Orbit.Modules.Vendors.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Domain.Tests.dll
+  Orbit.Modules.Vendors.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Application\bin\Debug\net10.0\Orbit.Modules.Vendors.Application.dll
+  Orbit.Modules.Identity.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Application\bin\Debug\net10.0\Orbit.Modules.Identity.Application.dll
+  Orbit.Modules.Identity.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Identity.Infrastructure.dll
+  Orbit.Modules.Vendors.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Vendors.Infrastructure.dll
+  Orbit.Modules.Vendors.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Vendors\Orbit.Modules.Vendors.Presentation\bin\Debug\net10.0\Orbit.Modules.Vendors.Presentation.dll
+  Orbit.Modules.Payments.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Contracts\bin\Debug\net10.0\Orbit.Modules.Payments.Contracts.dll
+  Orbit.Modules.Notifications.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Notifications\Orbit.Modules.Notifications.Contracts\bin\Debug\net10.0\Orbit.Modules.Notifications.Contracts.dll
+  Orbit.Bff -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Bff\bin\Debug\net10.0\Orbit.Bff.dll
+  Orbit.ArchitectureTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.ArchitectureTests\bin\Debug\net10.0\Orbit.ArchitectureTests.dll
+  Orbit.Modules.Notifications -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Notifications\Orbit.Modules.Notifications\bin\Debug\net10.0\Orbit.Modules.Notifications.dll
+  Orbit.Modules.Fulfillment.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Application.dll
+  Orbit.Modules.Ordering.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Domain\bin\Debug\net10.0\Orbit.Modules.Ordering.Domain.dll
+  Orbit.Bff.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Bff.Tests\bin\Debug\net10.0\Orbit.Bff.Tests.dll
+  Orbit.Modules.Ordering.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Domain.Tests.dll
+  Orbit.Modules.Payments.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Domain\bin\Debug\net10.0\Orbit.Modules.Payments.Domain.dll
+  Orbit.Modules.Pricing.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Domain\bin\Debug\net10.0\Orbit.Modules.Pricing.Domain.dll
+  Orbit.BuildingBlocks.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Application.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Application.Tests.dll
+  Orbit.Modules.Pricing.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Domain.Tests.dll
+  Orbit.Modules.Reporting.Contracts -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Reporting\Orbit.Modules.Reporting.Contracts\bin\Debug\net10.0\Orbit.Modules.Reporting.Contracts.dll
+  Orbit.Modules.Payments.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Application\bin\Debug\net10.0\Orbit.Modules.Payments.Application.dll
+  Orbit.Modules.Reporting -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Reporting\Orbit.Modules.Reporting\bin\Debug\net10.0\Orbit.Modules.Reporting.dll
+  Orbit.Modules.Fulfillment.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Infrastructure.dll
+  Orbit.Modules.Identity.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Identity\Orbit.Modules.Identity.Presentation\bin\Debug\net10.0\Orbit.Modules.Identity.Presentation.dll
+  Orbit.Modules.Fulfillment.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Presentation\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Presentation.dll
+  Orbit.Modules.Payments.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Payments.Domain.Tests.dll
+  Orbit.Modules.Inventory.Domain -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Domain\bin\Debug\net10.0\Orbit.Modules.Inventory.Domain.dll
+  Orbit.Modules.Reporting.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\bin\Debug\net10.0\Orbit.Modules.Reporting.Tests.dll
+  Orbit.Modules.Ordering.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Application\bin\Debug\net10.0\Orbit.Modules.Ordering.Application.dll
+  Orbit.Modules.Pricing.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Application\bin\Debug\net10.0\Orbit.Modules.Pricing.Application.dll
+  Orbit.Modules.Vendors.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Application.Tests.dll
+  Orbit.Modules.Ordering.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Ordering.Infrastructure.dll
+  Orbit.Modules.Ordering.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Ordering\Orbit.Modules.Ordering.Presentation\bin\Debug\net10.0\Orbit.Modules.Ordering.Presentation.dll
+  Orbit.Modules.Inventory.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Application\bin\Debug\net10.0\Orbit.Modules.Inventory.Application.dll
+  Orbit.Modules.Pricing.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Presentation\bin\Debug\net10.0\Orbit.Modules.Pricing.Presentation.dll
+  Orbit.Modules.Inventory.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Domain.Tests.dll
+  Orbit.Modules.Catalog.Domain.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Domain.Tests.dll
+  Orbit.Modules.Catalog.Application -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Application\bin\Debug\net10.0\Orbit.Modules.Catalog.Application.dll
+  Orbit.Modules.Pricing.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Pricing\Orbit.Modules.Pricing.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Pricing.Infrastructure.dll
+  Orbit.Modules.Catalog.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Presentation\bin\Debug\net10.0\Orbit.Modules.Catalog.Presentation.dll
+  Orbit.Modules.Catalog.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Catalog\Orbit.Modules.Catalog.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Catalog.Infrastructure.dll
+  Orbit.Modules.Ordering.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Application.Tests.dll
+  Orbit.Modules.Notifications.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Notifications\Orbit.Modules.Notifications.Tests\bin\Debug\net10.0\Orbit.Modules.Notifications.Tests.dll
+  Orbit.Modules.Identity.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Application.Tests.dll
+  Orbit.Modules.Fulfillment.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Application.Tests.dll
+  Orbit.Modules.Pricing.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Application.Tests.dll
+  Orbit.Modules.Inventory.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Inventory.Infrastructure.dll
+  Orbit.Modules.Payments.Infrastructure -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Infrastructure\bin\Debug\net10.0\Orbit.Modules.Payments.Infrastructure.dll
+  Orbit.Modules.Inventory.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Inventory\Orbit.Modules.Inventory.Presentation\bin\Debug\net10.0\Orbit.Modules.Inventory.Presentation.dll
+  Orbit.Modules.Payments.Presentation -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Modules\Payments\Orbit.Modules.Payments.Presentation\bin\Debug\net10.0\Orbit.Modules.Payments.Presentation.dll
+  Orbit.Modules.Inventory.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Inventory.IntegrationTests.dll
+  Orbit.Modules.Catalog.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Application.Tests.dll
+  Orbit.Worker -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Worker\bin\Debug\net10.0\Orbit.Worker.dll
+  Orbit.SecurityTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.SecurityTests\bin\Debug\net10.0\Orbit.SecurityTests.dll
+  Orbit.Modules.Payments.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Payments.IntegrationTests.dll
+  Orbit.Modules.Inventory.Application.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Application.Tests.dll
+  Orbit.Modules.Ordering.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Ordering.IntegrationTests.dll
+  Orbit.EndToEnd.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.EndToEnd.IntegrationTests\bin\Debug\net10.0\Orbit.EndToEnd.IntegrationTests.dll
+  Orbit.Modules.Vendors.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Vendors.IntegrationTests.dll
+  Orbit.Modules.Catalog.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Catalog.IntegrationTests.dll
+  Orbit.Api -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.Api\bin\Debug\net10.0\Orbit.Api.dll
+  Orbit.Modules.Pricing.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Pricing.IntegrationTests.dll
+  Orbit.Api.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Api.Tests\bin\Debug\net10.0\Orbit.Api.Tests.dll
+  Orbit.AppHost -> E:\CS\Projects\AI\Antigravity\orbit-market-review\src\Bootstrap\Orbit.AppHost\bin\Debug\net10.0\Orbit.AppHost.dll
+  Orbit.Modules.Identity.IntegrationTests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Identity.IntegrationTests.dll
+  Orbit.BuildingBlocks.Infrastructure.Tests -> E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Infrastructure.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Infrastructure.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:03:55.51

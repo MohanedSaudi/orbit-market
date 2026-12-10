@@ -1,0 +1,5 @@
+﻿tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\Couriers\CourierGatewayTests.cs:250: new HttpClient(bostaHandler ?? new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK))),
+tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\Couriers\CourierGatewayTests.cs:255: new HttpClient(aramexHandler ?? new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK))),
+tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\Keycloak\KeycloakAdminClientAclTests.cs:187: return new HttpClient(resilienceHandler, disposeHandler: true);
+tests\Modules\Notifications\Orbit.Modules.Notifications.Tests\EmailSenderTests.cs:73: SesEmailSender ses = new(new HttpClient(httpHandler), wrapped);
+tests\Orbit.BuildingBlocks.Infrastructure.Tests\Identity\KeycloakRealmImportSmokeTest.cs:165: using var browserHttp = new HttpClient(noRedirectHandler) { BaseAddress = new Uri(fixture.BaseUrl) };

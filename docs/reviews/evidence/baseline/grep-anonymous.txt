@@ -1,0 +1,14 @@
+﻿src\Bootstrap\Orbit.Bff\Authentication\BffEndpoints.cs:35: group.MapGet("/login", HandleLogin).AllowAnonymous();
+src\Bootstrap\Orbit.Bff\Authentication\BffEndpoints.cs:36: group.MapPost("/logout", HandleLogoutAsync).AllowAnonymous();
+src\Bootstrap\Orbit.Bff\Authentication\BffEndpoints.cs:37: group.MapGet("/user", HandleUserAsync).AllowAnonymous();
+src\Bootstrap\Orbit.Bff\Authentication\BffEndpoints.cs:38: group.MapPost("/backchannel-logout", HandleBackchannelLogoutAsync).AllowAnonymous();
+src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Observability\ObservabilityServiceCollectionExtensions.cs:100: endpoints.MapHealthChecks(LiveHealthPath, liveOptions).AllowAnonymous();
+src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Observability\ObservabilityServiceCollectionExtensions.cs:101: endpoints.MapHealthChecks(ReadyHealthPath, readyOptions).AllowAnonymous();
+src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Observability\ObservabilityServiceCollectionExtensions.cs:106: endpoints.MapHealthChecks(LegacyLivePath, liveOptions).AllowAnonymous();
+src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Observability\ObservabilityServiceCollectionExtensions.cs:110: }).AllowAnonymous();
+src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Presentation\Webhooks\CourierWebhookEndpoint.cs:36: .AllowAnonymous()
+src\Modules\Identity\Orbit.Modules.Identity.Presentation\UserProfiles\RegisterUserProfileEndpoint.cs:16: .AllowAnonymous()
+src\Modules\Identity\Orbit.Modules.Identity.Presentation\Webhooks\BackChannelLogoutEndpoint.cs:17: .AllowAnonymous()
+src\Modules\Identity\Orbit.Modules.Identity.Presentation\Webhooks\KeycloakWebhookEndpoint.cs:19: .AllowAnonymous()
+src\Modules\Payments\Orbit.Modules.Payments.Presentation\Webhooks\ProviderWebhookEndpoint.cs:34: .AllowAnonymous()
+tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\UserProfiles\RegisterUserProfileAntiEnumerationTests.cs:159: Assert.NotNull(registerEndpoint.Metadata.GetMetadata<IAllowAnonymous>());

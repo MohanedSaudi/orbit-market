@@ -1,0 +1,524 @@
+﻿E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4f672281300a42ad852ae0f372d3107e
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.b7acbb4661c741ce8b730ff4f0bf2bcd
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.90b80864001e45828e7d3e2850f8089f
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Catalog.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.3af6085de9ed4939a5eabf5ae81db9a7
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\bin\Debug\net10.0\Orbit.Modules.Reporting.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.e46d6761fc1347768e1d193bd044ca7e
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Pricing.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.e76405009c634c0cbdb83146e095a013
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4c23dd29a02849f39b8558ca3f65c5c3
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.33c2b932edb7465ea359c30ef61ec0b8
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Identity.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.f31efa48274a4c9fb9ef5aa5c6284740
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.ba310fa9abc14c62bfd39520ee7b920d
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4a11fe8acffa47fbbb51fd94fc19a8df
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.11a7dee8127a430495c06a879983ae01
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.51491dc51d4847a5a5f6b8df42a56be1
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Vendors.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.5f0b9fcbdfba4117b6266c7be83761be
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.ArchitectureTests\bin\Debug\net10.0\Orbit.ArchitectureTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.879c74404407443e8eb38c056b2ace1a
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Api.Tests\bin\Debug\net10.0\Orbit.Api.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.0d17e7868d4e482f8275163f0041fb1f
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.EndToEnd.IntegrationTests\bin\Debug\net10.0\Orbit.EndToEnd.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.7a8fa13bb2284deaaeda49a30b681e8b
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.SecurityTests\bin\Debug\net10.0\Orbit.SecurityTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.05cd89ece670456c8b8c7112009d1ed8
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.8a6790b56faf4879b391e235c04c4629
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.93206dad75c3440a8166f21fc5a838e9
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Ordering.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.0f481ea586c84a8cb989224fb314865e
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Payments.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4bf73f047f9440aa99b21cec16bb8dad
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.f1ff24c480414965bea878e565985e7b
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Payments.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.24b3f24987b94d6b8e3ed778e2a24a1b
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Inventory.IntegrationTests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.c3676d478e0940e2ba8ee220305c94e2
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.d123aac61f1449e4a0b5e1cb92e3e0e8
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Notifications\Orbit.Modules.Notifications.Tests\bin\Debug\net10.0\Orbit.Modules.Notifications.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.19deeb84cb28499884b13105cfcd82c0
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.672e0ac270fa476f8363917baea283ff
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Bff.Tests\bin\Debug\net10.0\Orbit.Bff.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.23c1ff41eb174a3ab3a47e052de144c5
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Application.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Application.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.ecfcd38706f04d8faf90f2c9d8b335c2
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Domain.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Domain.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.9edd3b64523f4b9b8b1faeae0af08d02
+E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Infrastructure.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Infrastructure.Tests.dll (net10.0) Zero tests ran
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.6636b7bb3b424b51a2c6137e23977e10
+
+Test run summary: Failed!
+  error: 32
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 35s 328ms
+Test run completed with non-success exit code: 5 (see: https://aka.ms/testingplatform/exitcodes)
+
+Handshake failures:
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4f672281300a42ad852ae0f372d3107e
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.b7acbb4661c741ce8b730ff4f0bf2bcd
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Fulfillment\Orbit.Modules.Fulfillment.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Fulfillment.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.90b80864001e45828e7d3e2850f8089f
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Catalog.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.3af6085de9ed4939a5eabf5ae81db9a7
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\bin\Debug\net10.0\Orbit.Modules.Reporting.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.e46d6761fc1347768e1d193bd044ca7e
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Pricing.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.e76405009c634c0cbdb83146e095a013
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4c23dd29a02849f39b8558ca3f65c5c3
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.33c2b932edb7465ea359c30ef61ec0b8
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Identity.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.f31efa48274a4c9fb9ef5aa5c6284740
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Identity\Orbit.Modules.Identity.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Identity.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.ba310fa9abc14c62bfd39520ee7b920d
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4a11fe8acffa47fbbb51fd94fc19a8df
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Inventory.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.11a7dee8127a430495c06a879983ae01
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Vendors.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.51491dc51d4847a5a5f6b8df42a56be1
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Vendors\Orbit.Modules.Vendors.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Vendors.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.5f0b9fcbdfba4117b6266c7be83761be
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.ArchitectureTests\bin\Debug\net10.0\Orbit.ArchitectureTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.879c74404407443e8eb38c056b2ace1a
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Api.Tests\bin\Debug\net10.0\Orbit.Api.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.0d17e7868d4e482f8275163f0041fb1f
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.EndToEnd.IntegrationTests\bin\Debug\net10.0\Orbit.EndToEnd.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.7a8fa13bb2284deaaeda49a30b681e8b
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.SecurityTests\bin\Debug\net10.0\Orbit.SecurityTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.05cd89ece670456c8b8c7112009d1ed8
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.8a6790b56faf4879b391e235c04c4629
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Catalog\Orbit.Modules.Catalog.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Catalog.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.93206dad75c3440a8166f21fc5a838e9
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Ordering.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.0f481ea586c84a8cb989224fb314865e
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Payments.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.4bf73f047f9440aa99b21cec16bb8dad
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Pricing\Orbit.Modules.Pricing.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Pricing.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.f1ff24c480414965bea878e565985e7b
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Payments\Orbit.Modules.Payments.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Payments.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.24b3f24987b94d6b8e3ed778e2a24a1b
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Inventory\Orbit.Modules.Inventory.IntegrationTests\bin\Debug\net10.0\Orbit.Modules.Inventory.IntegrationTests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.c3676d478e0940e2ba8ee220305c94e2
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Application.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.d123aac61f1449e4a0b5e1cb92e3e0e8
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Notifications\Orbit.Modules.Notifications.Tests\bin\Debug\net10.0\Orbit.Modules.Notifications.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.19deeb84cb28499884b13105cfcd82c0
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Modules\Ordering\Orbit.Modules.Ordering.Domain.Tests\bin\Debug\net10.0\Orbit.Modules.Ordering.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.672e0ac270fa476f8363917baea283ff
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.Bff.Tests\bin\Debug\net10.0\Orbit.Bff.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.23c1ff41eb174a3ab3a47e052de144c5
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Application.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Application.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.ecfcd38706f04d8faf90f2c9d8b335c2
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Domain.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Domain.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.9edd3b64523f4b9b8b1faeae0af08d02
+  E:\CS\Projects\AI\Antigravity\orbit-market-review\tests\Orbit.BuildingBlocks.Infrastructure.Tests\bin\Debug\net10.0\Orbit.BuildingBlocks.Infrastructure.Tests.dll (net10.0)
+Exit code: 5
+  Standard output: Unknown option '--collect'
+  Option '--collect' uses VSTest syntax, which is not supported by Microsoft.Testing.Platform.
+  For MTP code coverage, use '--coverage'. This is not a transparent replacement for Coverlet's 'XPlat Code Coverage' collector.
+  Option '--coverage' is provided by the 'Microsoft.Testing.Extensions.CodeCoverage' extension. Add a package reference to use it.
+  Run '--help' to see the options registered by this test application. If the option belongs to an extension, ensure its package is referenced and the extension is registered.
+  Command line: --results-directory E:\CS\Projects\AI\Antigravity\orbit-market-review\docs\reviews\evidence\baseline\coverage --collect:XPlat Code Coverage --server dotnettestcli --dotnet-test-pipe testingplatform.pipe.6636b7bb3b424b51a2c6137e23977e10
