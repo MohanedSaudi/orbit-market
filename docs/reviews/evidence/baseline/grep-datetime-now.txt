@@ -1,0 +1,22 @@
+﻿tests\Modules\Catalog\Orbit.Modules.Catalog.Application.Tests\Products\GetListingDetailsQueryHandlerTests.cs:146: PublishedAt: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\Fixtures\CatalogIntegrationFixture.cs:830: DateTimeOffset.UtcNow));
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:95: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:177: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:221: DateTimeOffset.UtcNow.AddMinutes(-5),
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:222: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:224: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:228: [new StockItemDto(Guid.CreateVersion7(), storeId, skuId, Guid.CreateVersion7(), published.Variants[0].Sku, 12, 0, 12, 1, true, DateTimeOffset.UtcNow)]);
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\ListingDetailsAndReadCopyConsumersIntegrationTests.cs:232: DateTimeOffset.UtcNow,
+tests\Modules\Catalog\Orbit.Modules.Catalog.IntegrationTests\VendorSuspensionCatalogCascadeIntegrationTests.cs:158: DateTimeOffset.UtcNow,
+tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\Fixtures\IdentityTestFixture.cs:326: DateTimeOffset now = DateTimeOffset.UtcNow;
+tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\Fixtures\IdentityTestFixture.cs:413: DateTimeOffset now = DateTimeOffset.UtcNow;
+tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\Fixtures\IdentityTestFixture.cs:537: string totpCode = ComputeTotpCode(totpSecret, DateTimeOffset.UtcNow);
+tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\Fixtures\IdentityTestFixture.cs:574: string otpValue = ComputeTotpCode(totpSecret, DateTimeOffset.UtcNow.AddSeconds(30));
+tests\Modules\Identity\Orbit.Modules.Identity.IntegrationTests\RefreshTokenReuseIntegrationTests.cs:54: ticket.Properties.UpdateTokenValue("expires_at", DateTimeOffset.UtcNow.AddSeconds(5).ToString("o", CultureInfo.InvariantCulture));
+tests\Modules\Ordering\Orbit.Modules.Ordering.IntegrationTests\VendorSuspensionCascadeIntegrationTests.cs:632: OccurredAt: DateTimeOffset.UtcNow,
+tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\ReportingRabbitMqIntegrationTests.cs:218: DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\ReportingRabbitMqIntegrationTests.cs:222: while (DateTime.UtcNow < deadline)
+tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\Sprint9ReportingFreshnessIntegrationTests.cs:368: DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+tests\Modules\Reporting\Orbit.Modules.Reporting.Tests\Sprint9ReportingFreshnessIntegrationTests.cs:372: while (DateTime.UtcNow < deadline)
+tests\Modules\Vendors\Orbit.Modules.Vendors.Application.Tests\TestDoubles\VendorsApplicationTestDoubles.cs:220: DateTimeOffset.UtcNow);
+tests\Modules\Vendors\Orbit.Modules.Vendors.IntegrationTests\Fixtures\VendorsIntegrationFixture.cs:223: DateTimeOffset now = DateTimeOffset.UtcNow;

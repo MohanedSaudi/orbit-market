@@ -1,0 +1,45 @@
+﻿3c77da5 Merge pull request #120 from MohanedSaudi/feat/orb-082-vendor-portal-promotion-coupon-campa
+bd04a90 feat(vendor-portal): add AR/EN promotion, coupon, and campaign opt-in builder (ORB-082)
+a400cdf Merge pull request #119 from MohanedSaudi/test/orb-081-pricing-concurrency-math-testcontainers
+0773da8 test(pricing): add Testcontainers concurrency & stacking suite (ORB-081)
+ef21ea8 Merge pull request #118 from MohanedSaudi/feat/orb-080-ordering-checkout-integration-for-pr
+9bd4b5b feat(ordering,pricing): wire checkout promo codes, frozen line discounts, and OrderGroupPlaced confirmation (ORB-080)
+83147d4 Merge pull request #117 from MohanedSaudi/feat/orb-079-pricing-vendor-promotion-coupon-opt
+2683067 fix(pricing): sync PricingDbContext snapshot constraint and add Sprint 8 task cards
+395d814 Merge pull request #116 from MohanedSaudi/feat/orb-078-pricing-coupon-promotion-atomic-cap
+ba32b0a feat(pricing): add promotion/coupon CRUD, opt-in campaigns, and expiry job (ORB-079)
+f9f45fd feat(pricing): add atomic coupon and promotion cap counters (ORB-078)
+5c9b24f Merge pull request #115 from MohanedSaudi/feat/orb-077-pricing-stacking-engine-exclusive-be
+cf238c6 feat(pricing): implement deterministic promotion and coupon stacking engine (ORB-077)
+7fe8a67 Merge pull request #114 from MohanedSaudi/feat/orb-076-pricing-domain-specifications-discount
+67756d3 feat(pricing): add pure domain pricing specifications and discount strategies (ORB-076)
+b46faba Merge pull request #113 from MohanedSaudi/docs/orb-075-openapi-asyncapi-contract-generation
+d1ae418 feat(contracts): add Release 1 OpenAPI/AsyncAPI specs and CI drift gate (ORB-075)
+a0876b2 Merge pull request #112 from MohanedSaudi/chore/orb-074-automated-pitr-restore-drill-proving
+f938ca2 Merge pull request #111 from MohanedSaudi/chore/orb-073-mena-cloud-production-iac-uae-bahrain
+061aa33 docs(ops): add R1 operational runbooks and automated PITR restore drill (ORB-074)
+5143e5c feat(infra): add Azure MENA production Terraform IaC and ADR-0020 (ORB-073)
+1dbcd55 Merge pull request #110 from MohanedSaudi/test/orb-072-playwright-e2e-suite-for-r1-journeys
+0e94c90 Merge pull request #109 from MohanedSaudi/test/orb-071-security-verification-suite-cross-st
+c7a0832 test(e2e): add R1 AR/EN Playwright and WCAG 2.2 AA suite (ORB-072)
+0ca17d3 feat(security): add OWASP ASVS L2 verification suite and harden Orbit.Bff (ORB-071)
+e780592 Merge pull request #108 from MohanedSaudi/test/orb-070-k6-r1-baseline-load-suite-1-2k-rps-b
+a25f411 test(load): add R1 k6 baseline suite and tune Catalog read hot paths (ORB-070)
+4875cf9 Merge pull request #107 from MohanedSaudi/feat/orb-069-vendorsuspended-vendorreinstated-end
+3d53506 feat(orb-069): complete vendor suspension cascade and audited DLQ replay
+2d22be7 Merge pull request #106 from MohanedSaudi/feat/orb-068-account-deletion-pdpl-gdpr-erasure-f
+446666e feat(identity,ordering,notifications): implement account deletion and PDPL/GDPR erasure (ORB-068)
+e8cf055 Merge pull request #100 from MohanedSaudi/test/orb-067-reconciliation-trial-balance-bank-st
+831bb9a Merge pull request #99 from MohanedSaudi/feat/orb-066-admin-portal-finance-trial-balance-a
+1734a82 test(payments,reporting): complete Sprint 9 Testcontainers integration suite (ORB-067)
+961cce8 docs(plans): add Sprint 10 static task cards (ORB-068 to ORB-075)
+5f6879c docs(plans): add static task card for ORB-067 following template
+72dae91 feat(admin-portal): add finance trial balance and reconciliation queue (ORB-066)
+4b1a4f5 Merge pull request #98 from MohanedSaudi/feat/orb-065-vendor-portal-dashboard-sales-payout
+5998f04 feat(vendor-portal): add sales dashboard and step-up MFA bank form
+b3b55ea Merge pull request #97 from MohanedSaudi/feat/orb-064-reporting-vendordashboard-sales-payout
+   122	MohanedSaudi
+    98	mohaned_saudi
+    13	dependabot[bot]
+ M .gitignore
+?? docs/reviews/

@@ -1,0 +1,5 @@
+﻿src\Bootstrap\Orbit.Bff\Authentication\BffEndpoints.cs:212: if (bffOptions.Value.BackchannelLogout.ForwardToDownstream)
+src\Bootstrap\Orbit.Bff\Security\BffOptions.cs:65: public bool ForwardToDownstream { get; set; } = true;
+src\Bootstrap\Orbit.Bff\appsettings.json:37: "ForwardToDownstream": true
+tests\Modules\Payments\Orbit.Modules.Payments.IntegrationTests\Ledger\EscrowReleaseAndStatementIntegrationTests.cs:86: // Hot accounts MUST have identical xmin (zero UPDATE locks / zero mutable balance hacks).
+web\orbit-web\pnpm-lock.yaml:4159: resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
