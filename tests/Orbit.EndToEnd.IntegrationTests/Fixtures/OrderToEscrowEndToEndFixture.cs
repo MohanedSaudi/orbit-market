@@ -303,9 +303,7 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         return total;
     }
 
-    // Shared CI runners (2 vCPU, Docker-in-Docker) can take well over 20s for RabbitMQ
-    // cross-module hops; the poll exits as soon as the condition holds, so a larger cap costs nothing when healthy.
-    private static readonly TimeSpan AsyncSettleTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan AsyncSettleTimeout = TimeSpan.FromSeconds(20);
 
     public async Task WaitUntilAsync(Func<Task<bool>> predicate, CancellationToken ct)
     {
@@ -392,6 +390,8 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         .Register<PaymentAuthorizedIntegrationEvent>(PaymentsEventTypes.PaymentAuthorized, 1)
         .Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, 1)
         .Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, 1)
+        .Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, 1)
+        .Register<OrderGroupRejectedIntegrationEvent>(OrderingEventTypes.OrderGroupRejected, 1)
         .Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, 1)
         .Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, 1)
         .Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, 1)
