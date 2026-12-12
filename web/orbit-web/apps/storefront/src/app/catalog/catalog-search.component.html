@@ -218,6 +218,9 @@
       <div class="listing-grid">
         @for (item of items(); track item.productId) {
           <article class="listing-card" data-testid="listing-card">
+            <orbit-listing-promo-badge
+              [promotion]="promotionForStore(item.storeId)"
+            />
             <h3 class="listing-card__title">
               <a
                 class="listing-card__link"

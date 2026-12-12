@@ -1,0 +1,53 @@
+<div class="promo-code-box">
+  <label for="checkout-promo-input" class="promo-code-box__label">
+    {{ t('checkout.couponLabel') }}
+  </label>
+
+  <div class="promo-code-box__row">
+    <input
+      id="checkout-promo-input"
+      type="text"
+      dir="ltr"
+      maxlength="64"
+      class="promo-code-box__input"
+      [value]="appliedCode() ?? draftCode()"
+      [disabled]="disabled() || appliedCode() !== null"
+      (input)="onInput($event)"
+      data-testid="promo-code-input"
+    />
+
+    @if (appliedCode(); as code) {
+      <button
+        type="button"
+        class="promo-code-box__btn promo-code-box__btn--clear"
+        [disabled]="disabled()"
+        (click)="onClear()"
+        data-testid="promo-code-clear"
+      >
+        {{ t('checkout.promoClear') }} ({{ code }})
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="promo-code-box__btn"
+        [disabled]="disabled() || !draftCode().trim()"
+        (click)="onApply()"
+        data-testid="promo-code-apply"
+      >
+        {{ t('checkout.promoApply') }}
+      </button>
+    }
+  </div>
+
+  @if (refusalProblem(); as refusal) {
+    <div
+      class="promo-code-box__refusal"
+      role="alert"
+      data-testid="promo-code-refusal"
+    >
+      {{
+        refusal.detail || refusal.title || t('checkout.promoRefusedFallback')
+      }}
+    </div>
+  }
+</div>

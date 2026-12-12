@@ -68,6 +68,7 @@
       </header>
 
       <div class="pdp-commerce">
+        <orbit-listing-promo-badge [promotion]="activePromotion()" />
         <div class="pdp-price-block" data-testid="pdp-price">
           @if (effectivePrice(); as price) {
             <p class="pdp-price">{{ price }}</p>

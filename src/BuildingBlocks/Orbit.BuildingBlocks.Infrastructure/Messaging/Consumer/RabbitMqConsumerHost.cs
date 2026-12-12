@@ -36,7 +36,7 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
     };
 
     private static readonly MethodInfo DispatchTypedMethod = typeof(RabbitMqConsumerHost)
-        .GetMethod(nameof(DispatchHandlersTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+        .GetMethod(nameof(DispatchHandlersForModuleAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     private readonly IRabbitMqConnectionProvider _connectionProvider;
     private readonly RabbitMqConsumerOptions _options;
@@ -50,7 +50,7 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
     private readonly ConsumerRetryRouter _retryRouter;
     private readonly Func<IChannel, CancellationToken, Task>? _beforeAckHookAsync;
     private readonly Func<Guid, CancellationToken, Task>? _afterCommitBeforeReturnHookAsync;
-    private readonly ConcurrentDictionary<Type, Func<IServiceProvider, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>>> _dispatcherCache = [];
+    private readonly ConcurrentDictionary<Type, Func<IServiceProvider, string, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>>> _dispatcherCache = [];
     private readonly ConcurrentDictionary<string, string> _faultedQueues = new(StringComparer.Ordinal);
     private readonly TaskCompletionSource _readyTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _readyQueueCount;
@@ -219,12 +219,13 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
             }
 
             Type handlerServiceType = typeof(IIntegrationEventHandler<>).MakeGenericType(payloadType);
-            IEnumerable<object?> handlers = sp.GetServices(handlerServiceType);
-            if (!handlers.Any())
+            bool hasModuleHandler = sp.GetServices(handlerServiceType)
+                .Any(h => h is not null && IsHandlerOwnedByModule(h.GetType(), registration.ConsumerModule));
+            if (!hasModuleHandler)
             {
                 throw new InvalidOperationException(
                     $"Startup configuration error for consumer queue '{registration.QueueName}': registered event '{key.EventType}' v{key.Version} " +
-                    $"('{payloadType.Name}') matches queue routing keys, but no IIntegrationEventHandler<{payloadType.Name}> is registered in DI.");
+                    $"('{payloadType.Name}') matches queue routing keys, but no IIntegrationEventHandler<{payloadType.Name}> for module '{registration.ConsumerModule}' is registered in DI.");
             }
         }
     }
@@ -938,6 +939,7 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
             {
                 handlerCount = await InvokeHandlersAsync(
                     sp,
+                    registration.ConsumerModule,
                     envelope,
                     payloadType,
                     typedPayload,
@@ -1055,6 +1057,7 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
 
             int handlerCount = await InvokeHandlersAsync(
                 sp,
+                registration.ConsumerModule,
                 envelope,
                 payloadType,
                 typedPayload,
@@ -1465,6 +1468,7 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
 
     private Task<int> InvokeHandlersAsync(
         IServiceProvider sp,
+        string consumerModule,
         IntegrationEventEnvelope envelope,
         Type payloadType,
         object typedPayload,
@@ -1472,18 +1476,19 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
         string? traceParent,
         CancellationToken cancellationToken)
     {
-        Func<IServiceProvider, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>> invoker =
+        Func<IServiceProvider, string, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>> invoker =
             _dispatcherCache.GetOrAdd(payloadType, static type =>
             {
                 MethodInfo closed = DispatchTypedMethod.MakeGenericMethod(type);
-                return closed.CreateDelegate<Func<IServiceProvider, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>>>();
+                return closed.CreateDelegate<Func<IServiceProvider, string, IntegrationEventEnvelope, object, int, string?, CancellationToken, Task<int>>>();
             });
 
-        return invoker(sp, envelope, typedPayload, retryCount, traceParent, cancellationToken);
+        return invoker(sp, consumerModule, envelope, typedPayload, retryCount, traceParent, cancellationToken);
     }
 
-    private static async Task<int> DispatchHandlersTypedAsync<TEvent>(
+    internal static async Task<int> DispatchHandlersForModuleAsync<TEvent>(
         IServiceProvider sp,
+        string consumerModule,
         IntegrationEventEnvelope envelope,
         object payloadObj,
         int retryCount,
@@ -1491,7 +1496,11 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
         CancellationToken cancellationToken)
         where TEvent : class
     {
-        IIntegrationEventHandler<TEvent>[] handlers = [.. sp.GetServices<IIntegrationEventHandler<TEvent>>()];
+        IIntegrationEventHandler<TEvent>[] handlers =
+        [
+            .. sp.GetServices<IIntegrationEventHandler<TEvent>>()
+                .Where(h => IsHandlerOwnedByModule(h.GetType(), consumerModule)),
+        ];
         if (handlers.Length == 0)
         {
             return 0;
@@ -1517,6 +1526,34 @@ public sealed class RabbitMqConsumerHost : BackgroundService, IAsyncDisposable
         }
 
         return handlers.Length;
+    }
+
+    internal static bool IsHandlerOwnedByModule(Type handlerType, string consumerModule)
+    {
+        const string ModulePrefix = "Orbit.Modules.";
+
+        // In a modular monolith all modules share one DI container, so each queue must dispatch
+        // only handlers owned by its ConsumerModule (whose transaction and inbox table it holds).
+        string? candidate = null;
+        string? assemblyName = handlerType.Assembly.GetName().Name;
+        if (assemblyName is not null && assemblyName.StartsWith(ModulePrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = assemblyName;
+        }
+        else if (handlerType.Namespace is { } ns && ns.StartsWith(ModulePrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = ns;
+        }
+
+        if (candidate is null)
+        {
+            return true;
+        }
+
+        string rest = candidate[ModulePrefix.Length..];
+        int dotIndex = rest.IndexOf('.', StringComparison.Ordinal);
+        string ownerModule = dotIndex >= 0 ? rest[..dotIndex] : rest;
+        return string.Equals(ownerModule, consumerModule, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void RecordHandlerAttempt(ConsumerQueueRegistration registration, string eventType)

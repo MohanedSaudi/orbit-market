@@ -303,10 +303,12 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         return total;
     }
 
+    private static readonly TimeSpan AsyncSettleTimeout = TimeSpan.FromSeconds(20);
+
     public async Task WaitUntilAsync(Func<Task<bool>> predicate, CancellationToken ct)
     {
         Stopwatch sw = Stopwatch.StartNew();
-        while (sw.Elapsed < TimeSpan.FromSeconds(20))
+        while (sw.Elapsed < AsyncSettleTimeout)
         {
             await DrainOutboxesAsync(ct).ConfigureAwait(false);
             if (await predicate().ConfigureAwait(false))
@@ -388,6 +390,8 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         .Register<PaymentAuthorizedIntegrationEvent>(PaymentsEventTypes.PaymentAuthorized, 1)
         .Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, 1)
         .Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, 1)
+        .Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, 1)
+        .Register<OrderGroupRejectedIntegrationEvent>(OrderingEventTypes.OrderGroupRejected, 1)
         .Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, 1)
         .Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, 1)
         .Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, 1)

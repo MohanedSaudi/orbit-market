@@ -24,6 +24,7 @@ import { finalize } from 'rxjs';
 import { formatOrderMoney } from '../cart/cart.models';
 import { CartStore } from '../cart/cart.store';
 import { CheckoutApiClient } from './checkout.api';
+import { CheckoutPromoCodeComponent } from './checkout-promo-code.component';
 import {
   CHECKOUT_LAST_ORDER_GROUP_KEY,
   createIdempotencyKey,
@@ -42,7 +43,7 @@ import {
 
 @Component({
   selector: 'orbit-checkout-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CheckoutPromoCodeComponent],
   templateUrl: './checkout-page.component.html',
   styleUrl: './checkout-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,7 +88,22 @@ export class CheckoutPageComponent implements OnInit {
   protected readonly redirecting = signal(false);
   protected readonly inProgressConflict = signal(false);
   protected readonly problem = signal<ProblemDetailsResponse | null>(null);
+  protected readonly appliedCouponCode = signal<string | null>(null);
+  protected readonly promoRefusalProblem =
+    signal<ProblemDetailsResponse | null>(null);
   private readonly idempotencyKey = signal(createIdempotencyKey());
+
+  protected applyCouponCode(code: string): void {
+    this.promoRefusalProblem.set(null);
+    this.appliedCouponCode.set(code);
+    this.form.controls.couponCode.setValue(code);
+  }
+
+  protected clearCouponCode(): void {
+    this.promoRefusalProblem.set(null);
+    this.appliedCouponCode.set(null);
+    this.form.controls.couponCode.setValue('');
+  }
 
   protected readonly formattedSubtotal = computed(
     () =>

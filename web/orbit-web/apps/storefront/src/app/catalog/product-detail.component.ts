@@ -11,10 +11,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   extractProblemDetails,
+  PricingService,
   ProblemDetailsResponse,
+  PromotionDto,
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { CatalogStorefrontApiClient } from './catalog.api';
+import { ListingPromoBadgeComponent } from './listing-promo-badge.component';
 import {
   flattenProblemErrors,
   formatMinorPrice,
@@ -30,7 +33,7 @@ import {
 
 @Component({
   selector: 'orbit-product-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, ListingPromoBadgeComponent],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,11 +41,24 @@ import {
 export class ProductDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly catalogApi = inject(CatalogStorefrontApiClient);
+  private readonly pricingService = inject(PricingService);
   private readonly localeService = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly activeListingId = signal<string | null>(null);
   protected readonly listing = signal<ListingDetailsDto | null>(null);
+  protected readonly activePromotions = signal<readonly PromotionDto[]>([]);
+  protected readonly activePromotion = computed<PromotionDto | null>(() => {
+    const current = this.listing();
+    if (!current) {
+      return null;
+    }
+    return (
+      this.activePromotions().find(
+        (promo) => promo.storeId === current.storeId,
+      ) ?? null
+    );
+  });
   protected readonly selectedVariantId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly problem = signal<ProblemDetailsResponse | null>(null);

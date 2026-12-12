@@ -12,10 +12,13 @@ import { RouterLink } from '@angular/router';
 import {
   CategoryTreeNodeDto,
   extractProblemDetails,
+  PricingService,
   ProblemDetailsResponse,
+  PromotionDto,
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { CatalogStorefrontApiClient } from './catalog.api';
+import { ListingPromoBadgeComponent } from './listing-promo-badge.component';
 import {
   flattenCategoryTree,
   flattenProblemErrors,
@@ -37,13 +40,14 @@ const RATING_STEPS: readonly string[] = ['4.5', '4', '3', '2', '1'];
 
 @Component({
   selector: 'orbit-catalog-search',
-  imports: [RouterLink],
+  imports: [RouterLink, ListingPromoBadgeComponent],
   templateUrl: './catalog-search.component.html',
   styleUrl: './catalog-search.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogSearchComponent implements OnInit {
   private readonly catalogApi = inject(CatalogStorefrontApiClient);
+  private readonly pricingService = inject(PricingService);
   private readonly localeService = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -63,6 +67,7 @@ export class CatalogSearchComponent implements OnInit {
   );
 
   protected readonly items = signal<readonly ListingSummaryDto[]>([]);
+  protected readonly activePromotions = signal<readonly PromotionDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly problem = signal<ProblemDetailsResponse | null>(null);
   protected readonly hasLoadError = signal(false);
@@ -90,7 +95,24 @@ export class CatalogSearchComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCategories();
+    this.loadActivePromotions();
     this.fetchListings(null);
+  }
+
+  protected promotionForStore(storeId: string): PromotionDto | null {
+    return (
+      this.activePromotions().find((promo) => promo.storeId === storeId) ?? null
+    );
+  }
+
+  private loadActivePromotions(): void {
+    this.pricingService
+      .listPromotions({ activeOnly: true })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (promos) => this.activePromotions.set(promos),
+        error: () => undefined,
+      });
   }
 
   protected t(key: CatalogTranslationKey): string {
