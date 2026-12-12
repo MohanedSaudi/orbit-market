@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
+using Orbit.Modules.Inventory.Presentation.FlashSales;
 using Orbit.Modules.Inventory.Presentation.StockItems;
 
 namespace Orbit.Modules.Inventory.Presentation;
@@ -25,6 +26,8 @@ public static class InventoryEndpoints
             .WithTags("Inventory");
 
         group.MapAdjustStock();
+        group.MapConfigureFlashSale();
+        group.MapGetFlashSale();
 
         return group;
     }

@@ -37,7 +37,7 @@ internal sealed class ExpireReservationsCommandHandler(
             return Result.Success(new ExpireReservationsResult(0, 0));
         }
 
-        Dictionary<(StockItemId StockItemId, SkuId SkuId), long> aggregatedTotals = [];
+        Dictionary<(StockItemId StockItemId, SkuId SkuId, Domain.FlashSales.FlashSaleRuleId? RuleId, Domain.FlashSales.FlashSaleBucketId? BucketId, Guid? BuyerId), long> aggregatedTotals = [];
         int expiredCount = 0;
         long totalUnitsReleased = 0;
 
@@ -52,7 +52,8 @@ internal sealed class ExpireReservationsCommandHandler(
             expiredCount++;
             foreach (ReservationLine line in reservation.Lines)
             {
-                var key = (line.StockItemId, line.SkuId);
+                Guid? buyerKey = line.FlashSaleBucketId is not null ? reservation.BuyerId : null;
+                var key = (line.StockItemId, line.SkuId, line.FlashSaleRuleId, line.FlashSaleBucketId, buyerKey);
                 aggregatedTotals[key] = aggregatedTotals.GetValueOrDefault(key) + line.Quantity.Value;
                 totalUnitsReleased += line.Quantity.Value;
             }
@@ -67,9 +68,10 @@ internal sealed class ExpireReservationsCommandHandler(
         // Order deterministically by SkuId ASC (big-endian) then StockItemId ASC so atomic stock updates
         // match ReserveStock/CommitReservation/ReleaseReservation lock order across concurrent transactions.
         List<AtomicStockItemLine> linesToRelease = new(aggregatedTotals.Count);
-        foreach (var ((stockItemId, skuId), totalQty) in aggregatedTotals
+        foreach (var ((stockItemId, skuId, ruleId, bucketId, buyerId), totalQty) in aggregatedTotals
             .OrderBy(static kv => kv.Key.SkuId)
-            .ThenBy(static kv => kv.Key.StockItemId.Value))
+            .ThenBy(static kv => kv.Key.StockItemId.Value)
+            .ThenBy(static kv => kv.Key.BucketId?.Value ?? Guid.Empty))
         {
             if (totalQty > int.MaxValue)
             {
@@ -82,7 +84,7 @@ internal sealed class ExpireReservationsCommandHandler(
                 return Result.Failure<ExpireReservationsResult>(qtyResult.Error);
             }
 
-            linesToRelease.Add(new AtomicStockItemLine(stockItemId, skuId, qtyResult.Value));
+            linesToRelease.Add(new AtomicStockItemLine(stockItemId, skuId, qtyResult.Value, ruleId, bucketId, buyerId));
         }
 
         if (linesToRelease.Count > 0)

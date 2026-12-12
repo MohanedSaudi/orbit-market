@@ -53,7 +53,7 @@ internal sealed class ReserveStockCommandHandler(
         }
 
         AtomicReserveResult reserveResult = await atomicStockUpdater
-            .TryReserveAsync(atomicLines, cancellationToken)
+            .TryReserveAsync(request.BuyerId, atomicLines, cancellationToken)
             .ConfigureAwait(false);
 
         if (!reserveResult.Succeeded)
@@ -100,13 +100,17 @@ internal sealed class ReserveStockCommandHandler(
                 FailedSkuId: failedSkuId == Guid.Empty ? null : failedSkuId));
         }
 
-        List<(StockItemId StockItemId, SkuId SkuId, Quantity Quantity)> reservationLines =
+        List<ReservationLineSpec> reservationLines =
         [
-            .. reserveResult.ReservedItems.Select(static s =>
-                (s.StockItemId, s.SkuId, Quantity.CreatePositive(s.QuantityReserved).Value)),
+            .. reserveResult.ReservedItems.Select(static s => new ReservationLineSpec(
+                s.StockItemId,
+                s.SkuId,
+                Quantity.CreatePositive(s.QuantityReserved).Value,
+                s.FlashSaleRuleId,
+                s.FlashSaleBucketId)),
         ];
 
-        Result<Reservation> created = Reservation.Create(
+        Result<Reservation> created = Reservation.CreateFromSpecs(
             request.OrderGroupId,
             request.BuyerId,
             reservationLines,

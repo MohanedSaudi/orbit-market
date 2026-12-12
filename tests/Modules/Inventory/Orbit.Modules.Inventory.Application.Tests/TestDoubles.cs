@@ -151,6 +151,8 @@ internal sealed class FakeAtomicStockUpdater : IAtomicStockUpdater
 
     public Func<IReadOnlyCollection<AtomicStockItemLine>, Result>? OnRelease { get; set; }
 
+    public List<Guid> ReserveBuyerIds { get; } = [];
+
     public List<IReadOnlyCollection<AtomicStockLineRequest>> ReserveCalls { get; } = [];
 
     public List<IReadOnlyCollection<AtomicStockItemLine>> CommitCalls { get; } = [];
@@ -158,9 +160,11 @@ internal sealed class FakeAtomicStockUpdater : IAtomicStockUpdater
     public List<IReadOnlyCollection<AtomicStockItemLine>> ReleaseCalls { get; } = [];
 
     public Task<AtomicReserveResult> TryReserveAsync(
+        Guid buyerId,
         IReadOnlyCollection<AtomicStockLineRequest> lines,
         CancellationToken cancellationToken)
     {
+        ReserveBuyerIds.Add(buyerId);
         ReserveCalls.Add(lines);
         return Task.FromResult(OnReserve is not null
             ? OnReserve(lines)

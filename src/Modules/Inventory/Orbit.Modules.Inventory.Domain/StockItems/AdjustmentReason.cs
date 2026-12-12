@@ -9,4 +9,5 @@ internal enum AdjustmentReason
     ReturnedGood = 4,
     ReturnWriteOff = 5,
     CycleCount = 6,
+    FlashSaleAllocation = 7,
 }

@@ -1,8 +1,16 @@
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations.Events;
 using Orbit.Modules.Inventory.Domain.StockItems;
 
 namespace Orbit.Modules.Inventory.Domain.Reservations;
+
+internal sealed record ReservationLineSpec(
+    StockItemId StockItemId,
+    SkuId SkuId,
+    Quantity Quantity,
+    FlashSaleRuleId? FlashSaleRuleId = null,
+    FlashSaleBucketId? FlashSaleBucketId = null);
 
 internal sealed class Reservation : AggregateRoot<ReservationId>
 {
@@ -57,6 +65,23 @@ internal sealed class Reservation : AggregateRoot<ReservationId>
         ReservationPolicy? policy = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
+
+        ReservationLineSpec[] specs =
+        [
+            .. lines.Select(static line => new ReservationLineSpec(line.StockItemId, line.SkuId, line.Quantity)),
+        ];
+
+        return CreateFromSpecs(orderGroupId, buyerId, specs, timeProvider, policy);
+    }
+
+    public static Result<Reservation> CreateFromSpecs(
+        Guid orderGroupId,
+        Guid buyerId,
+        IReadOnlyCollection<ReservationLineSpec> lines,
+        TimeProvider timeProvider,
+        ReservationPolicy? policy = null)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         if (orderGroupId == Guid.Empty)
@@ -75,8 +100,9 @@ internal sealed class Reservation : AggregateRoot<ReservationId>
         }
 
         HashSet<SkuId> seenSkus = [];
-        foreach (var line in lines)
+        foreach (ReservationLineSpec line in lines)
         {
+            ArgumentNullException.ThrowIfNull(line);
             ArgumentNullException.ThrowIfNull(line.StockItemId);
             ArgumentNullException.ThrowIfNull(line.SkuId);
             ArgumentNullException.ThrowIfNull(line.Quantity);
@@ -105,14 +131,16 @@ internal sealed class Reservation : AggregateRoot<ReservationId>
 
         // Sort deterministically by SkuId ASC (big-endian UUID order matching PostgreSQL ORDER BY sku_id ASC)
         // to prevent deadlocks on multi-SKU stock updates (AR-04).
-        foreach (var line in lines.OrderBy(static item => item.SkuId))
+        foreach (ReservationLineSpec line in lines.OrderBy(static item => item.SkuId))
         {
             reservation._lines.Add(ReservationLine.Create(
                 reservation.Id,
                 line.StockItemId,
                 line.SkuId,
                 line.Quantity,
-                timeProvider));
+                timeProvider,
+                line.FlashSaleRuleId,
+                line.FlashSaleBucketId));
         }
 
         reservation.RaiseDomainEvent(new StockReservedDomainEvent(

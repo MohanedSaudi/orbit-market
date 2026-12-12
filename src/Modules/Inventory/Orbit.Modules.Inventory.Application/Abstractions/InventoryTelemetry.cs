@@ -40,6 +40,15 @@ internal static partial class InventoryTelemetry
     public static readonly Counter<long> OrderEventsProcessed =
         Meter.CreateCounter<long>("inventory.order_events.processed", description: "Ordering events processed by Inventory.");
 
+    public static readonly Counter<long> FlashSalesConfigured =
+        Meter.CreateCounter<long>("inventory.flash_sales.configured", description: "Flash-sale sharded stock bucket rules configured.");
+
+    public static readonly Counter<long> FlashSaleBucketReservations =
+        Meter.CreateCounter<long>("inventory.flash_sales.bucket_reservations", description: "Flash-sale reservations served from sharded buckets.");
+
+    public static readonly Counter<long> FlashSalePurchaseLimitRejections =
+        Meter.CreateCounter<long>("inventory.flash_sales.purchase_limit_rejections", description: "Flash-sale reservation attempts rejected for exceeding per-buyer limit.");
+
     [LoggerMessage(
         EventId = 6101,
         Level = LogLevel.Information,
@@ -193,4 +202,42 @@ internal static partial class InventoryTelemetry
         Guid eventId,
         Guid storeId,
         int reactivatedWarehouses);
+
+    [LoggerMessage(
+        EventId = 6115,
+        Level = LogLevel.Information,
+        Message = "Configured flash sale {FlashSaleRuleId} for store {StoreId}, SKU {SkuId}: allocated {TotalAllocated} unit(s) across {BucketCount} bucket(s), limit {MaxPerBuyer}/buyer ({StartsAt}..{EndsAt}).")]
+    public static partial void FlashSaleConfigured(
+        ILogger logger,
+        Guid flashSaleRuleId,
+        Guid storeId,
+        Guid skuId,
+        int totalAllocated,
+        int bucketCount,
+        int maxPerBuyer,
+        DateTimeOffset startsAt,
+        DateTimeOffset endsAt);
+
+    [LoggerMessage(
+        EventId = 6116,
+        Level = LogLevel.Information,
+        Message = "Handled FlashSaleConfiguredDomainEvent for rule {FlashSaleRuleId} (SKU {SkuId}): {BucketCount} bucket(s), limit {MaxPerBuyer}/buyer.")]
+    public static partial void FlashSaleConfiguredDomainEventHandled(
+        ILogger logger,
+        Guid flashSaleRuleId,
+        Guid skuId,
+        int bucketCount,
+        int maxPerBuyer);
+
+    [LoggerMessage(
+        EventId = 6117,
+        Level = LogLevel.Warning,
+        Message = "Rejected flash-sale reservation for rule {FlashSaleRuleId} (SKU {SkuId}) buyer {BuyerId}: requested {Requested} exceeds limit {MaxPerBuyer}/buyer.")]
+    public static partial void FlashSalePurchaseLimitRejected(
+        ILogger logger,
+        Guid flashSaleRuleId,
+        Guid skuId,
+        Guid buyerId,
+        int requested,
+        int maxPerBuyer);
 }

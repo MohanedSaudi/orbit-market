@@ -41,7 +41,12 @@ internal sealed class CommitReservationCommandHandler(
 
         List<AtomicStockItemLine> lines =
         [
-            .. reservation.Lines.Select(static l => new AtomicStockItemLine(l.StockItemId, l.SkuId, l.Quantity)),
+            .. reservation.Lines.Select(static l => new AtomicStockItemLine(
+                l.StockItemId,
+                l.SkuId,
+                l.Quantity,
+                l.FlashSaleRuleId,
+                l.FlashSaleBucketId)),
         ];
 
         Result stockCommit = await atomicStockUpdater
