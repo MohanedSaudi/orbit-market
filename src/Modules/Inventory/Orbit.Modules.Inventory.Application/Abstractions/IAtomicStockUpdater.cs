@@ -1,11 +1,18 @@
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.StockItems;
 
 namespace Orbit.Modules.Inventory.Application.Abstractions;
 
 internal sealed record AtomicStockLineRequest(SkuId SkuId, Quantity Quantity);
 
-internal sealed record AtomicStockItemLine(StockItemId StockItemId, SkuId SkuId, Quantity Quantity);
+internal sealed record AtomicStockItemLine(
+    StockItemId StockItemId,
+    SkuId SkuId,
+    Quantity Quantity,
+    FlashSaleRuleId? FlashSaleRuleId = null,
+    FlashSaleBucketId? FlashSaleBucketId = null,
+    Guid? BuyerId = null);
 
 internal sealed record ReservedStockItemSnapshot(
     StockItemId StockItemId,
@@ -16,10 +23,14 @@ internal sealed record ReservedStockItemSnapshot(
     int ReservedAfter,
     int AvailableBefore,
     int AvailableAfter,
-    int LowStockThreshold)
+    int LowStockThreshold,
+    FlashSaleRuleId? FlashSaleRuleId = null,
+    FlashSaleBucketId? FlashSaleBucketId = null)
 {
     public bool CrossedLowStockThreshold =>
-        AvailableBefore > LowStockThreshold && AvailableAfter <= LowStockThreshold;
+        FlashSaleBucketId is null
+        && AvailableBefore > LowStockThreshold
+        && AvailableAfter <= LowStockThreshold;
 }
 
 internal sealed record AtomicReserveResult(
@@ -56,6 +67,12 @@ internal sealed record AtomicReserveResult(
 internal interface IAtomicStockUpdater
 {
     Task<AtomicReserveResult> TryReserveAsync(
+        IReadOnlyCollection<AtomicStockLineRequest> lines,
+        CancellationToken cancellationToken) =>
+        TryReserveAsync(Guid.Empty, lines, cancellationToken);
+
+    Task<AtomicReserveResult> TryReserveAsync(
+        Guid buyerId,
         IReadOnlyCollection<AtomicStockLineRequest> lines,
         CancellationToken cancellationToken);
 

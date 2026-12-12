@@ -170,6 +170,132 @@ namespace Orbit.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "inventory");
                 });
 
+            modelBuilder.Entity("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleBucket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Allocated")
+                        .HasColumnType("integer")
+                        .HasColumnName("allocated");
+
+                    b.Property<int>("BucketIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("bucket_index");
+
+                    b.Property<int>("Committed")
+                        .HasColumnType("integer")
+                        .HasColumnName("committed");
+
+                    b.Property<Guid>("FlashSaleRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("flash_sale_rule_id");
+
+                    b.Property<int>("Reserved")
+                        .HasColumnType("integer")
+                        .HasColumnName("reserved");
+
+                    b.Property<Guid>("SkuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sku_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlashSaleRuleId", "BucketIndex")
+                        .IsUnique()
+                        .HasDatabaseName("ux_flash_sale_buckets_rule_id_bucket_index");
+
+                    b.ToTable("flash_sale_buckets", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_flash_sale_buckets_allocated_non_negative", "allocated >= 0");
+                            t.HasCheckConstraint("ck_flash_sale_buckets_capacity", "reserved + committed <= allocated");
+                            t.HasCheckConstraint("ck_flash_sale_buckets_committed_non_negative", "committed >= 0");
+                            t.HasCheckConstraint("ck_flash_sale_buckets_index_non_negative", "bucket_index >= 0");
+                            t.HasCheckConstraint("ck_flash_sale_buckets_reserved_non_negative", "reserved >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BucketCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("bucket_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("PurchaseLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_per_buyer");
+
+                    b.Property<Guid>("SkuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sku_id");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<Guid>("StockItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stock_item_id");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<int>("TotalAllocated")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_allocated");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockItemId");
+
+                    b.HasIndex("CreatedAt", "Id")
+                        .HasDatabaseName("ix_flash_sale_rules_created_at_id");
+
+                    b.HasIndex("SkuId", "StartsAt", "EndsAt")
+                        .HasDatabaseName("ix_flash_sale_rules_sku_id_active_window")
+                        .HasFilter("is_active = TRUE");
+
+                    b.ToTable("flash_sale_rules", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_flash_sale_rules_bucket_count_range", "bucket_count >= 1 AND bucket_count <= 64");
+                            t.HasCheckConstraint("ck_flash_sale_rules_max_per_buyer_positive", "max_per_buyer >= 1");
+                            t.HasCheckConstraint("ck_flash_sale_rules_total_allocated_positive", "total_allocated >= 1");
+                            t.HasCheckConstraint("ck_flash_sale_rules_valid_window", "ends_at > starts_at");
+                        });
+                });
+
             modelBuilder.Entity("Orbit.Modules.Inventory.Domain.Reservations.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -242,6 +368,14 @@ namespace Orbit.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("FlashSaleBucketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("flash_sale_bucket_id");
+
+                    b.Property<Guid?>("FlashSaleRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("flash_sale_rule_id");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
@@ -441,6 +575,59 @@ namespace Orbit.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.ToTable("warehouses", "inventory");
                 });
 
+            modelBuilder.Entity("Orbit.Modules.Inventory.Infrastructure.FlashSales.FlashSaleBuyerUsageRecord", b =>
+                {
+                    b.Property<Guid>("FlashSaleRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("flash_sale_rule_id");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("buyer_id");
+
+                    b.Property<int>("ReservedQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("reserved_quantity");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("FlashSaleRuleId", "BuyerId");
+
+                    b.ToTable("flash_sale_buyer_usages", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_flash_sale_buyer_usages_reserved_non_negative", "reserved_quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleBucket", b =>
+                {
+                    b.HasOne("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleRule", null)
+                        .WithMany("_buckets")
+                        .HasForeignKey("FlashSaleRuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleRule", b =>
+                {
+                    b.HasOne("Orbit.Modules.Inventory.Domain.StockItems.StockItem", null)
+                        .WithMany()
+                        .HasForeignKey("StockItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Inventory.Infrastructure.FlashSales.FlashSaleBuyerUsageRecord", b =>
+                {
+                    b.HasOne("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleRule", null)
+                        .WithMany()
+                        .HasForeignKey("FlashSaleRuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orbit.Modules.Inventory.Domain.Reservations.ReservationLine", b =>
                 {
                     b.HasOne("Orbit.Modules.Inventory.Domain.Reservations.Reservation", null)
@@ -457,6 +644,11 @@ namespace Orbit.Modules.Inventory.Infrastructure.Persistence.Migrations
                         .HasForeignKey("StockItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Inventory.Domain.FlashSales.FlashSaleRule", b =>
+                {
+                    b.Navigation("_buckets");
                 });
 
             modelBuilder.Entity("Orbit.Modules.Inventory.Domain.Reservations.Reservation", b =>

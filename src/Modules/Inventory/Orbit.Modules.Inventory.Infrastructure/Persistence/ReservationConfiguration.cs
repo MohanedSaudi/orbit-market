@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.StockItems;
 
@@ -113,6 +114,18 @@ internal sealed class ReservationLineConfiguration : IEntityTypeConfiguration<Re
             .HasColumnName("quantity")
             .HasConversion(q => q.Value, value => Quantity.CreatePositive(value).Value)
             .IsRequired();
+
+        builder.Property(x => x.FlashSaleRuleId)
+            .HasColumnName("flash_sale_rule_id")
+            .HasConversion(
+                id => id == null ? (Guid?)null : id.Value,
+                value => value.HasValue ? FlashSaleRuleId.From(value.Value) : null);
+
+        builder.Property(x => x.FlashSaleBucketId)
+            .HasColumnName("flash_sale_bucket_id")
+            .HasConversion(
+                id => id == null ? (Guid?)null : id.Value,
+                value => value.HasValue ? FlashSaleBucketId.From(value.Value) : null);
 
         builder.HasIndex(x => new { x.ReservationId, x.SkuId })
             .IsUnique()

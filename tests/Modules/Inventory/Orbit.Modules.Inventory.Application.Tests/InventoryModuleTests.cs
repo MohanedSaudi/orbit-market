@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
+using Orbit.Modules.Inventory.Application.Abstractions;
 using Orbit.Modules.Inventory.Application.Reservations.ExpireReservations;
 using Orbit.Modules.Inventory.Contracts;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
+using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.Reservations.Events;
 using Orbit.Modules.Inventory.Domain.StockItems;
@@ -85,5 +87,8 @@ public sealed class InventoryModuleTests
         Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<OrderCancelledIntegrationEvent>));
         Assert.Contains(services, static d => d.ServiceType == typeof(IExpiredReservationBatchClaimer));
         Assert.Contains(services, static d => d.ServiceType == typeof(ExpireReservationsJob));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IBucketAllocator));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IFlashSaleRuleRepository));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IFlashSaleReadRepository));
     }
 }

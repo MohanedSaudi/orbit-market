@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.StockItems;
 using Orbit.Modules.Inventory.Infrastructure.Messaging;
@@ -25,6 +26,8 @@ internal sealed class InventoryDbContext(
     public DbSet<StockItem> StockItems => Set<StockItem>();
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
+
+    public DbSet<FlashSaleRule> FlashSaleRules => Set<FlashSaleRule>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {

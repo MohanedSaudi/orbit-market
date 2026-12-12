@@ -9,6 +9,8 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Contracts;
 using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Inventory.Infrastructure;
+using Orbit.Modules.Vendors.Contracts;
+using Orbit.Modules.Vendors.Contracts.Dtos;
 
 using Testcontainers.PostgreSql;
 
@@ -59,6 +61,7 @@ public sealed class InventoryIntegrationFixture : IAsyncLifetime
 
         ServiceCollection services = new();
         services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<IVendorsApi>(new StubVendorsApi());
         services.AddOrbitPersistence();
         services.AddInventoryModule(cs);
         _serviceProvider = services.BuildServiceProvider();
@@ -91,11 +94,11 @@ public sealed class InventoryIntegrationFixture : IAsyncLifetime
         Clock.SetUtcNow(BaseUtcNow);
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE inventory.reservation_lines, inventory.reservations, inventory.stock_adjustments, inventory.stock_items, inventory.warehouses, inventory.outbox_messages, inventory.inbox_messages;",
+            "TRUNCATE TABLE inventory.flash_sale_buckets, inventory.flash_sale_buyer_usages, inventory.flash_sale_rules, inventory.reservation_lines, inventory.reservations, inventory.stock_adjustments, inventory.stock_items, inventory.warehouses, inventory.outbox_messages, inventory.inbox_messages;",
             cancellationToken: ct)).ConfigureAwait(false);
     }
 
-    public async Task SeedStockItemAsync(Guid storeId, Guid skuId, int onHand, CancellationToken ct)
+    public async Task<Guid> SeedStockItemAsync(Guid storeId, Guid skuId, int onHand, CancellationToken ct)
     {
         DateTimeOffset now = Clock.GetUtcNow();
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
@@ -104,10 +107,13 @@ public sealed class InventoryIntegrationFixture : IAsyncLifetime
             new { Id = Guid.CreateVersion7(now), StoreId = storeId, Now = now },
             cancellationToken: ct)).ConfigureAwait(false);
 
+        Guid stockItemId = Guid.CreateVersion7(now);
         await conn.ExecuteAsync(new CommandDefinition(
             "INSERT INTO inventory.stock_items (id, store_id, sku_id, warehouse_id, sku_code, on_hand, reserved, low_stock_threshold, is_active, created_at, updated_at) VALUES (@Id, @StoreId, @SkuId, @WarehouseId, @SkuCode, @OnHand, 0, 0, TRUE, @Now, @Now);",
-            new { Id = Guid.CreateVersion7(now), StoreId = storeId, SkuId = skuId, WarehouseId = warehouseId, SkuCode = $"SKU-{skuId:N}"[..16], OnHand = onHand, Now = now },
+            new { Id = stockItemId, StoreId = storeId, SkuId = skuId, WarehouseId = warehouseId, SkuCode = $"SKU-{skuId:N}"[..16], OnHand = onHand, Now = now },
             cancellationToken: ct)).ConfigureAwait(false);
+
+        return stockItemId;
     }
 
     public async Task<StockItemDto> GetRequiredStockAsync(Guid skuId, CancellationToken ct)
@@ -122,5 +128,17 @@ public sealed class InventoryIntegrationFixture : IAsyncLifetime
     {
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         return await conn.QuerySingleAsync<int>(new CommandDefinition(sql, param, cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    private sealed class StubVendorsApi : IVendorsApi
+    {
+        public Task<StoreDto?> GetStoreAsync(Guid storeId, CancellationToken cancellationToken) =>
+            Task.FromResult<StoreDto?>(null);
+
+        public Task<bool> IsStoreActiveAsync(Guid storeId, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+
+        public Task<bool> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
     }
 }

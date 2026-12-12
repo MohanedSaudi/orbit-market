@@ -183,7 +183,8 @@ internal sealed class EfCoreAtomicStockSqlSession(
 internal sealed class AtomicStockUpdater(
     IAtomicStockSqlSession sqlSession,
     TimeProvider timeProvider,
-    ILogger<AtomicStockUpdater> logger) : IAtomicStockUpdater
+    ILogger<AtomicStockUpdater> logger,
+    IBucketAllocator? bucketAllocator = null) : IAtomicStockUpdater
 {
     private const string ReserveSavepointName = "orbit_reserve_stock";
 
@@ -241,7 +242,13 @@ internal sealed class AtomicStockUpdater(
           AND reserved >= @Quantity;
         """;
 
+    public Task<AtomicReserveResult> TryReserveAsync(
+        IReadOnlyCollection<AtomicStockLineRequest> lines,
+        CancellationToken cancellationToken) =>
+        TryReserveAsync(Guid.Empty, lines, cancellationToken);
+
     public async Task<AtomicReserveResult> TryReserveAsync(
+        Guid buyerId,
         IReadOnlyCollection<AtomicStockLineRequest> lines,
         CancellationToken cancellationToken)
     {
@@ -282,17 +289,55 @@ internal sealed class AtomicStockUpdater(
         {
             if (line.Quantity.IsZero)
             {
-                if (useSavepoint)
-                {
-                    await sqlSession.RollbackToSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
-                    await sqlSession.ReleaseSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
-                }
-
+                await RollbackSavepointIfActiveAsync(useSavepoint, cancellationToken).ConfigureAwait(false);
                 return AtomicReserveResult.Failure(
                     StockErrors.InvalidQuantity,
                     line.SkuId,
                     requestedQuantity: 0,
                     availableQuantity: 0);
+            }
+
+            if (bucketAllocator is not null)
+            {
+                ActiveFlashSaleRuleSnapshot? flashSaleRule = await bucketAllocator
+                    .FindActiveRuleAsync(line.SkuId, now, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (flashSaleRule is not null)
+                {
+                    BucketReserveResult bucketResult = await bucketAllocator
+                        .TryReserveAsync(flashSaleRule, buyerId, line.Quantity, now, cancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (!bucketResult.Succeeded)
+                    {
+                        await RollbackSavepointIfActiveAsync(useSavepoint, cancellationToken).ConfigureAwait(false);
+                        Error bucketError = bucketResult.Error ?? StockErrors.InsufficientStock;
+                        activity?.SetTag("orbit.inventory.failed_sku_id", line.SkuId.Value);
+                        activity?.SetTag("orbit.inventory.failure_code", bucketError.Code);
+
+                        return AtomicReserveResult.Failure(
+                            bucketError,
+                            line.SkuId,
+                            line.Quantity.Value,
+                            bucketResult.AvailableQuantity);
+                    }
+
+                    int bucketAvailableAfter = bucketResult.AvailableQuantity;
+                    reserved.Add(new ReservedStockItemSnapshot(
+                        flashSaleRule.StockItemId,
+                        flashSaleRule.StoreId,
+                        flashSaleRule.SkuId,
+                        line.Quantity.Value,
+                        OnHand: bucketResult.Allocated,
+                        ReservedAfter: bucketResult.ReservedAfter,
+                        AvailableBefore: bucketAvailableAfter + line.Quantity.Value,
+                        AvailableAfter: bucketAvailableAfter,
+                        LowStockThreshold: 0,
+                        FlashSaleRuleId: flashSaleRule.RuleId,
+                        FlashSaleBucketId: bucketResult.BucketId));
+                    continue;
+                }
             }
 
             AtomicReserveSqlRow? updated = await sqlSession
@@ -306,11 +351,7 @@ internal sealed class AtomicStockUpdater(
 
             if (updated is null)
             {
-                if (useSavepoint)
-                {
-                    await sqlSession.RollbackToSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
-                    await sqlSession.ReleaseSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
-                }
+                await RollbackSavepointIfActiveAsync(useSavepoint, cancellationToken).ConfigureAwait(false);
 
                 StockDiagnosticSqlRow? diagnostic = await sqlSession
                     .QueryStockDiagnosticAsync(StockDiagnosticSql, line.SkuId.Value, cancellationToken)
@@ -372,8 +413,35 @@ internal sealed class AtomicStockUpdater(
         activity?.SetTag("orbit.inventory.sku_count", lines.Count);
 
         DateTimeOffset now = timeProvider.GetUtcNow();
-        foreach (AtomicStockItemLine line in lines.OrderBy(static l => l.SkuId))
+        foreach (AtomicStockItemLine line in lines
+            .OrderBy(static l => l.SkuId)
+            .ThenBy(static l => l.FlashSaleBucketId?.Value ?? Guid.Empty))
         {
+            if (line.FlashSaleBucketId is not null)
+            {
+                if (bucketAllocator is null)
+                {
+                    return StockErrors.InsufficientReservedStock;
+                }
+
+                Result bucketCommit = await bucketAllocator
+                    .TryCommitAsync(line.FlashSaleBucketId, line.Quantity, now, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (bucketCommit.IsFailure)
+                {
+                    InventoryTelemetry.AtomicStockTransitionRejected(
+                        logger,
+                        "commit_bucket",
+                        line.StockItemId.Value,
+                        line.SkuId.Value,
+                        line.Quantity.Value);
+                    return bucketCommit;
+                }
+
+                continue;
+            }
+
             int affected = await sqlSession
                 .ExecuteConditionalCommitAsync(
                     ConditionalCommitSql,
@@ -413,8 +481,41 @@ internal sealed class AtomicStockUpdater(
         activity?.SetTag("orbit.inventory.sku_count", lines.Count);
 
         DateTimeOffset now = timeProvider.GetUtcNow();
-        foreach (AtomicStockItemLine line in lines.OrderBy(static l => l.SkuId))
+        foreach (AtomicStockItemLine line in lines
+            .OrderBy(static l => l.SkuId)
+            .ThenBy(static l => l.FlashSaleBucketId?.Value ?? Guid.Empty))
         {
+            if (line.FlashSaleBucketId is not null && line.FlashSaleRuleId is not null)
+            {
+                if (bucketAllocator is null)
+                {
+                    return StockErrors.InsufficientReservedStock;
+                }
+
+                Result bucketRelease = await bucketAllocator
+                    .TryReleaseAsync(
+                        line.FlashSaleRuleId,
+                        line.FlashSaleBucketId,
+                        line.BuyerId ?? Guid.Empty,
+                        line.Quantity,
+                        now,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (bucketRelease.IsFailure)
+                {
+                    InventoryTelemetry.AtomicStockTransitionRejected(
+                        logger,
+                        "release_bucket",
+                        line.StockItemId.Value,
+                        line.SkuId.Value,
+                        line.Quantity.Value);
+                    return bucketRelease;
+                }
+
+                continue;
+            }
+
             int affected = await sqlSession
                 .ExecuteConditionalReleaseAsync(
                     ConditionalReleaseSql,
@@ -437,5 +538,16 @@ internal sealed class AtomicStockUpdater(
         }
 
         return Result.Success();
+    }
+
+    private async Task RollbackSavepointIfActiveAsync(bool useSavepoint, CancellationToken cancellationToken)
+    {
+        if (!useSavepoint)
+        {
+            return;
+        }
+
+        await sqlSession.RollbackToSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
+        await sqlSession.ReleaseSavepointAsync(ReserveSavepointName, cancellationToken).ConfigureAwait(false);
     }
 }

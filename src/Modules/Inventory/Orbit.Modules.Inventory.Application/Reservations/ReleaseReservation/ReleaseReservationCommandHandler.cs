@@ -41,7 +41,13 @@ internal sealed class ReleaseReservationCommandHandler(
 
         List<AtomicStockItemLine> lines =
         [
-            .. reservation.Lines.Select(static l => new AtomicStockItemLine(l.StockItemId, l.SkuId, l.Quantity)),
+            .. reservation.Lines.Select(l => new AtomicStockItemLine(
+                l.StockItemId,
+                l.SkuId,
+                l.Quantity,
+                l.FlashSaleRuleId,
+                l.FlashSaleBucketId,
+                reservation.BuyerId)),
         ];
 
         Result stockRelease = await atomicStockUpdater

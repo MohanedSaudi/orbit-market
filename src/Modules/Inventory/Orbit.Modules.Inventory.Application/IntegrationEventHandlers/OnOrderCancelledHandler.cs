@@ -101,7 +101,13 @@ internal sealed class OnOrderCancelledHandler(
     {
         List<AtomicStockItemLine> atomicLines =
         [
-            .. storeLines.Select(static x => new AtomicStockItemLine(x.Line.StockItemId, x.Line.SkuId, x.Line.Quantity)),
+            .. storeLines.Select(x => new AtomicStockItemLine(
+                x.Line.StockItemId,
+                x.Line.SkuId,
+                x.Line.Quantity,
+                x.Line.FlashSaleRuleId,
+                x.Line.FlashSaleBucketId,
+                reservation.BuyerId)),
         ];
 
         Result releaseSql = await atomicStockUpdater
