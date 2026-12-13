@@ -6,10 +6,12 @@ using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
 using Orbit.Modules.Ordering.Application.Orders.ListVendorPickList;
+using Orbit.Modules.Ordering.Application.Returns;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Ordering.Domain.Carts;
 using Orbit.Modules.Ordering.Domain.Checkout;
 using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Ordering.Domain.Returns;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Pricing.Contracts;
 using Orbit.Modules.Pricing.Contracts.Dtos;
@@ -456,5 +458,50 @@ internal sealed class FakeOrderReadRepository(FakeSubOrderRepository subOrders) 
             so.CancelledAt,
             so.CancellationReason,
             so.ShipmentId));
+    }
+}
+
+internal sealed class FakeReturnRequestRepository : IReturnRequestRepository
+{
+    public List<ReturnRequest> Items { get; } = [];
+
+    public Task<ReturnRequest?> GetByIdAsync(ReturnRequestId returnRequestId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(x => x.Id == returnRequestId));
+
+    public Task<ReturnRequest?> GetActiveBySubOrderIdAsync(SubOrderId subOrderId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(x => x.SubOrderId == subOrderId && x.Status != ReturnStatus.Rejected));
+
+    public Task AddAsync(ReturnRequest returnRequest, CancellationToken cancellationToken)
+    {
+        Items.Add(returnRequest);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeReturnReadRepository(FakeReturnRequestRepository writeRepo) : IReturnReadRepository
+{
+    public Task<ReturnRequestResponse?> GetByIdAsync(Guid returnRequestId, CancellationToken cancellationToken)
+    {
+        ReturnRequest? item = writeRepo.Items.FirstOrDefault(x => x.Id.Value == returnRequestId);
+        return Task.FromResult(item is null ? null : ReturnRequestResponseMapper.From(item));
+    }
+
+    public Task<IReadOnlyList<ReturnRequestResponse>> ListVendorReturnsAsync(
+        Guid storeId,
+        string? statusFilter,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ReturnRequestResponse> results =
+        [
+            .. writeRepo.Items
+                .Where(x => x.StoreId == storeId
+                    && (statusFilter is null || string.Equals(x.Status.ToString(), statusFilter, StringComparison.Ordinal)))
+                .OrderByDescending(x => x.RequestedAt)
+                .ThenByDescending(x => x.Id.Value)
+                .Take(limit)
+                .Select(ReturnRequestResponseMapper.From),
+        ];
+        return Task.FromResult(results);
     }
 }

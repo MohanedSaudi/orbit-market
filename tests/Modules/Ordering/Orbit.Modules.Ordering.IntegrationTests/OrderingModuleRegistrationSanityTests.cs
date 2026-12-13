@@ -9,6 +9,7 @@ using Orbit.Modules.Ordering.Application.Carts.GetCart;
 using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.CloseReturnWindows;
+using Orbit.Modules.Ordering.Application.Returns;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Infrastructure;
@@ -42,6 +43,7 @@ public sealed class OrderingModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IPaymentsCheckoutGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICartReadRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IOrderReadRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IReturnReadRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IVendorsStoreGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<IExpiredCartBatchClaimer>());
         Assert.NotNull(scope.ServiceProvider.GetService<ExpireCartsJob>());
@@ -55,6 +57,10 @@ public sealed class OrderingModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.CheckoutStarted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderGroupPlaced));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnRequested));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnApproved));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnRejected));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnCompleted));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnWindowClosed));
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentDelivered));

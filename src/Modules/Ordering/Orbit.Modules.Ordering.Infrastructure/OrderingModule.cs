@@ -15,17 +15,20 @@ using Orbit.Modules.Ordering.Application.Checkout;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.CloseReturnWindows;
 using Orbit.Modules.Ordering.Application.PublicApi;
+using Orbit.Modules.Ordering.Application.Returns;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Domain.Carts;
 using Orbit.Modules.Ordering.Domain.Checkout;
 using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Ordering.Domain.Returns;
 using Orbit.Modules.Ordering.Infrastructure.Carts;
 using Orbit.Modules.Ordering.Infrastructure.Checkout;
 using Orbit.Modules.Ordering.Infrastructure.Gateways;
 using Orbit.Modules.Ordering.Infrastructure.Jobs;
 using Orbit.Modules.Ordering.Infrastructure.Orders;
 using Orbit.Modules.Ordering.Infrastructure.Persistence;
+using Orbit.Modules.Ordering.Infrastructure.Returns;
 
 namespace Orbit.Modules.Ordering.Infrastructure;
 
@@ -67,6 +70,8 @@ public static class OrderingModule
         services.AddTransient<CloseReturnWindowsJob>();
         services.AddScoped<IOrderGroupRepository, OrderGroupRepository>();
         services.AddScoped<ISubOrderRepository, SubOrderRepository>();
+        services.AddScoped<IReturnRequestRepository, ReturnRequestRepository>();
+        services.AddScoped<IReturnReadRepository, DapperReturnReadRepository>();
         services.AddScoped<IVendorStoreStatusRepository, VendorStoreStatusRepository>();
         services.AddScoped<IOrderReadRepository, DapperOrderReadRepository>();
         services.AddScoped<IOrderingOutbox, OrderingOutbox>();
@@ -105,6 +110,10 @@ public static class OrderingModule
         registry.Register<OrderDeliveredIntegrationEvent>(OrderingEventTypes.OrderDelivered, version: 1);
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
         registry.Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, version: 1);
+        registry.Register<ReturnRequestedIntegrationEvent>(OrderingEventTypes.ReturnRequested, version: 1);
+        registry.Register<ReturnApprovedIntegrationEvent>(OrderingEventTypes.ReturnApproved, version: 1);
+        registry.Register<ReturnRejectedIntegrationEvent>(OrderingEventTypes.ReturnRejected, version: 1);
+        registry.Register<ReturnCompletedIntegrationEvent>(OrderingEventTypes.ReturnCompleted, version: 1);
         registry.Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, version: 1);
         registry.Register<OrderCompletedIntegrationEvent>(OrderingEventTypes.OrderCompleted, version: 1);
 
