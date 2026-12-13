@@ -305,4 +305,45 @@ internal static partial class PaymentsApplicationTelemetry
         Guid paymentIntentId,
         long cancelledMinorUnits,
         long totalIntentMinorUnits);
+
+    [LoggerMessage(
+        EventId = 4623,
+        Level = LogLevel.Information,
+        Message = "Posted mirror ledger reversal. ReversalEntryId={ReversalEntryId} ReversedEntryId={ReversedEntryId} AmountMinorUnits={AmountMinorUnits} Currency={CurrencyCode}")]
+    public static partial void LedgerEntryReversed(
+        ILogger logger,
+        Guid reversalEntryId,
+        Guid reversedEntryId,
+        long amountMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4624,
+        Level = LogLevel.Information,
+        Message = "Posted return settlement reversal. ReturnRequestId={ReturnRequestId} SubOrderId={SubOrderId} VendorId={VendorId} JournalEntryId={JournalEntryId} RefundMinorUnits={RefundMinorUnits} CommissionReversalMinorUnits={CommissionReversalMinorUnits} VendorDebitMinorUnits={VendorDebitMinorUnits} Currency={CurrencyCode}")]
+    public static partial void ReturnReversalPosted(
+        ILogger logger,
+        Guid returnRequestId,
+        Guid subOrderId,
+        Guid vendorId,
+        Guid journalEntryId,
+        long refundMinorUnits,
+        long commissionReversalMinorUnits,
+        long vendorDebitMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4625,
+        Level = LogLevel.Information,
+        Message = "Processed ReturnCompleted. ReturnRequestId={ReturnRequestId} SubOrderId={SubOrderId} PaymentIntentId={PaymentIntentId} Mode={Mode} RefundMinorUnits={RefundMinorUnits} CommissionReversalMinorUnits={CommissionReversalMinorUnits} VendorDebitMinorUnits={VendorDebitMinorUnits} Currency={CurrencyCode}")]
+    public static partial void ReturnCompletedProcessed(
+        ILogger logger,
+        Guid returnRequestId,
+        Guid subOrderId,
+        Guid paymentIntentId,
+        string mode,
+        long refundMinorUnits,
+        long commissionReversalMinorUnits,
+        long vendorDebitMinorUnits,
+        string currencyCode);
 }
