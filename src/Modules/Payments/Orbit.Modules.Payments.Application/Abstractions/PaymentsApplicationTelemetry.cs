@@ -281,4 +281,28 @@ internal static partial class PaymentsApplicationTelemetry
         Guid vendorId,
         long incomingVersion,
         long currentVersion);
+
+    [LoggerMessage(
+        EventId = 4621,
+        Level = LogLevel.Information,
+        Message = "Processed LineCancelled for SubOrder={SubOrderId} OrderLine={OrderLineId} PaymentIntentId={PaymentIntentId} Action={Action} Status={Status}")]
+    public static partial void LineCancelledProcessed(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderLineId,
+        Guid paymentIntentId,
+        string action,
+        PaymentStatus status);
+
+    [LoggerMessage(
+        EventId = 4622,
+        Level = LogLevel.Warning,
+        Message = "Deferred auth void for partial LineCancelled. SubOrder={SubOrderId} OrderLine={OrderLineId} PaymentIntentId={PaymentIntentId} CancelledMinorUnits={CancelledMinorUnits} TotalIntentMinorUnits={TotalIntentMinorUnits}")]
+    public static partial void LineCancelledDeferred(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderLineId,
+        Guid paymentIntentId,
+        long cancelledMinorUnits,
+        long totalIntentMinorUnits);
 }

@@ -72,6 +72,9 @@ internal static class OrderUseCaseErrors
     public static readonly Error OrderCancelDenied =
         Error.Forbidden("Ordering.OrderCancelDenied", "Caller is not authorized to cancel this order.");
 
+    public static readonly Error LineCancelDenied =
+        Error.Forbidden("Ordering.LineCancelDenied", "Caller is not authorized to cancel lines on this order.");
+
     public static readonly Error VendorsGatewayUnavailable =
         Error.Failure("Ordering.VendorsGatewayUnavailable", "Store membership verification is temporarily unavailable.");
 }
@@ -191,4 +194,23 @@ internal static partial class OrderTelemetry
         Guid storeId,
         long incomingVersion,
         long currentVersion);
+
+    [LoggerMessage(EventId = 5215, Level = LogLevel.Information,
+        Message = "OrderLine {OrderLineId} on SubOrder {SubOrderId} (OrderGroup {OrderGroupId}, Store {StoreId}, SKU {SkuId}) cancelled by actor {ActorUserId}.")]
+    public static partial void OrderLineCancelled(
+        ILogger logger,
+        Guid orderLineId,
+        Guid subOrderId,
+        Guid orderGroupId,
+        Guid storeId,
+        Guid skuId,
+        Guid actorUserId);
+
+    [LoggerMessage(EventId = 5216, Level = LogLevel.Warning,
+        Message = "Order line cancel denied for SubOrder {SubOrderId}, OrderLine {OrderLineId}, and actor {ActorUserId}.")]
+    public static partial void LineCancelDenied(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderLineId,
+        Guid actorUserId);
 }

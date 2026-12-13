@@ -10,6 +10,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.CancelOrder;
+using Orbit.Modules.Ordering.Application.Orders.CancelOrderLine;
 using Orbit.Modules.Ordering.Application.Orders.ConfirmSubOrder;
 using Orbit.Modules.Ordering.Application.Orders.GetOrderTimeline;
 using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
@@ -50,6 +51,16 @@ internal static class OrderEndpoints
             .RequireAuthorization(OrderingPolicies.Authenticated)
             .WithName("CancelOrder")
             .Produces<CancelOrderResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        ordersGroup.MapPost("/{subOrderId:guid}/lines/{orderLineId:guid}/cancel", CancelOrderLineAsync)
+            .RequireAuthorization(OrderingPolicies.Authenticated)
+            .WithName("CancelOrderLine")
+            .Produces<CancelOrderLineResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -138,6 +149,48 @@ internal static class OrderEndpoints
             .SendAsync(
                 new CancelOrderCommand(
                     subOrderId,
+                    actorUserId,
+                    user.IsInRole("Admin"),
+                    request?.Reason ?? string.Empty),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (result.IsFailure &&
+            string.Equals(
+                result.Error.Code,
+                OrderUseCaseErrors.CannotCancelAfterShipmentErrorCode,
+                StringComparison.Ordinal))
+        {
+            ProblemDetails problem = ProblemDetailsMapper.ToProblemDetails(
+                result.Error,
+                traceId: httpContext.TraceIdentifier,
+                instance: httpContext.Request.Path);
+            problem.Extensions["returnFlowUrl"] = $"/api/v1/ordering/orders/{subOrderId:D}/returns";
+            return Results.Problem(problem);
+        }
+
+        return ToHttpResult(result, httpContext);
+    }
+
+    private static async Task<IResult> CancelOrderLineAsync(
+        Guid subOrderId,
+        Guid orderLineId,
+        CancelOrderRequest? request,
+        ClaimsPrincipal user,
+        IDispatcher dispatcher,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        if (!OrderingClaimsHelper.TryGetUserId(user, out Guid actorUserId))
+        {
+            return OrderingClaimsHelper.UnauthenticatedProblem(httpContext);
+        }
+
+        Result<CancelOrderLineResponse> result = await dispatcher
+            .SendAsync(
+                new CancelOrderLineCommand(
+                    subOrderId,
+                    orderLineId,
                     actorUserId,
                     user.IsInRole("Admin"),
                     request?.Reason ?? string.Empty),
