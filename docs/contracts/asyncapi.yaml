@@ -92,6 +92,14 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/UserSuspendedIntegrationEvent'
+  orbit.inventory/ItemMarkedDamagedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ItemMarkedDamagedIntegrationEvent'
+  orbit.inventory/ItemRestockedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ItemRestockedIntegrationEvent'
   orbit.inventory/ReservationCommittedIntegrationEvent:
     publish:
       message:
@@ -366,6 +374,14 @@ components:
       name: UserSuspendedIntegrationEvent
       payload:
         $ref: '#/components/schemas/UserSuspendedIntegrationEvent'
+    ItemMarkedDamagedIntegrationEvent:
+      name: ItemMarkedDamagedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ItemMarkedDamagedIntegrationEvent'
+    ItemRestockedIntegrationEvent:
+      name: ItemRestockedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ItemRestockedIntegrationEvent'
     ReservationCommittedIntegrationEvent:
       name: ReservationCommittedIntegrationEvent
       payload:
@@ -756,6 +772,34 @@ components:
         OccurredAt: { type: string }
         UserId: { type: string }
         Reason: { type: string }
+    ItemMarkedDamagedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        InspectionResultId: { type: string }
+        DamagedStockEntryId: { type: string }
+        SubOrderId: { type: string }
+        ShipmentId: { type: string }
+        StoreId: { type: string }
+        StockItemId: { type: string }
+        SkuId: { type: string }
+        Quantity: { type: integer }
+        Notes: { type: string }
+    ItemRestockedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        InspectionResultId: { type: string }
+        SubOrderId: { type: string }
+        ShipmentId: { type: string }
+        StoreId: { type: string }
+        StockItemId: { type: string }
+        SkuId: { type: string }
+        Quantity: { type: integer }
+        OnHandAfter: { type: integer }
+        AvailableAfter: { type: integer }
     ReservationCommittedIntegrationEvent:
       type: object
       properties:
