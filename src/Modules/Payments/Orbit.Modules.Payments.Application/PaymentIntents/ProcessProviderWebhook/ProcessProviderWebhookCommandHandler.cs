@@ -15,7 +15,7 @@ internal sealed class ProcessProviderWebhookCommandHandler(
     IProviderWebhookInbox webhookInbox,
     IPaymentIntentRepository paymentIntentRepository,
     PaymentLedgerPoster ledgerPoster,
-    IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>> openChargebackHandler,
+    Func<IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>>> openChargebackHandlerFactory,
     TimeProvider timeProvider,
     ILogger<ProcessProviderWebhookCommandHandler> logger)
     : ICommandHandler<ProcessProviderWebhookCommand, ProcessProviderWebhookResult>
@@ -173,7 +173,7 @@ internal sealed class ProcessProviderWebhookCommandHandler(
                         : webhook.ReasonCode.Trim();
                     string reason = webhook.FailureReason ?? $"Chargeback opened by provider ({webhook.ProviderEventId})";
 
-                    Result<OpenChargebackResponse> opened = await openChargebackHandler
+                    Result<OpenChargebackResponse> opened = await openChargebackHandlerFactory()
                         .HandleAsync(
                             new OpenChargebackCommand(
                                 intent.Id.Value,

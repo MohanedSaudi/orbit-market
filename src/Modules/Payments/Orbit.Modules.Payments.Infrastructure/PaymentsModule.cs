@@ -11,9 +11,11 @@ using OpenTelemetry.Trace;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
+using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.Disputes;
+using Orbit.Modules.Payments.Application.Disputes.OpenChargeback;
 using Orbit.Modules.Payments.Application.Disputes.SupportRefunds;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
@@ -102,6 +104,8 @@ public static class PaymentsModule
         services.AddScoped<IReconciliationReadRepository>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());
         services.AddScoped<PaymentLedgerPoster>();
         services.AddScoped<SupportRefundExecutor>();
+        services.AddScoped<Func<IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>>>>(sp =>
+            () => sp.GetRequiredService<IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>>>());
         services.AddScoped<IPaymentsApi, PaymentsApi>();
         services.AddSingleton<ReconciliationJob>();
 

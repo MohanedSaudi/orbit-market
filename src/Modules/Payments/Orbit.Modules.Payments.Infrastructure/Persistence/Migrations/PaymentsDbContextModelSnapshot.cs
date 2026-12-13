@@ -372,7 +372,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.OwnsOne("Orbit.Modules.Payments.Domain.PaymentIntents.ProviderReference", "ProviderDisputeReference", b1 =>
                         {
-                            b1.Property<Guid>("ChargebackId").HasColumnType("uuid");
+                            b1.Property<Guid>("ChargebackId").HasColumnType("uuid").HasColumnName("id");
                             b1.Property<string>("ProviderName").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("provider_name");
                             b1.Property<string>("TransactionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("provider_dispute_id");
                             b1.HasKey("ChargebackId");
@@ -461,7 +461,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.OwnsOne("Orbit.Modules.Payments.Domain.PaymentIntents.ProviderReference", "RefundProviderReference", b1 =>
                         {
-                            b1.Property<Guid>("SupportRefundRequestId").HasColumnType("uuid");
+                            b1.Property<Guid>("SupportRefundRequestId").HasColumnType("uuid").HasColumnName("id");
                             b1.Property<string>("ProviderName").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("refund_provider_name");
                             b1.Property<string>("TransactionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("refund_provider_transaction_id");
                             b1.HasKey("SupportRefundRequestId");
@@ -477,6 +477,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_support_refund_requests_amount_positive", "refund_amount_minor_units > 0");
                             t.HasCheckConstraint("ck_support_refund_requests_agent_limit_non_negative", "agent_limit_minor_units >= 0");
                         });
+                    b.Navigation("RefundProviderReference");
                 });
 
             modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundAuditEntry", b =>

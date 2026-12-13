@@ -165,7 +165,7 @@ public sealed class ChargebackAndSupportRefundHandlerTests
             new AlwaysAcquireWebhookInbox(),
             intentRepo,
             new PaymentLedgerPoster(accountProvider, journalRepo, clock),
-            openHandler,
+            () => openHandler,
             clock,
             NullLogger<ProcessProviderWebhookCommandHandler>.Instance);
 

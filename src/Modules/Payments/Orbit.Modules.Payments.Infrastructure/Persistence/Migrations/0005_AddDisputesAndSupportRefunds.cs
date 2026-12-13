@@ -34,7 +34,6 @@ internal sealed partial class AddDisputesAndSupportRefunds : Migration
                 evidence_due_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 evidence_submitted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
             },
             constraints: table =>
             {
@@ -98,7 +97,6 @@ internal sealed partial class AddDisputesAndSupportRefunds : Migration
                 refund_provider_transaction_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
             },
             constraints: table =>
             {
