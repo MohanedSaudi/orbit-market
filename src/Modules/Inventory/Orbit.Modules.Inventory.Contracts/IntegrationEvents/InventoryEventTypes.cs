@@ -9,4 +9,6 @@ public static class InventoryEventTypes
     public const string ReservationReleased = "inventory.reservation-released";
     public const string ReservationExpired = "inventory.reservation-expired";
     public const string StockLow = "inventory.stock-low";
+    public const string ItemRestocked = "inventory.item-restocked";
+    public const string ItemMarkedDamaged = "inventory.item-marked-damaged";
 }

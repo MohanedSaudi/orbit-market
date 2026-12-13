@@ -608,6 +608,7 @@
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Domain": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
@@ -629,6 +630,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Application": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Domain": "[1.0.0, )",

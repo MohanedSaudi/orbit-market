@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 using Orbit.Modules.Inventory.Presentation.FlashSales;
+using Orbit.Modules.Inventory.Presentation.Returns;
 using Orbit.Modules.Inventory.Presentation.StockItems;
 
 namespace Orbit.Modules.Inventory.Presentation;
@@ -28,6 +29,8 @@ public static class InventoryEndpoints
         group.MapAdjustStock();
         group.MapConfigureFlashSale();
         group.MapGetFlashSale();
+        group.MapInspectReturnedItem();
+        group.MapGetDamagedStock();
 
         return group;
     }

@@ -49,6 +49,12 @@ internal static partial class InventoryTelemetry
     public static readonly Counter<long> FlashSalePurchaseLimitRejections =
         Meter.CreateCounter<long>("inventory.flash_sales.purchase_limit_rejections", description: "Flash-sale reservation attempts rejected for exceeding per-buyer limit.");
 
+    public static readonly Counter<long> ReturnInspections =
+        Meter.CreateCounter<long>("inventory.returns.inspections", description: "Returned item inspections by condition outcome.");
+
+    public static readonly Counter<long> DamagedStockUnits =
+        Meter.CreateCounter<long>("inventory.returns.damaged_units", description: "Returned units written off to damaged stock bucket.");
+
     [LoggerMessage(
         EventId = 6101,
         Level = LogLevel.Information,
@@ -252,5 +258,44 @@ internal static partial class InventoryTelemetry
         Guid orderGroupId,
         Guid skuId,
         string action,
+        int quantity);
+
+    [LoggerMessage(
+        EventId = 6119,
+        Level = LogLevel.Information,
+        Message = "Recorded ReturnReceived event {EventId} for Shipment {ShipmentId}, SubOrder {SubOrderId} (Store {StoreId}): pending inspection {InspectionResultId}.")]
+    public static partial void ReturnReceivedRecorded(
+        ILogger logger,
+        Guid eventId,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid storeId,
+        Guid inspectionResultId);
+
+    [LoggerMessage(
+        EventId = 6120,
+        Level = LogLevel.Information,
+        Message = "Restocked returned item for SubOrder {SubOrderId} (Inspection {InspectionResultId}, StockItem {StockItemId}, SKU {SkuId}): +{Quantity} unit(s), on-hand={OnHand}, available={Available}.")]
+    public static partial void ReturnedItemRestocked(
+        ILogger logger,
+        Guid subOrderId,
+        Guid inspectionResultId,
+        Guid stockItemId,
+        Guid skuId,
+        int quantity,
+        int onHand,
+        int available);
+
+    [LoggerMessage(
+        EventId = 6121,
+        Level = LogLevel.Warning,
+        Message = "Marked returned item damaged for SubOrder {SubOrderId} (Inspection {InspectionResultId}, DamagedEntry {DamagedStockEntryId}, StockItem {StockItemId}, SKU {SkuId}): {Quantity} unit(s) moved to damaged bucket.")]
+    public static partial void ReturnedItemMarkedDamaged(
+        ILogger logger,
+        Guid subOrderId,
+        Guid inspectionResultId,
+        Guid damagedStockEntryId,
+        Guid stockItemId,
+        Guid skuId,
         int quantity);
 }

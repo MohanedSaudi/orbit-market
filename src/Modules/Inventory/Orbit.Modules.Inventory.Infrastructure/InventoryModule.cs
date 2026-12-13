@@ -15,12 +15,14 @@ using Orbit.Modules.Inventory.Contracts;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations;
+using Orbit.Modules.Inventory.Domain.Returns;
 using Orbit.Modules.Inventory.Domain.StockItems;
 using Orbit.Modules.Inventory.Infrastructure.FlashSales;
 using Orbit.Modules.Inventory.Infrastructure.Jobs;
 using Orbit.Modules.Inventory.Infrastructure.Messaging;
 using Orbit.Modules.Inventory.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Infrastructure.Reservations;
+using Orbit.Modules.Inventory.Infrastructure.Returns;
 using Orbit.Modules.Inventory.Infrastructure.StockItems;
 
 namespace Orbit.Modules.Inventory.Infrastructure;
@@ -60,6 +62,8 @@ public static class InventoryModule
         services.AddScoped<IReservationReadRepository, DapperReservationReadRepository>();
         services.AddScoped<IFlashSaleRuleRepository, FlashSaleRuleRepository>();
         services.AddScoped<IFlashSaleReadRepository, DapperFlashSaleReadRepository>();
+        services.AddScoped<IReturnInspectionRepository, ReturnInspectionRepository>();
+        services.AddScoped<IDamagedStockReadRepository, DapperDamagedStockReadRepository>();
         services.AddScoped<IBucketAllocatorSqlSession, EfCoreBucketAllocatorSqlSession>();
         services.AddScoped<IBucketAllocator, BucketAllocator>();
         services.AddScoped<IAtomicStockSqlSession, EfCoreAtomicStockSqlSession>();
@@ -91,6 +95,8 @@ public static class InventoryModule
         registry.Register<ReservationReleasedIntegrationEvent>(InventoryEventTypes.ReservationReleased, version: 1);
         registry.Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, version: 1);
         registry.Register<StockLowIntegrationEvent>(InventoryEventTypes.StockLow, version: 1);
+        registry.Register<ItemRestockedIntegrationEvent>(InventoryEventTypes.ItemRestocked, version: 1);
+        registry.Register<ItemMarkedDamagedIntegrationEvent>(InventoryEventTypes.ItemMarkedDamaged, version: 1);
         registry.RegisterInventoryConsumedEvents();
 
         return registry;

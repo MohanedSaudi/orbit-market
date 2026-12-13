@@ -38,6 +38,7 @@ public static class OrderingConsumers
         services.AddScoped<IIntegrationEventHandler<ReservationExpiredIntegrationEvent>, OnReservationExpiredHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentDeliveredIntegrationEvent>, OnShipmentDeliveredHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnReceivedIntegrationEvent>, OnReturnReceivedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
 
@@ -81,6 +82,7 @@ public static class OrderingConsumers
             [
                 FulfillmentEventTypes.ShipmentCreated,
                 FulfillmentEventTypes.ShipmentDelivered,
+                FulfillmentEventTypes.ReturnReceived,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<OrderingDbContext>(
@@ -108,6 +110,7 @@ public static class OrderingConsumers
         registry.Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, version: 1);
         registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
         registry.Register<ShipmentDeliveredIntegrationEvent>(FulfillmentEventTypes.ShipmentDelivered, version: 1);
+        registry.Register<ReturnReceivedIntegrationEvent>(FulfillmentEventTypes.ReturnReceived, version: 1);
         registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);
         registry.Register<VendorReinstatedIntegrationEvent>(VendorEventTypes.VendorReinstated, version: 1);
 

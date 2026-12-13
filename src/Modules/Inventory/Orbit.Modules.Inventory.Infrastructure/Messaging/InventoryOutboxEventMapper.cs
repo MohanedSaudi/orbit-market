@@ -2,6 +2,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Domain.Reservations.Events;
+using Orbit.Modules.Inventory.Domain.Returns.Events;
 using Orbit.Modules.Inventory.Domain.StockItems.Events;
 
 namespace Orbit.Modules.Inventory.Infrastructure.Messaging;
@@ -92,6 +93,38 @@ internal sealed class InventoryOutboxEventMapper : IOutboxEventMapper
                     e.OccurredAt,
                     e.ReservationId.Value,
                     e.OrderGroupId),
+                e.Version),
+
+            ItemRestockedDomainEvent e => OutboxEventDescriptor.Create(
+                InventoryEventTypes.ItemRestocked,
+                new ItemRestockedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.InspectionResultId.Value,
+                    e.SubOrderId,
+                    e.ShipmentId,
+                    e.StoreId,
+                    e.StockItemId.Value,
+                    e.SkuId.Value,
+                    e.Quantity,
+                    e.OnHandAfter,
+                    e.AvailableAfter),
+                e.Version),
+
+            ItemMarkedDamagedDomainEvent e => OutboxEventDescriptor.Create(
+                InventoryEventTypes.ItemMarkedDamaged,
+                new ItemMarkedDamagedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.InspectionResultId.Value,
+                    e.DamagedStockEntryId.Value,
+                    e.SubOrderId,
+                    e.ShipmentId,
+                    e.StoreId,
+                    e.StockItemId.Value,
+                    e.SkuId.Value,
+                    e.Quantity,
+                    e.Notes),
                 e.Version),
 
             _ => null,

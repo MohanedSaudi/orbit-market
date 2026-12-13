@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Application.IntegrationEventHandlers;
 using Orbit.Modules.Inventory.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
@@ -20,6 +21,8 @@ public static class InventoryConsumers
 
     public const string VendorsQueueName = "inventory.on-vendors";
 
+    public const string FulfillmentQueueName = "inventory.on-fulfillment";
+
     public static IServiceCollection AddInventoryConsumers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -30,6 +33,7 @@ public static class InventoryConsumers
         services.AddScoped<IIntegrationEventHandler<LineCancelledIntegrationEvent>, OnLineCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnReceivedIntegrationEvent>, OnReturnReceivedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<InventoryDbContext>(
             queueName: CatalogQueueName,
@@ -64,6 +68,16 @@ public static class InventoryConsumers
                 VendorEventTypes.VendorReinstated,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<InventoryDbContext>(
+            queueName: FulfillmentQueueName,
+            consumerModule: ModuleName,
+            schema: InventoryDbContext.SchemaName,
+            publisherModule: "fulfillment",
+            routingKeys:
+            [
+                FulfillmentEventTypes.ReturnReceived,
+            ]));
+
         return services;
     }
 
@@ -78,6 +92,7 @@ public static class InventoryConsumers
         registry.Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, version: 1);
         registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);
         registry.Register<VendorReinstatedIntegrationEvent>(VendorEventTypes.VendorReinstated, version: 1);
+        registry.Register<ReturnReceivedIntegrationEvent>(FulfillmentEventTypes.ReturnReceived, version: 1);
 
         return registry;
     }
