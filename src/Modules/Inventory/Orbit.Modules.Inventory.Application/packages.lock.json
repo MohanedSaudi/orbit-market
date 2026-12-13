@@ -15,6 +15,9 @@
       "orbit.modules.catalog.contracts": {
         "type": "Project"
       },
+      "orbit.modules.fulfillment.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.inventory.contracts": {
         "type": "Project"
       },
