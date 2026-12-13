@@ -1,6 +1,7 @@
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Payments.Domain.Disputes.Events;
 using Orbit.Modules.Payments.Domain.Ledger.Events;
 using Orbit.Modules.Payments.Domain.PaymentIntents.Events;
 using Orbit.Modules.Payments.Domain.Reconciliation.Events;
@@ -144,6 +145,24 @@ internal sealed class PaymentsOutboxEventMapper : IOutboxEventMapper
                     e.LedgerNetMinorUnits,
                     e.ProviderNetMinorUnits,
                     e.TotalAbsoluteVarianceMinorUnits),
+                e.Version),
+
+            ChargebackOpenedDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.ChargebackOpened,
+                new ChargebackOpenedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ChargebackId.Value,
+                    e.PaymentIntentId.Value,
+                    e.OrderGroupId,
+                    e.SubOrderId,
+                    e.VendorId,
+                    e.DisputedAmount.MinorUnits,
+                    e.DisputedAmount.Currency.Code,
+                    e.ProviderDisputeReference.ProviderName,
+                    e.ProviderDisputeReference.TransactionId,
+                    e.ReasonCode,
+                    e.Reason),
                 e.Version),
 
             _ => null,

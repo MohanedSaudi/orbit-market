@@ -112,6 +112,11 @@ internal static partial class OrderTelemetry
         unit: "{event}",
         description: "Number of VendorSuspended/VendorReinstated events processed in Ordering.");
 
+    public static readonly Counter<long> ChargebackFlagsCounter = Meter.CreateCounter<long>(
+        "orbit.ordering.sub_orders.chargeback_flags",
+        unit: "{sub_order}",
+        description: "Number of sub-orders flagged for review due to ChargebackOpened events.");
+
     [LoggerMessage(EventId = 5201, Level = LogLevel.Information,
         Message = "SubOrder {SubOrderId} for Store {StoreId} confirmed by actor {ActorUserId}.")]
     public static partial void SubOrderConfirmed(ILogger logger, Guid subOrderId, Guid storeId, Guid actorUserId);
@@ -213,4 +218,22 @@ internal static partial class OrderTelemetry
         Guid subOrderId,
         Guid orderLineId,
         Guid actorUserId);
+
+    [LoggerMessage(EventId = 5217, Level = LogLevel.Warning,
+        Message = "Flagged SubOrder {SubOrderId} for review due to Chargeback {ChargebackId} ({DisputedAmountMinorUnits} {CurrencyCode}, event {EventId}).")]
+    public static partial void SubOrderFlaggedForChargeback(
+        ILogger logger,
+        Guid subOrderId,
+        Guid chargebackId,
+        long disputedAmountMinorUnits,
+        string currencyCode,
+        Guid eventId);
+
+    [LoggerMessage(EventId = 5218, Level = LogLevel.Warning,
+        Message = "ChargebackOpened event {EventId} (Chargeback {ChargebackId}) referenced unknown SubOrder {SubOrderId}; ignored idempotently.")]
+    public static partial void ChargebackSubOrderMissing(
+        ILogger logger,
+        Guid subOrderId,
+        Guid chargebackId,
+        Guid eventId);
 }

@@ -13,6 +13,8 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Disputes;
+using Orbit.Modules.Payments.Application.Disputes.SupportRefunds;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
 using Orbit.Modules.Payments.Application.Payouts;
@@ -20,10 +22,12 @@ using Orbit.Modules.Payments.Application.PublicApi;
 using Orbit.Modules.Payments.Application.Reconciliation;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Domain.Reconciliation;
+using Orbit.Modules.Payments.Infrastructure.Disputes;
 using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Messaging;
@@ -55,12 +59,14 @@ public static class PaymentsModule
             services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
             services.Configure<PayoutOptions>(configuration.GetSection(PayoutOptions.SectionName));
             services.Configure<ReconciliationOptions>(configuration.GetSection(ReconciliationOptions.SectionName));
+            services.Configure<DisputeOptions>(configuration.GetSection(DisputeOptions.SectionName));
         }
         else
         {
             services.AddOptions<PaymentsOptions>();
             services.AddOptions<PayoutOptions>();
             services.AddOptions<ReconciliationOptions>();
+            services.AddOptions<DisputeOptions>();
         }
 
         services.AddDbContext<PaymentsDbContext>(options =>
@@ -81,16 +87,21 @@ public static class PaymentsModule
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
         services.AddScoped<IVendorPayoutHoldRepository, VendorPayoutHoldRepository>();
         services.AddScoped<IReconciliationRunRepository, ReconciliationRunRepository>();
+        services.AddScoped<IChargebackRepository, ChargebackRepository>();
+        services.AddScoped<ISupportRefundRequestRepository, SupportRefundRequestRepository>();
         services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
         services.AddScoped<PlatformLedgerAccountProvider>();
         services.AddScoped<IPlatformLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ISettlementLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
+        services.AddScoped<IDisputeLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
         services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
+        services.AddScoped<IDisputeReadRepository, DapperDisputeReadRepository>();
         services.AddScoped<DapperReconciliationReadRepository>();
         services.AddScoped<IReconciliationLedgerReader>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());
         services.AddScoped<IReconciliationReadRepository>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());
         services.AddScoped<PaymentLedgerPoster>();
+        services.AddScoped<SupportRefundExecutor>();
         services.AddScoped<IPaymentsApi, PaymentsApi>();
         services.AddSingleton<ReconciliationJob>();
 
@@ -145,6 +156,7 @@ public static class PaymentsModule
         registry.Register<VendorBalanceCreditedIntegrationEvent>(PaymentsEventTypes.VendorBalanceCredited, version: 1);
         registry.Register<LedgerReversalPostedIntegrationEvent>(PaymentsEventTypes.LedgerReversalPosted, version: 1);
         registry.Register<ReconciliationDiscrepancyFoundIntegrationEvent>(PaymentsEventTypes.ReconciliationDiscrepancyFound, version: 1);
+        registry.Register<ChargebackOpenedIntegrationEvent>(PaymentsEventTypes.ChargebackOpened, version: 1);
         registry.RegisterPaymentsConsumedEvents();
 
         return registry;

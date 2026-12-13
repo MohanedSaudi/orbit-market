@@ -9,6 +9,7 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
     public const int DefaultReturnWindowDays = 14;
     public const int MaxReviewFlagReasonLength = 500;
     public const string VendorSuspendedFlagPrefix = "VendorSuspended:";
+    public const string ChargebackOpenedFlagPrefix = "ChargebackOpened:";
 
     private readonly List<OrderLine> _lines = [];
 
@@ -539,6 +540,36 @@ internal sealed class SubOrder : AggregateRoot<SubOrderId>
         }
 
         string trimmed = string.IsNullOrWhiteSpace(reason) ? "Flagged for review." : reason.Trim();
+        if (trimmed.Length > MaxReviewFlagReasonLength)
+        {
+            trimmed = trimmed[..MaxReviewFlagReasonLength];
+        }
+
+        if (IsFlaggedForReview && string.Equals(ReviewFlagReason, trimmed, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        IsFlaggedForReview = true;
+        ReviewFlagReason = trimmed;
+        ReviewFlaggedAt = now;
+        UpdatedAt = now;
+        return true;
+    }
+
+    public bool FlagForChargeback(string reason, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        string trimmed = string.IsNullOrWhiteSpace(reason)
+            ? $"{ChargebackOpenedFlagPrefix} Chargeback opened."
+            : reason.Trim();
+        if (!trimmed.StartsWith(ChargebackOpenedFlagPrefix, StringComparison.Ordinal))
+        {
+            trimmed = $"{ChargebackOpenedFlagPrefix} {trimmed}";
+        }
+
         if (trimmed.Length > MaxReviewFlagReasonLength)
         {
             trimmed = trimmed[..MaxReviewFlagReasonLength];

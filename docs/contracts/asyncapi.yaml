@@ -196,6 +196,10 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/ReturnWindowClosedIntegrationEvent'
+  orbit.payments/ChargebackOpenedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ChargebackOpenedIntegrationEvent'
   orbit.payments/CommissionChargedIntegrationEvent:
     publish:
       message:
@@ -478,6 +482,10 @@ components:
       name: ReturnWindowClosedIntegrationEvent
       payload:
         $ref: '#/components/schemas/ReturnWindowClosedIntegrationEvent'
+    ChargebackOpenedIntegrationEvent:
+      name: ChargebackOpenedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ChargebackOpenedIntegrationEvent'
     CommissionChargedIntegrationEvent:
       name: CommissionChargedIntegrationEvent
       payload:
@@ -1045,6 +1053,22 @@ components:
         StoreId: { type: string }
         TotalMinorUnits: { type: integer }
         CurrencyCode: { type: string }
+    ChargebackOpenedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ChargebackId: { type: string }
+        PaymentIntentId: { type: string }
+        OrderGroupId: { type: string }
+        SubOrderId: { type: string }
+        VendorId: { type: string }
+        DisputedAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        ProviderName: { type: string }
+        ProviderDisputeId: { type: string }
+        ReasonCode: { type: string }
+        Reason: { type: string }
     CommissionChargedIntegrationEvent:
       type: object
       properties:

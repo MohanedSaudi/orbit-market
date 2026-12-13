@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Disputes;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
@@ -17,7 +18,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Ledger;
 internal sealed class PlatformLedgerAccountProvider(
     ILedgerAccountRepository ledgerAccountRepository,
     PaymentsDbContext dbContext,
-    TimeProvider timeProvider) : IPlatformLedgerAccountProvider, ISettlementLedgerAccountProvider
+    TimeProvider timeProvider) : IPlatformLedgerAccountProvider, ISettlementLedgerAccountProvider, IDisputeLedgerAccountProvider
 {
     private const string InsertIfMissingSql = """
         INSERT INTO payments.ledger_accounts (
@@ -56,6 +57,12 @@ internal sealed class PlatformLedgerAccountProvider(
 
     public static string VendorPayableCode(Guid vendorId, string currencyCode) =>
         $"LIABILITY:VENDOR_PAYABLE:{vendorId:N}:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string ChargebackHoldCode(string currencyCode) =>
+        $"LIABILITY:CHARGEBACK_HOLD:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string GoodwillExpenseCode(string currencyCode) =>
+        $"EXPENSE:GOODWILL_REFUND:{currencyCode.Trim()}".ToUpperInvariant();
 
     public async Task<PlatformLedgerAccounts> GetCaptureAndRefundAccountsAsync(
         Currency currency,
@@ -118,6 +125,52 @@ internal sealed class PlatformLedgerAccountProvider(
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new SettlementLedgerAccounts(escrowId, commissionRevenueId, vendorPayableId);
+    }
+
+    public async Task<DisputeLedgerAccounts> GetDisputeAccountsAsync(
+        Guid vendorId,
+        Currency currency,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        if (vendorId == Guid.Empty)
+        {
+            throw new ArgumentException("Vendor identifier cannot be empty.", nameof(vendorId));
+        }
+
+        LedgerAccountId platformCashId = await EnsureAccountAsync(
+            code: PlatformCashCode(currency.Code),
+            name: $"Platform Cash ({currency.Code})",
+            accountType: AccountType.Asset,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId vendorPayableId = await EnsureAccountAsync(
+            code: VendorPayableCode(vendorId, currency.Code),
+            name: $"Vendor Payable {vendorId:D} ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: vendorId,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId chargebackHoldId = await EnsureAccountAsync(
+            code: ChargebackHoldCode(currency.Code),
+            name: $"Chargeback Dispute Hold Liability ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId goodwillExpenseId = await EnsureAccountAsync(
+            code: GoodwillExpenseCode(currency.Code),
+            name: $"Platform Goodwill Refund Expense ({currency.Code})",
+            accountType: AccountType.Expense,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new DisputeLedgerAccounts(platformCashId, vendorPayableId, chargebackHoldId, goodwillExpenseId);
     }
 
     private async Task<LedgerAccountId> EnsureAccountAsync(

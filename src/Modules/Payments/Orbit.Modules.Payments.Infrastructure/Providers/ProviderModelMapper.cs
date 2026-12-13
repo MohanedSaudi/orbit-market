@@ -171,6 +171,27 @@ internal static class ProviderModelMapper
             ? parsed
             : fallbackOccurredAtUtc;
 
+        Guid? subOrderId = !string.IsNullOrWhiteSpace(payload.Obj.SubOrderId)
+            && Guid.TryParse(payload.Obj.SubOrderId, out Guid parsedSubOrderId)
+            && parsedSubOrderId != Guid.Empty
+            ? parsedSubOrderId
+            : null;
+
+        Guid? vendorId = !string.IsNullOrWhiteSpace(payload.Obj.VendorId)
+            && Guid.TryParse(payload.Obj.VendorId, out Guid parsedVendorId)
+            && parsedVendorId != Guid.Empty
+            ? parsedVendorId
+            : null;
+
+        DateTimeOffset? evidenceDueAt = !string.IsNullOrWhiteSpace(payload.Obj.EvidenceDueAt)
+            && DateTimeOffset.TryParse(
+                payload.Obj.EvidenceDueAt,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out DateTimeOffset parsedDueAt)
+            ? parsedDueAt
+            : null;
+
         return Result.Success(new VerifiedProviderWebhook(
             ProviderEventId: payload.EventId.Trim(),
             EventType: eventType,
@@ -180,7 +201,11 @@ internal static class ProviderModelMapper
             AmountMinorUnits: payload.Obj.AmountCents,
             CurrencyCode: payload.Obj.Currency.Trim().ToUpperInvariant(),
             OccurredAtUtc: occurredAt,
-            FailureReason: string.IsNullOrWhiteSpace(payload.Obj.FailureReason) ? null : payload.Obj.FailureReason.Trim()));
+            FailureReason: string.IsNullOrWhiteSpace(payload.Obj.FailureReason) ? null : payload.Obj.FailureReason.Trim(),
+            SubOrderId: subOrderId,
+            VendorId: vendorId,
+            ReasonCode: string.IsNullOrWhiteSpace(payload.Obj.ReasonCode) ? null : payload.Obj.ReasonCode.Trim(),
+            EvidenceDueAtUtc: evidenceDueAt));
     }
 
     private static bool TryMapEventType(string? rawType, out ProviderWebhookEventType eventType)
@@ -201,6 +226,9 @@ internal static class ProviderModelMapper
                 return true;
             case "refunded" or "refund":
                 eventType = ProviderWebhookEventType.Refunded;
+                return true;
+            case "chargeback" or "chargeback_opened" or "dispute.opened":
+                eventType = ProviderWebhookEventType.ChargebackOpened;
                 return true;
             default:
                 eventType = default;
@@ -256,5 +284,9 @@ internal static class ProviderModelMapper
         [property: JsonPropertyName("special_reference")] string? SpecialReference,
         [property: JsonPropertyName("amount_cents")] long AmountCents,
         [property: JsonPropertyName("currency")] string? Currency,
-        [property: JsonPropertyName("failure_reason")] string? FailureReason);
+        [property: JsonPropertyName("failure_reason")] string? FailureReason,
+        [property: JsonPropertyName("sub_order_id")] string? SubOrderId = null,
+        [property: JsonPropertyName("vendor_id")] string? VendorId = null,
+        [property: JsonPropertyName("reason_code")] string? ReasonCode = null,
+        [property: JsonPropertyName("evidence_due_at")] string? EvidenceDueAt = null);
 }

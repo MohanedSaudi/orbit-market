@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Disputes.OpenChargeback;
+using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 
 namespace Orbit.Modules.Payments.Application.PaymentIntents.ProcessProviderWebhook;
@@ -13,6 +15,7 @@ internal sealed class ProcessProviderWebhookCommandHandler(
     IProviderWebhookInbox webhookInbox,
     IPaymentIntentRepository paymentIntentRepository,
     PaymentLedgerPoster ledgerPoster,
+    IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>> openChargebackHandler,
     TimeProvider timeProvider,
     ILogger<ProcessProviderWebhookCommandHandler> logger)
     : ICommandHandler<ProcessProviderWebhookCommand, ProcessProviderWebhookResult>
@@ -151,6 +154,41 @@ internal sealed class ProcessProviderWebhookCommandHandler(
                         ledgerKey,
                         reason,
                         cancellationToken).ConfigureAwait(false);
+                }
+
+            case ProviderWebhookEventType.ChargebackOpened:
+                {
+                    if (!webhook.SubOrderId.HasValue || webhook.SubOrderId.Value == Guid.Empty)
+                    {
+                        return DisputeErrors.InvalidSubOrderId;
+                    }
+
+                    if (!webhook.VendorId.HasValue || webhook.VendorId.Value == Guid.Empty)
+                    {
+                        return DisputeErrors.InvalidVendorId;
+                    }
+
+                    string reasonCode = string.IsNullOrWhiteSpace(webhook.ReasonCode)
+                        ? "provider_chargeback"
+                        : webhook.ReasonCode.Trim();
+                    string reason = webhook.FailureReason ?? $"Chargeback opened by provider ({webhook.ProviderEventId})";
+
+                    Result<OpenChargebackResponse> opened = await openChargebackHandler
+                        .HandleAsync(
+                            new OpenChargebackCommand(
+                                intent.Id.Value,
+                                webhook.SubOrderId.Value,
+                                webhook.VendorId.Value,
+                                webhook.ProviderName,
+                                webhook.ProviderTransactionId,
+                                amount.MinorUnits,
+                                amount.Currency.Code,
+                                reasonCode,
+                                reason,
+                                webhook.EvidenceDueAtUtc),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    return opened.IsFailure ? opened.Error : Result.Success();
                 }
 
             default:

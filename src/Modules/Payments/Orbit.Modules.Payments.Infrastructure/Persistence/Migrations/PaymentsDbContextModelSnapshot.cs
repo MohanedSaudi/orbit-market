@@ -20,6 +20,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             BuildVendorBankAccountsModel(modelBuilder);
             BuildReconciliationModel(modelBuilder);
             BuildVendorPayoutHoldsModel(modelBuilder);
+            BuildDisputesModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -340,6 +341,179 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.HasKey("VendorId");
                     b.HasIndex("IsHeld").HasDatabaseName("ix_vendor_payout_holds_is_held");
                     b.ToTable("vendor_payout_holds", "payments");
+                });
+        }
+
+        internal static void BuildDisputesModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.Chargeback", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("EvidenceDueAt").HasColumnType("timestamp with time zone").HasColumnName("evidence_due_at");
+                    b.Property<DateTimeOffset?>("EvidenceSubmittedAt").HasColumnType("timestamp with time zone").HasColumnName("evidence_submitted_at");
+                    b.Property<Guid?>("HoldJournalEntryId").HasColumnType("uuid").HasColumnName("hold_journal_entry_id");
+                    b.Property<DateTimeOffset>("OpenedAt").HasColumnType("timestamp with time zone").HasColumnName("opened_at");
+                    b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
+                    b.Property<Guid>("PaymentIntentId").HasColumnType("uuid").HasColumnName("payment_intent_id");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("reason");
+                    b.Property<string>("ReasonCode").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("reason_code");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<Guid>("SubOrderId").HasColumnType("uuid").HasColumnName("sub_order_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.ComplexProperty<Dictionary<string, object>>("DisputedAmount", "Orbit.Modules.Payments.Domain.Disputes.Chargeback.DisputedAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("disputed_amount_minor_units");
+                        });
+
+                    b.OwnsOne("Orbit.Modules.Payments.Domain.PaymentIntents.ProviderReference", "ProviderDisputeReference", b1 =>
+                        {
+                            b1.Property<Guid>("ChargebackId").HasColumnType("uuid");
+                            b1.Property<string>("ProviderName").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("provider_name");
+                            b1.Property<string>("TransactionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("provider_dispute_id");
+                            b1.HasKey("ChargebackId");
+                            b1.HasIndex("ProviderName", "TransactionId").IsUnique().HasDatabaseName("ux_chargebacks_provider_dispute");
+                            b1.ToTable("chargebacks", "payments");
+                            b1.WithOwner().HasForeignKey("ChargebackId");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("PaymentIntentId").HasDatabaseName("ix_chargebacks_payment_intent_id");
+                    b.HasIndex("SubOrderId").HasDatabaseName("ix_chargebacks_sub_order_id");
+                    b.HasIndex("OpenedAt", "Id").HasDatabaseName("ix_chargebacks_opened_at_id");
+                    b.ToTable("chargebacks", "payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_chargebacks_disputed_amount_positive", "disputed_amount_minor_units > 0");
+                        });
+                    b.Navigation("ProviderDisputeReference").IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.Evidence", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<Guid>("ChargebackId").HasColumnType("uuid").HasColumnName("chargeback_id");
+                    b.Property<string>("DocumentUri").HasMaxLength(1024).HasColumnType("character varying(1024)").HasColumnName("document_uri");
+                    b.Property<string>("EvidenceType").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("evidence_type");
+                    b.Property<DateTimeOffset>("SubmittedAt").HasColumnType("timestamp with time zone").HasColumnName("submitted_at");
+                    b.Property<Guid>("SubmittedBy").HasColumnType("uuid").HasColumnName("submitted_by");
+                    b.Property<string>("Summary").IsRequired().HasMaxLength(2000).HasColumnType("character varying(2000)").HasColumnName("summary");
+
+                    b.HasKey("Id");
+                    b.HasIndex("ChargebackId").HasDatabaseName("ix_chargeback_evidences_chargeback_id");
+                    b.ToTable("chargeback_evidences", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.Evidence", b =>
+                {
+                    b.HasOne("Orbit.Modules.Payments.Domain.Disputes.Chargeback", null)
+                        .WithMany("Evidences")
+                        .HasForeignKey("ChargebackId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.Chargeback", b =>
+                {
+                    b.Navigation("Evidences");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("ApprovedAt").HasColumnType("timestamp with time zone").HasColumnName("approved_at");
+                    b.Property<Guid?>("ApprovedBy").HasColumnType("uuid").HasColumnName("approved_by");
+                    b.Property<string>("ApprovedByRole").HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("approved_by_role");
+                    b.Property<Guid>("BuyerId").HasColumnType("uuid").HasColumnName("buyer_id");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("FundingSource").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("funding_source");
+                    b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
+                    b.Property<Guid>("PaymentIntentId").HasColumnType("uuid").HasColumnName("payment_intent_id");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("reason");
+                    b.Property<Guid?>("RefundJournalEntryId").HasColumnType("uuid").HasColumnName("refund_journal_entry_id");
+                    b.Property<DateTimeOffset?>("RejectedAt").HasColumnType("timestamp with time zone").HasColumnName("rejected_at");
+                    b.Property<Guid?>("RejectedBy").HasColumnType("uuid").HasColumnName("rejected_by");
+                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("rejection_reason");
+                    b.Property<Guid>("RequestedBy").HasColumnType("uuid").HasColumnName("requested_by");
+                    b.Property<string>("RequestedByRole").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("requested_by_role");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<Guid>("SubOrderId").HasColumnType("uuid").HasColumnName("sub_order_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.ComplexProperty<Dictionary<string, object>>("AgentLimitAtRequest", "Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest.AgentLimitAtRequest#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("agent_limit_currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("agent_limit_minor_units");
+                        });
+
+                    b.ComplexProperty<Dictionary<string, object>>("RefundAmount", "Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest.RefundAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("refund_amount_minor_units");
+                        });
+
+                    b.OwnsOne("Orbit.Modules.Payments.Domain.PaymentIntents.ProviderReference", "RefundProviderReference", b1 =>
+                        {
+                            b1.Property<Guid>("SupportRefundRequestId").HasColumnType("uuid");
+                            b1.Property<string>("ProviderName").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("refund_provider_name");
+                            b1.Property<string>("TransactionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("refund_provider_transaction_id");
+                            b1.HasKey("SupportRefundRequestId");
+                            b1.ToTable("support_refund_requests", "payments");
+                            b1.WithOwner().HasForeignKey("SupportRefundRequestId");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("SubOrderId").HasDatabaseName("ix_support_refund_requests_sub_order_id");
+                    b.HasIndex("CreatedAt", "Id").HasDatabaseName("ix_support_refund_requests_created_at_id");
+                    b.ToTable("support_refund_requests", "payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_support_refund_requests_amount_positive", "refund_amount_minor_units > 0");
+                            t.HasCheckConstraint("ck_support_refund_requests_agent_limit_non_negative", "agent_limit_minor_units >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<string>("Action").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("action");
+                    b.Property<Guid>("ActorId").HasColumnType("uuid").HasColumnName("actor_id");
+                    b.Property<string>("ActorRole").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("actor_role");
+                    b.Property<string>("FundingSource").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("funding_source");
+                    b.Property<string>("Note").IsRequired().HasMaxLength(1000).HasColumnType("character varying(1000)").HasColumnName("note");
+                    b.Property<DateTimeOffset>("OccurredAt").HasColumnType("timestamp with time zone").HasColumnName("occurred_at");
+                    b.Property<Guid>("SupportRefundRequestId").HasColumnType("uuid").HasColumnName("support_refund_request_id");
+
+                    b.ComplexProperty<Dictionary<string, object>>("Amount", "Orbit.Modules.Payments.Domain.Disputes.SupportRefundAuditEntry.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("amount_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("SupportRefundRequestId", "OccurredAt").HasDatabaseName("ix_support_refund_audit_entries_request_occurred_at");
+                    b.ToTable("support_refund_audit_entries", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundAuditEntry", b =>
+                {
+                    b.HasOne("Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest", null)
+                        .WithMany("AuditEntries")
+                        .HasForeignKey("SupportRefundRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest", b =>
+                {
+                    b.Navigation("AuditEntries");
                 });
         }
     }

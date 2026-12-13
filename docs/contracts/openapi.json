@@ -1054,6 +1054,138 @@
         }
       }
     },
+    "/api/v1/payments/disputes/chargebacks": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_disputes_chargebacks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/disputes/chargebacks/{chargebackId}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "get_api_v1_payments_disputes_chargebacks_chargebackId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/disputes/chargebacks/{chargebackId}/evidence": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_disputes_chargebacks_chargebackId_evidence",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/disputes/support-refunds": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_disputes_support-refunds",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/disputes/support-refunds/{supportRefundRequestId}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "get_api_v1_payments_disputes_support-refunds_supportRefundRequestId",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/disputes/support-refunds/{supportRefundRequestId}/decision": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_disputes_support-refunds_supportRefundRequestId_decision",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/api/v1/payments/ledger/trial-balance": {
       "get": {
         "tags": [

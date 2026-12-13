@@ -12,6 +12,7 @@ using Orbit.BuildingBlocks.Application.Errors;
 using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Payouts;
+using Orbit.Modules.Payments.Presentation.Disputes;
 using Orbit.Modules.Payments.Presentation.Ledger;
 using Orbit.Modules.Payments.Presentation.Payouts;
 using Orbit.Modules.Payments.Presentation.Reconciliation;
@@ -26,6 +27,9 @@ public static class PaymentsPolicies
     public const string FinanceOfficer = "Payments.FinanceOfficer";
     public const string VendorBankDetailsStepUp = "Payments.VendorBankDetailsStepUp";
     public const string AdminOnly = "Admin";
+    public const string SupportAgent = "Payments.SupportAgent";
+    public const string SupportRefundApprover = "Payments.SupportRefundApprover";
+    public const string DisputeOperator = "Payments.DisputeOperator";
 }
 
 internal static class PaymentsClaimsHelper
@@ -113,7 +117,10 @@ public static class PaymentsAuthorizationExtensions
                     .RequireRole("VendorOwner")
                     .AddRequirements(new PaymentsVendorOwnerRequirement())
                     .RequireStepUpMfa(minimumAcr, maxAgeSeconds))
-            .AddPolicy(PaymentsPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
+            .AddPolicy(PaymentsPolicies.AdminOnly, policy => policy.RequireRole("Admin"))
+            .AddPolicy(PaymentsPolicies.SupportAgent, policy => policy.RequireRole("Support", "SeniorSupport", "Admin"))
+            .AddPolicy(PaymentsPolicies.SupportRefundApprover, policy => policy.RequireRole("SeniorSupport", "Finance", "Admin"))
+            .AddPolicy(PaymentsPolicies.DisputeOperator, policy => policy.RequireRole("Support", "SeniorSupport", "Finance", "Admin"));
 
         return services;
     }
@@ -136,6 +143,7 @@ public static class PaymentsEndpoints
         group.MapExportVendorPayoutsEndpoint();
         group.MapGetTrialBalanceEndpoint();
         group.MapGetReconciliationReportEndpoint();
+        group.MapDisputeEndpoints();
 
         return group;
     }
