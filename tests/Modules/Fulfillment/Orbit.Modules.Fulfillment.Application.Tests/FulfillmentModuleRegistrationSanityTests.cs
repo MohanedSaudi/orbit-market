@@ -6,9 +6,11 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Fulfillment.Application.Abstractions;
+using Orbit.Modules.Fulfillment.Application.Shipments.CreateReturnShipment;
 using Orbit.Modules.Fulfillment.Application.Shipments.CreateShipment;
 using Orbit.Modules.Fulfillment.Application.Shipments.ListVendorShipments;
 using Orbit.Modules.Fulfillment.Application.Shipments.ProcessCourierWebhook;
+using Orbit.Modules.Fulfillment.Application.Shipments.ReceiveReturn;
 using Orbit.Modules.Fulfillment.Application.Shipments.TrackShipment;
 using Orbit.Modules.Fulfillment.Contracts;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
@@ -45,10 +47,13 @@ public sealed class FulfillmentModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<ICourierGatewayFactory>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICourierWebhookVerifier>());
         Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<CreateShipmentCommand, Result<CreateShipmentResponse>>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<CreateReturnShipmentCommand, Result<CreateReturnShipmentResponse>>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<ReceiveReturnCommand, Result<ReceiveReturnResponse>>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<ProcessCourierWebhookCommand, Result<ProcessCourierWebhookResult>>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<TrackShipmentQuery, Result<TrackShipmentResponse>>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IRequestHandler<ListVendorShipmentsQuery, Result<ListVendorShipmentsResponse>>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<ReturnApprovedIntegrationEvent>>());
 
         ICourierGatewayFactory courierFactory = scope.ServiceProvider.GetRequiredService<ICourierGatewayFactory>();
         Assert.True(courierFactory.Resolve("BOSTA").IsSuccess);
@@ -82,6 +87,7 @@ public sealed class FulfillmentModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ReturnShipmentCreated));
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ReturnReceived));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderConfirmed));
+        Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnApproved));
     }
 
     private sealed class NoOpOrderingApi : IOrderingApi

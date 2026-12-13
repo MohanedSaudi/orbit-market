@@ -82,4 +82,37 @@ internal static partial class FulfillmentApplicationTelemetry
         string carrierCode,
         string status,
         string errorCode);
+
+    [LoggerMessage(
+        EventId = 6106,
+        Level = LogLevel.Information,
+        Message = "Created return Shipment {ShipmentId} for SubOrder {SubOrderId} (Store {StoreId}, Carrier {CarrierCode}, ManualFallback={IsManualFallback}).")]
+    public static partial void ReturnShipmentCreated(
+        ILogger logger,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid storeId,
+        string carrierCode,
+        bool isManualFallback);
+
+    [LoggerMessage(
+        EventId = 6107,
+        Level = LogLevel.Information,
+        Message = "Skipped ReturnApproved event {EventId} for SubOrder {SubOrderId}: return Shipment {ShipmentId} already exists.")]
+    public static partial void ReturnApprovedSkipped(
+        ILogger logger,
+        Guid eventId,
+        Guid subOrderId,
+        Guid shipmentId);
+
+    [LoggerMessage(
+        EventId = 6108,
+        Level = LogLevel.Information,
+        Message = "Recorded warehouse receipt for return Shipment {ShipmentId} (SubOrder {SubOrderId}, Store {StoreId}, Outcome={Outcome}).")]
+    public static partial void ReturnReceived(
+        ILogger logger,
+        Guid shipmentId,
+        Guid subOrderId,
+        Guid storeId,
+        string outcome);
 }

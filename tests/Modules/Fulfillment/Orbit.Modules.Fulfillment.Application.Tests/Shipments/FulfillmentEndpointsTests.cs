@@ -123,6 +123,69 @@ public sealed class FulfillmentEndpointsTests
         }
     }
 
+    [Fact]
+    public async Task ReturnShipmentEndpoints_CreateReturnAndReceiveReturn_EnforceOwnershipAndIdempotency()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid subOrderId = Guid.CreateVersion7(Now);
+        Guid storeId = Guid.CreateVersion7(Now);
+        Guid vendorUserId = Guid.CreateVersion7(Now);
+        Guid otherVendorId = Guid.CreateVersion7(Now);
+        Guid buyerId = Guid.CreateVersion7(Now);
+
+        await using FulfillmentEndpointTestHost host = await FulfillmentEndpointTestHost.StartAsync(
+            subOrderId,
+            storeId,
+            vendorUserId,
+            buyerId,
+            ct);
+
+        using (HttpRequestMessage forbiddenReq = BuildAuthedRequest(
+            HttpMethod.Post,
+            "/api/v1/fulfillment/shipments/returns",
+            otherVendorId,
+            new { subOrderId, carrierCode = "BOSTA" }))
+        using (HttpResponseMessage forbiddenRes = await host.Client.SendAsync(forbiddenReq, ct))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
+        }
+
+        Guid returnShipmentId;
+        using (HttpRequestMessage createReq = BuildAuthedRequest(
+            HttpMethod.Post,
+            "/api/v1/fulfillment/shipments/returns",
+            vendorUserId,
+            new { subOrderId, carrierCode = "BOSTA" }))
+        using (HttpResponseMessage createRes = await host.Client.SendAsync(createReq, ct))
+        {
+            Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+            CreatedShipmentPayload? body = await createRes.Content.ReadFromJsonAsync<CreatedShipmentPayload>(cancellationToken: ct);
+            Assert.NotNull(body);
+            returnShipmentId = body.ShipmentId;
+        }
+
+        using (HttpRequestMessage receiveFirst = BuildAuthedRequest(
+            HttpMethod.Post,
+            $"/api/v1/fulfillment/shipments/{returnShipmentId:D}/receive-return",
+            vendorUserId,
+            new { scanEventId = "wh-scan-1", warehouseLocation = "Cairo Hub" }))
+        using (HttpRequestMessage receiveDup = BuildAuthedRequest(
+            HttpMethod.Post,
+            $"/api/v1/fulfillment/shipments/{returnShipmentId:D}/receive-return",
+            vendorUserId,
+            new { scanEventId = "wh-scan-1", warehouseLocation = "Cairo Hub" }))
+        using (HttpResponseMessage firstRes = await host.Client.SendAsync(receiveFirst, ct))
+        using (HttpResponseMessage dupRes = await host.Client.SendAsync(receiveDup, ct))
+        {
+            Assert.Equal(HttpStatusCode.OK, firstRes.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, dupRes.StatusCode);
+            Assert.Contains("applied", await firstRes.Content.ReadAsStringAsync(ct), StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("duplicate", await dupRes.Content.ReadAsStringAsync(ct), StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Equal(1, host.ReturnReceivedEventCount);
+    }
+
     private static HttpRequestMessage BuildAuthedRequest(
         HttpMethod method,
         string url,
@@ -158,6 +221,10 @@ public sealed class FulfillmentEndpointsTests
         public int DeliveredEventCount => _state.Shipments.Values
             .SelectMany(s => s.DomainEvents)
             .Count(e => e.GetType().Name == "ShipmentDeliveredDomainEvent");
+
+        public int ReturnReceivedEventCount => _state.Shipments.Values
+            .SelectMany(s => s.DomainEvents)
+            .Count(e => e.GetType().Name == "ReturnReceivedDomainEvent");
 
         public static async Task<FulfillmentEndpointTestHost> StartAsync(
             Guid subOrderId,
