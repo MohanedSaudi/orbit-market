@@ -1,8 +1,10 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
+using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Application.Abstractions;
 using Orbit.Modules.Inventory.Application.Reservations.ExpireReservations;
 using Orbit.Modules.Inventory.Contracts;
@@ -10,11 +12,13 @@ using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Domain.FlashSales;
 using Orbit.Modules.Inventory.Domain.Reservations;
 using Orbit.Modules.Inventory.Domain.Reservations.Events;
+using Orbit.Modules.Inventory.Domain.Returns;
 using Orbit.Modules.Inventory.Domain.StockItems;
 using Orbit.Modules.Inventory.Domain.StockItems.Events;
 using Orbit.Modules.Inventory.Infrastructure;
 using Orbit.Modules.Inventory.Infrastructure.Jobs;
 using Orbit.Modules.Inventory.Infrastructure.Messaging;
+using Orbit.Modules.Inventory.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Inventory.Application.Tests;
@@ -92,5 +96,22 @@ public sealed class InventoryModuleTests
         Assert.Contains(services, static d => d.ServiceType == typeof(IBucketAllocator));
         Assert.Contains(services, static d => d.ServiceType == typeof(IFlashSaleRuleRepository));
         Assert.Contains(services, static d => d.ServiceType == typeof(IFlashSaleReadRepository));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IReturnInspectionRepository));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IDamagedStockReadRepository));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<ReturnReceivedIntegrationEvent>));
+    }
+
+    [Fact]
+    public void InventoryDbContext_HasNoPendingModelChanges()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddInventoryModule("Host=localhost;Database=orbit;Username=orbit;Password=orbit");
+
+        using ServiceProvider sp = services.BuildServiceProvider();
+        using IServiceScope scope = sp.CreateScope();
+        InventoryDbContext dbContext = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+
+        Assert.False(dbContext.Database.HasPendingModelChanges());
     }
 }
