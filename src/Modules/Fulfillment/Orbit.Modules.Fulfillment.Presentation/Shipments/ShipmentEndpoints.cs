@@ -7,8 +7,10 @@ using Microsoft.AspNetCore.Routing;
 using Orbit.BuildingBlocks.Application.Errors;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Fulfillment.Application.Shipments.CreateReturnShipment;
 using Orbit.Modules.Fulfillment.Application.Shipments.CreateShipment;
 using Orbit.Modules.Fulfillment.Application.Shipments.ListVendorShipments;
+using Orbit.Modules.Fulfillment.Application.Shipments.ReceiveReturn;
 using Orbit.Modules.Fulfillment.Application.Shipments.TrackShipment;
 
 namespace Orbit.Modules.Fulfillment.Presentation.Shipments;
@@ -17,6 +19,16 @@ internal sealed record CreateShipmentRequest(
     Guid SubOrderId,
     string? CarrierCode = null,
     string? ManualTrackingNumber = null);
+
+internal sealed record CreateReturnShipmentRequest(
+    Guid SubOrderId,
+    string? CarrierCode = null,
+    string? ManualTrackingNumber = null);
+
+internal sealed record ReceiveReturnRequest(
+    string? ScanEventId = null,
+    string? WarehouseLocation = null,
+    string? Notes = null);
 
 internal static class ShipmentEndpoints
 {
@@ -31,6 +43,26 @@ internal static class ShipmentEndpoints
             .RequireAuthorization(FulfillmentPolicies.Authenticated)
             .WithName("CreateShipment")
             .Produces<CreateShipmentResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        fulfillmentGroup.MapPost("/shipments/returns", CreateReturnShipmentAsync)
+            .RequireAuthorization(FulfillmentPolicies.Authenticated)
+            .WithName("CreateReturnShipment")
+            .Produces<CreateReturnShipmentResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        fulfillmentGroup.MapPost("/shipments/{shipmentId:guid}/receive-return", ReceiveReturnAsync)
+            .RequireAuthorization(FulfillmentPolicies.Authenticated)
+            .WithName("ReceiveReturn")
+            .Produces<ReceiveReturnResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -82,6 +114,64 @@ internal static class ShipmentEndpoints
 
         return result.IsSuccess
             ? Results.Created($"{FulfillmentEndpoints.RoutePrefix}/shipments/{result.Value.ShipmentId:D}/tracking", result.Value)
+            : ToProblemResult(result.Error, httpContext);
+    }
+
+    private static async Task<IResult> CreateReturnShipmentAsync(
+        CreateReturnShipmentRequest? request,
+        ClaimsPrincipal user,
+        IDispatcher dispatcher,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out Guid actorUserId))
+        {
+            return UnauthenticatedProblem(httpContext);
+        }
+
+        CreateReturnShipmentCommand command = new(
+            request?.SubOrderId ?? Guid.Empty,
+            actorUserId,
+            user.IsInRole("Admin"),
+            request?.CarrierCode,
+            request?.ManualTrackingNumber);
+
+        Result<CreateReturnShipmentResponse> result = await dispatcher
+            .SendAsync(command, cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? Results.Created($"{FulfillmentEndpoints.RoutePrefix}/shipments/{result.Value.ShipmentId:D}/tracking", result.Value)
+            : ToProblemResult(result.Error, httpContext);
+    }
+
+    private static async Task<IResult> ReceiveReturnAsync(
+        Guid shipmentId,
+        ReceiveReturnRequest? request,
+        ClaimsPrincipal user,
+        IDispatcher dispatcher,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out Guid actorUserId))
+        {
+            return UnauthenticatedProblem(httpContext);
+        }
+
+        ReceiveReturnCommand command = new(
+            shipmentId,
+            actorUserId,
+            user.IsInRole("Admin"),
+            request?.ScanEventId,
+            request?.WarehouseLocation,
+            request?.Notes);
+
+        Result<ReceiveReturnResponse> result = await dispatcher
+            .SendAsync(command, cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? Results.Ok(result.Value)
             : ToProblemResult(result.Error, httpContext);
     }
 

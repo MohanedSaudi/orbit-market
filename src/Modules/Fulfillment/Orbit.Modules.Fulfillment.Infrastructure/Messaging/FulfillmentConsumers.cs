@@ -19,6 +19,7 @@ public static class FulfillmentConsumers
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>, OnOrderConfirmedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnApprovedIntegrationEvent>, OnReturnApprovedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<FulfillmentDbContext>(
             queueName: OrderingQueueName,
@@ -28,6 +29,7 @@ public static class FulfillmentConsumers
             routingKeys:
             [
                 OrderingEventTypes.OrderConfirmed,
+                OrderingEventTypes.ReturnApproved,
             ]));
 
         return services;
@@ -39,6 +41,7 @@ public static class FulfillmentConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, version: 1);
+        registry.Register<ReturnApprovedIntegrationEvent>(OrderingEventTypes.ReturnApproved, version: 1);
 
         return registry;
     }
