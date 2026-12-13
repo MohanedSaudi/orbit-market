@@ -168,6 +168,22 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/OrderShippedIntegrationEvent'
+  orbit.ordering/ReturnApprovedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnApprovedIntegrationEvent'
+  orbit.ordering/ReturnCompletedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnCompletedIntegrationEvent'
+  orbit.ordering/ReturnRejectedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnRejectedIntegrationEvent'
+  orbit.ordering/ReturnRequestedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReturnRequestedIntegrationEvent'
   orbit.ordering/ReturnWindowClosedIntegrationEvent:
     publish:
       message:
@@ -426,6 +442,22 @@ components:
       name: OrderShippedIntegrationEvent
       payload:
         $ref: '#/components/schemas/OrderShippedIntegrationEvent'
+    ReturnApprovedIntegrationEvent:
+      name: ReturnApprovedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnApprovedIntegrationEvent'
+    ReturnCompletedIntegrationEvent:
+      name: ReturnCompletedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnCompletedIntegrationEvent'
+    ReturnRejectedIntegrationEvent:
+      name: ReturnRejectedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnRejectedIntegrationEvent'
+    ReturnRequestedIntegrationEvent:
+      name: ReturnRequestedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReturnRequestedIntegrationEvent'
     ReturnWindowClosedIntegrationEvent:
       name: ReturnWindowClosedIntegrationEvent
       payload:
@@ -909,6 +941,56 @@ components:
         BuyerId: { type: string }
         StoreId: { type: string }
         ShipmentId: { type: string }
+    ReturnApprovedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReturnRequestId: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        ApprovedByUserId: { type: string }
+    ReturnCompletedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReturnRequestId: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        Reason: { type: string }
+        RefundMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        ResolutionNote: { type: string }
+    ReturnRejectedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReturnRequestId: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        RejectedByUserId: { type: string }
+        RejectionReason: { type: string }
+    ReturnRequestedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReturnRequestId: { type: string }
+        SubOrderId: { type: string }
+        OrderGroupId: { type: string }
+        BuyerId: { type: string }
+        StoreId: { type: string }
+        Reason: { type: string }
+        Details: { type: string }
+        PhotoUrls: { type: array }
     ReturnWindowClosedIntegrationEvent:
       type: object
       properties:

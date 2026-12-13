@@ -6,6 +6,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Domain.Carts;
 using Orbit.Modules.Ordering.Domain.Checkout;
 using Orbit.Modules.Ordering.Domain.Orders;
+using Orbit.Modules.Ordering.Domain.Returns;
 using Orbit.Modules.Ordering.Infrastructure.Messaging;
 
 namespace Orbit.Modules.Ordering.Infrastructure.Persistence;
@@ -31,6 +32,8 @@ internal sealed class OrderingDbContext(
     public DbSet<SubOrder> SubOrders => Set<SubOrder>();
 
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+
+    public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
 
     public DbSet<VendorStoreStatus> VendorStoreStatuses => Set<VendorStoreStatus>();
 

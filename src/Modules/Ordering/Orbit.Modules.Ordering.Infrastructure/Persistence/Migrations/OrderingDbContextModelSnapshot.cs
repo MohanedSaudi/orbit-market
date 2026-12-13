@@ -358,6 +358,61 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsSuspended").HasDatabaseName("ix_vendor_store_statuses_is_suspended");
                     b.ToTable("vendor_store_statuses", "ordering");
                 });
+
+            modelBuilder.Entity("Orbit.Modules.Ordering.Domain.Returns.ReturnRequest", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("ApprovedAt").HasColumnType("timestamp with time zone").HasColumnName("approved_at");
+                    b.Property<Guid?>("ApprovedByUserId").HasColumnType("uuid").HasColumnName("approved_by_user_id");
+                    b.Property<Guid>("BuyerId").HasColumnType("uuid").HasColumnName("buyer_id");
+                    b.Property<DateTimeOffset?>("CompletedAt").HasColumnType("timestamp with time zone").HasColumnName("completed_at");
+                    b.Property<Guid?>("CompletedByUserId").HasColumnType("uuid").HasColumnName("completed_by_user_id");
+                    b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                    b.Property<string>("Details").HasMaxLength(1000).HasColumnType("character varying(1000)").HasColumnName("details");
+                    b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
+                    b.Property<string>("PhotoUrls").IsRequired().HasColumnType("jsonb").HasColumnName("photo_urls");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("reason");
+                    b.Property<DateTimeOffset?>("RejectedAt").HasColumnType("timestamp with time zone").HasColumnName("rejected_at");
+                    b.Property<Guid?>("RejectedByUserId").HasColumnType("uuid").HasColumnName("rejected_by_user_id");
+                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("rejection_reason");
+                    b.Property<DateTimeOffset>("RequestedAt").HasColumnType("timestamp with time zone").HasColumnName("requested_at");
+                    b.Property<string>("ResolutionNote").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("resolution_note");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<Guid>("SubOrderId").HasColumnType("uuid").HasColumnName("sub_order_id");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.ComplexProperty<Dictionary<string, object>>("MaxRefundableAmount", "Orbit.Modules.Ordering.Domain.Returns.ReturnRequest.MaxRefundableAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("max_refundable_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("max_refundable_minor_units");
+                        });
+                    b.HasKey("Id");
+                    b.HasIndex("SubOrderId").IsUnique().HasDatabaseName("ux_return_requests_sub_order_active").HasFilter("status <> 'Rejected'");
+                    b.HasIndex("BuyerId", "RequestedAt").HasDatabaseName("ix_return_requests_buyer_requested_at");
+                    b.HasIndex("RequestedAt", "Id").HasDatabaseName("ix_return_requests_requested_at_id");
+                    b.HasIndex("StoreId", "Status", "RequestedAt").HasDatabaseName("ix_return_requests_store_status_requested_at");
+                    b.ToTable("return_requests", "ordering", t =>
+                        {
+                            t.HasCheckConstraint("ck_return_requests_max_refundable_positive", "max_refundable_minor_units > 0");
+                            t.HasCheckConstraint("ck_return_requests_refund_bounds", "refund_minor_units IS NULL OR (refund_minor_units > 0 AND refund_minor_units <= max_refundable_minor_units)");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Ordering.Domain.Returns.ReturnRequest", b =>
+                {
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.Money", "RefundAmount", b1 =>
+                        {
+                            b1.Property<Guid>("ReturnRequestId").HasColumnType("uuid");
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("refund_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("refund_minor_units");
+                            b1.HasKey("ReturnRequestId");
+                            b1.ToTable("return_requests", "ordering");
+                            b1.WithOwner().HasForeignKey("ReturnRequestId");
+                        });
+                    b.Navigation("RefundAmount");
+                });
         }
     }
 }

@@ -12,6 +12,10 @@ public static class OrderingEventTypes
     public const string OrderDelivered = "ordering.order-delivered";
     public const string OrderCancelled = "ordering.order-cancelled";
     public const string LineCancelled = "ordering.line-cancelled";
+    public const string ReturnRequested = "ordering.return-requested";
+    public const string ReturnApproved = "ordering.return-approved";
+    public const string ReturnRejected = "ordering.return-rejected";
+    public const string ReturnCompleted = "ordering.return-completed";
     public const string ReturnWindowClosed = "ordering.return-window-closed";
     public const string OrderCompleted = "ordering.order-completed";
 }

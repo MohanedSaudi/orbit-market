@@ -3,6 +3,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Domain.Checkout.Events;
 using Orbit.Modules.Ordering.Domain.Orders.Events;
+using Orbit.Modules.Ordering.Domain.Returns.Events;
 
 namespace Orbit.Modules.Ordering.Infrastructure.Messaging;
 
@@ -159,6 +160,64 @@ internal sealed class OrderingOutboxEventMapper : IOutboxEventMapper
                     e.StoreId,
                     e.Total.MinorUnits,
                     e.Total.Currency.Code),
+                e.Version),
+
+            ReturnRequestedDomainEvent e => OutboxEventDescriptor.Create(
+                OrderingEventTypes.ReturnRequested,
+                new ReturnRequestedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ReturnRequestId.Value,
+                    e.SubOrderId.Value,
+                    e.OrderGroupId.Value,
+                    e.BuyerId,
+                    e.StoreId,
+                    e.Reason.ToString(),
+                    e.Details,
+                    e.PhotoUrls),
+                e.Version),
+
+            ReturnApprovedDomainEvent e => OutboxEventDescriptor.Create(
+                OrderingEventTypes.ReturnApproved,
+                new ReturnApprovedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ReturnRequestId.Value,
+                    e.SubOrderId.Value,
+                    e.OrderGroupId.Value,
+                    e.BuyerId,
+                    e.StoreId,
+                    e.ApprovedByUserId),
+                e.Version),
+
+            ReturnRejectedDomainEvent e => OutboxEventDescriptor.Create(
+                OrderingEventTypes.ReturnRejected,
+                new ReturnRejectedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ReturnRequestId.Value,
+                    e.SubOrderId.Value,
+                    e.OrderGroupId.Value,
+                    e.BuyerId,
+                    e.StoreId,
+                    e.RejectedByUserId,
+                    e.RejectionReason),
+                e.Version),
+
+            ReturnCompletedDomainEvent e => OutboxEventDescriptor.Create(
+                OrderingEventTypes.ReturnCompleted,
+                new ReturnCompletedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ReturnRequestId.Value,
+                    e.SubOrderId.Value,
+                    e.OrderGroupId.Value,
+                    e.BuyerId,
+                    e.StoreId,
+                    e.Reason.ToString(),
+                    e.RefundAmount.MinorUnits,
+                    e.RefundAmount.Currency.Code,
+                    e.ResolutionNote),
                 e.Version),
 
             _ => null,
