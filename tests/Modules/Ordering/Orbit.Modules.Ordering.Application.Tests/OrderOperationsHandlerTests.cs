@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.CancelOrder;
+using Orbit.Modules.Ordering.Application.Orders.CancelOrderLine;
 using Orbit.Modules.Ordering.Application.Orders.ConfirmSubOrder;
 using Orbit.Modules.Ordering.Application.Orders.GetOrderTimeline;
 using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
@@ -469,6 +470,161 @@ public sealed class OrderOperationsHandlerTests
 
         var validator = new CancelOrderCommandValidator();
         Assert.False(validator.Validate(new CancelOrderCommand(shipped.Id.Value, buyerId, IsAdmin: false, "   ")).IsValid);
+    }
+
+    [Fact]
+    public async Task CancelOrderLine_WhenConfirmedThreeLineOrder_CancelsSingleLineRecalculatesTotalsAndLeavesOtherTwoActive()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var readRepo = new FakeOrderReadRepository(repo);
+        var vendors = new FakeVendorsStoreGateway();
+        Guid buyerId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid vendorMemberId = Guid.CreateVersion7();
+        vendors.AddMember(storeId, vendorMemberId);
+
+        SubOrder subOrder = CreatePlacedSubOrder(buyerId, storeId, clock, "SKU-1", "SKU-2", "SKU-3");
+        Assert.True(subOrder.Confirm(clock).IsSuccess);
+        subOrder.ClearDomainEvents();
+        repo.Items.Add(subOrder);
+        clock.Advance(TimeSpan.FromMinutes(8));
+
+        OrderLine targetLine = subOrder.Lines[1];
+        var handler = new CancelOrderLineCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<CancelOrderLineCommandHandler>.Instance);
+
+        Result<CancelOrderLineResponse> result = await handler.HandleAsync(
+            new CancelOrderLineCommand(subOrder.Id.Value, targetLine.Id.Value, vendorMemberId, IsAdmin: false, "Stock-out"),
+            ct);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(SubOrderStatus.Confirmed, subOrder.Status);
+        Assert.True(targetLine.IsCancelled);
+        Assert.False(subOrder.Lines[0].IsCancelled);
+        Assert.False(subOrder.Lines[2].IsCancelled);
+        Assert.Equal(20_000, subOrder.Subtotal.MinorUnits);
+        Assert.Equal(25_000, subOrder.Total.MinorUnits);
+        Assert.Equal(10_000, result.Value.CancelledLineMinorUnits);
+        Assert.Equal(20_000, result.Value.RemainingSubtotalMinorUnits);
+        Assert.Equal(25_000, result.Value.RemainingTotalMinorUnits);
+        Assert.Equal("Confirmed", result.Value.SubOrderStatus);
+        Assert.Equal("Stock-out", result.Value.Reason);
+        Assert.Equal(clock.GetUtcNow(), result.Value.CancelledAt);
+
+        LineCancelledDomainEvent lineEvt = Assert.Single(subOrder.DomainEvents.OfType<LineCancelledDomainEvent>());
+        Assert.Equal(targetLine.Id, lineEvt.OrderLineId);
+        Assert.Equal(targetLine.SkuId, lineEvt.SkuId);
+        Assert.Equal(10_000, lineEvt.LineNetAmount.MinorUnits);
+        Assert.DoesNotContain(subOrder.DomainEvents, e => e is OrderCancelledDomainEvent);
+
+        IReadOnlyList<VendorPickListLine> pickLines = await readRepo.ListVendorPickListAsync(storeId, 50, ct);
+        Assert.Equal(["SKU-1", "SKU-3"], pickLines.Select(l => l.SkuCode).OrderBy(static s => s, StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
+    public async Task CancelOrderLine_WhenLastLineCancelled_AutoCancelsSubOrderAndAllowsAdminWhileDenyingBuyerAndOutsider()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid buyerId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid outsiderId = Guid.CreateVersion7();
+        Guid adminId = Guid.CreateVersion7();
+
+        SubOrder singleLine = CreatePlacedSubOrder(buyerId, storeId, clock, "SKU-ONLY");
+        Assert.True(singleLine.Confirm(clock).IsSuccess);
+        singleLine.ClearDomainEvents();
+        repo.Items.Add(singleLine);
+
+        var handler = new CancelOrderLineCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<CancelOrderLineCommandHandler>.Instance);
+
+        // Buyer cannot cancel individual lines (vendor stock-out flow)
+        Result<CancelOrderLineResponse> buyerDenied = await handler.HandleAsync(
+            new CancelOrderLineCommand(singleLine.Id.Value, singleLine.Lines[0].Id.Value, buyerId, IsAdmin: false, "Buyer try"),
+            ct);
+        Assert.True(buyerDenied.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, buyerDenied.Error.Type);
+
+        // Unrelated user denied
+        Result<CancelOrderLineResponse> outsiderDenied = await handler.HandleAsync(
+            new CancelOrderLineCommand(singleLine.Id.Value, singleLine.Lines[0].Id.Value, outsiderId, IsAdmin: false, "Outsider"),
+            ct);
+        Assert.True(outsiderDenied.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, outsiderDenied.Error.Type);
+
+        // Admin cancels the last remaining line -> auto-cancels SubOrder with shipping fee refundable
+        Result<CancelOrderLineResponse> adminOk = await handler.HandleAsync(
+            new CancelOrderLineCommand(singleLine.Id.Value, singleLine.Lines[0].Id.Value, adminId, IsAdmin: true, "Stock-out"),
+            ct);
+        Assert.True(adminOk.IsSuccess);
+        Assert.Equal("Cancelled", adminOk.Value.SubOrderStatus);
+        Assert.Equal(0, adminOk.Value.RemainingTotalMinorUnits);
+        Assert.Single(singleLine.DomainEvents.OfType<LineCancelledDomainEvent>());
+        OrderCancelledDomainEvent orderCancelled = Assert.Single(singleLine.DomainEvents.OfType<OrderCancelledDomainEvent>());
+        Assert.Equal(5_000, orderCancelled.RefundableAmount.MinorUnits);
+    }
+
+    [Fact]
+    public async Task CancelOrderLine_WhenShippedOrMissingOrDuplicateOrInvalid_ReturnsExpectedErrors()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(BaseTime);
+        var repo = new FakeSubOrderRepository();
+        var vendors = new FakeVendorsStoreGateway();
+        Guid storeId = Guid.CreateVersion7();
+        Guid memberId = Guid.CreateVersion7();
+        vendors.AddMember(storeId, memberId);
+
+        SubOrder shipped = CreatePlacedSubOrder(Guid.CreateVersion7(), storeId, clock, "SKU-S1", "SKU-S2");
+        Assert.True(shipped.Confirm(clock).IsSuccess);
+        Assert.True(shipped.Pack(clock).IsSuccess);
+        Assert.True(shipped.MarkShipped(Guid.CreateVersion7(), clock).IsSuccess);
+
+        SubOrder confirmed = CreatePlacedSubOrder(Guid.CreateVersion7(), storeId, clock, "SKU-C1", "SKU-C2");
+        Assert.True(confirmed.Confirm(clock).IsSuccess);
+        Assert.True(confirmed.CancelLine(confirmed.Lines[0].Id, "First cancel", clock).IsSuccess);
+        repo.Items.AddRange([shipped, confirmed]);
+
+        var handler = new CancelOrderLineCommandHandler(
+            repo,
+            vendors,
+            clock,
+            NullLogger<CancelOrderLineCommandHandler>.Instance);
+
+        Result<CancelOrderLineResponse> missingOrder = await handler.HandleAsync(
+            new CancelOrderLineCommand(Guid.CreateVersion7(), Guid.CreateVersion7(), memberId, IsAdmin: false, "Missing"),
+            ct);
+        Assert.Equal(ErrorType.NotFound, missingOrder.Error.Type);
+
+        Result<CancelOrderLineResponse> missingLine = await handler.HandleAsync(
+            new CancelOrderLineCommand(confirmed.Id.Value, Guid.CreateVersion7(), memberId, IsAdmin: false, "Missing line"),
+            ct);
+        Assert.Equal(SubOrderErrors.LineNotFound.Code, missingLine.Error.Code);
+
+        Result<CancelOrderLineResponse> duplicateLine = await handler.HandleAsync(
+            new CancelOrderLineCommand(confirmed.Id.Value, confirmed.Lines[0].Id.Value, memberId, IsAdmin: false, "Again"),
+            ct);
+        Assert.Equal(SubOrderErrors.LineAlreadyCancelled.Code, duplicateLine.Error.Code);
+
+        Result<CancelOrderLineResponse> postShip = await handler.HandleAsync(
+            new CancelOrderLineCommand(shipped.Id.Value, shipped.Lines[0].Id.Value, memberId, IsAdmin: false, "Too late"),
+            ct);
+        Assert.Equal(OrderUseCaseErrors.CannotCancelAfterShipmentErrorCode, postShip.Error.Code);
+
+        var validator = new CancelOrderLineCommandValidator();
+        Assert.False(validator.Validate(new CancelOrderLineCommand(confirmed.Id.Value, Guid.Empty, memberId, false, "Out of stock")).IsValid);
+        Assert.False(validator.Validate(new CancelOrderLineCommand(confirmed.Id.Value, confirmed.Lines[1].Id.Value, memberId, false, "   ")).IsValid);
     }
 
     internal static SubOrder CreatePlacedSubOrder(

@@ -25,6 +25,7 @@ public static class PaymentsConsumers
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<LineCancelledIntegrationEvent>, OnLineCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>, OnReturnWindowClosedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
@@ -38,6 +39,7 @@ public static class PaymentsConsumers
             routingKeys:
             [
                 OrderingEventTypes.OrderCancelled,
+                OrderingEventTypes.LineCancelled,
                 OrderingEventTypes.ReturnWindowClosed,
             ]));
 
@@ -71,6 +73,7 @@ public static class PaymentsConsumers
         ArgumentNullException.ThrowIfNull(registry);
 
         RegisterIfAbsent<OrderCancelledIntegrationEvent>(registry, OrderingEventTypes.OrderCancelled, version: 1);
+        RegisterIfAbsent<LineCancelledIntegrationEvent>(registry, OrderingEventTypes.LineCancelled, version: 1);
         RegisterIfAbsent<ReturnWindowClosedIntegrationEvent>(registry, OrderingEventTypes.ReturnWindowClosed, version: 1);
         RegisterIfAbsent<ShipmentCreatedIntegrationEvent>(registry, FulfillmentEventTypes.ShipmentCreated, version: 1);
         RegisterIfAbsent<VendorSuspendedIntegrationEvent>(registry, VendorEventTypes.VendorSuspended, version: 1);

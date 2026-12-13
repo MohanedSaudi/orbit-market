@@ -88,7 +88,7 @@ internal sealed class OnOrderCancelledHandler(
 
         if (reservation.Status == ReservationStatus.Committed)
         {
-            RestockCommittedLines(storeLines, message, reference);
+            RestockCommittedLines(reservation, storeLines, message, reference);
         }
     }
 
@@ -159,6 +159,7 @@ internal sealed class OnOrderCancelledHandler(
     }
 
     private void RestockCommittedLines(
+        Reservation reservation,
         List<(ReservationLine Line, StockItem Item)> storeLines,
         OrderCancelledIntegrationEvent message,
         string reference)
@@ -178,6 +179,14 @@ internal sealed class OnOrderCancelledHandler(
             }
 
             InventoryTelemetry.StockAdjustments.Add(1);
+        }
+
+        StockItemId[] restockedIds = [.. storeLines.Select(static x => x.Line.StockItemId)];
+        Result removed = reservation.RemoveCommittedLines(restockedIds);
+        if (removed.IsFailure)
+        {
+            throw new InvalidOperationException(
+                $"Failed to remove restocked store lines from committed Reservation '{reservation.Id.Value}': {removed.Error.Code}.");
         }
 
         InventoryTelemetry.OrderEventsProcessed.Add(

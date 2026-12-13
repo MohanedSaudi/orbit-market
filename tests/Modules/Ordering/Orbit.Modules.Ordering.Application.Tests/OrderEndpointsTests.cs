@@ -19,6 +19,7 @@ using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.Modules.Ordering.Application.Abstractions;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Orders.CancelOrder;
+using Orbit.Modules.Ordering.Application.Orders.CancelOrderLine;
 using Orbit.Modules.Ordering.Application.Orders.GetOrderTimeline;
 using Orbit.Modules.Ordering.Application.Orders.ListBuyerOrders;
 using Orbit.Modules.Ordering.Application.Orders.ListVendorPickList;
@@ -221,6 +222,75 @@ public sealed class OrderEndpointsTests
         Assert.Equal(
             OrderUseCaseErrors.CannotCancelAfterShipmentErrorCode,
             conflict.Extensions["code"]?.ToString());
+        Assert.Equal(
+            $"/api/v1/ordering/orders/{shippedOrder.Id.Value:D}/returns",
+            conflict.Extensions["returnFlowUrl"]?.ToString());
+    }
+
+    [Fact]
+    public async Task CancelOrderLineEndpoint_AllowsStoreMember_DeniesBuyer_AndReturns409WithReturnFlowWhenShipped()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid buyerId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Guid vendorMemberId = Guid.CreateVersion7();
+
+        await using OrderEndpointTestHost host = await OrderEndpointTestHost.CreateAsync(BaseTime, ct);
+        host.VendorsGateway.AddMember(storeId, vendorMemberId);
+
+        SubOrder confirmedOrder = OrderOperationsHandlerTests.CreatePlacedSubOrder(buyerId, storeId, host.Clock, "SKU-1", "SKU-2", "SKU-3");
+        Assert.True(confirmedOrder.Confirm(host.Clock).IsSuccess);
+
+        SubOrder shippedOrder = OrderOperationsHandlerTests.CreatePlacedSubOrder(buyerId, storeId, host.Clock, "SKU-S1", "SKU-S2");
+        Assert.True(shippedOrder.Confirm(host.Clock).IsSuccess);
+        Assert.True(shippedOrder.Pack(host.Clock).IsSuccess);
+        Assert.True(shippedOrder.MarkShipped(Guid.CreateVersion7(), host.Clock).IsSuccess);
+
+        host.SubOrders.Items.AddRange([confirmedOrder, shippedOrder]);
+        Guid lineToCancel = confirmedOrder.Lines[0].Id.Value;
+
+        // 1. Unauthenticated -> 401
+        using HttpResponseMessage unauth = await host.Client.PostAsJsonAsync(
+            $"/api/v1/ordering/orders/{confirmedOrder.Id.Value}/lines/{lineToCancel}/cancel",
+            new { reason = "Stock-out" },
+            ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
+
+        // 2. Buyer -> 403 Forbidden
+        using HttpResponseMessage buyerForbidden = await host.SendAsAsync(
+            HttpMethod.Post,
+            $"/api/v1/ordering/orders/{confirmedOrder.Id.Value}/lines/{lineToCancel}/cancel",
+            buyerId,
+            content: JsonContent.Create(new { reason = "Want partial cancel" }),
+            ct: ct);
+        Assert.Equal(HttpStatusCode.Forbidden, buyerForbidden.StatusCode);
+
+        // 3. Store member cancels 1 line -> 200 OK; other 2 remain active
+        host.Clock.Advance(TimeSpan.FromMinutes(4));
+        using HttpResponseMessage okRes = await host.SendAsAsync(
+            HttpMethod.Post,
+            $"/api/v1/ordering/orders/{confirmedOrder.Id.Value}/lines/{lineToCancel}/cancel",
+            vendorMemberId,
+            content: JsonContent.Create(new { reason = "Stock-out on SKU-1" }),
+            ct: ct);
+        Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
+        CancelOrderLineResponse? body = await okRes.Content.ReadFromJsonAsync<CancelOrderLineResponse>(ct);
+        Assert.NotNull(body);
+        Assert.Equal(lineToCancel, body.OrderLineId);
+        Assert.Equal("Confirmed", body.SubOrderStatus);
+        Assert.Equal(10_000, body.CancelledLineMinorUnits);
+        Assert.Equal(25_000, body.RemainingTotalMinorUnits);
+
+        // 4. Shipped order line cancel -> 409 Conflict with returnFlowUrl
+        using HttpResponseMessage shippedRes = await host.SendAsAsync(
+            HttpMethod.Post,
+            $"/api/v1/ordering/orders/{shippedOrder.Id.Value}/lines/{shippedOrder.Lines[0].Id.Value}/cancel",
+            vendorMemberId,
+            content: JsonContent.Create(new { reason = "Too late" }),
+            ct: ct);
+        Assert.Equal(HttpStatusCode.Conflict, shippedRes.StatusCode);
+        ProblemDetails? conflict = await shippedRes.Content.ReadFromJsonAsync<ProblemDetails>(ct);
+        Assert.NotNull(conflict);
         Assert.Equal(
             $"/api/v1/ordering/orders/{shippedOrder.Id.Value:D}/returns",
             conflict.Extensions["returnFlowUrl"]?.ToString());

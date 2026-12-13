@@ -240,4 +240,17 @@ internal static partial class InventoryTelemetry
         Guid buyerId,
         int requested,
         int maxPerBuyer);
+
+    [LoggerMessage(
+        EventId = 6118,
+        Level = LogLevel.Information,
+        Message = "Processed LineCancelled for SubOrder {SubOrderId}, OrderLine {OrderLineId} (OrderGroup {OrderGroupId}, SKU {SkuId}): {Action} ({Quantity} unit(s)).")]
+    public static partial void LineCancelledProcessed(
+        ILogger logger,
+        Guid subOrderId,
+        Guid orderLineId,
+        Guid orderGroupId,
+        Guid skuId,
+        string action,
+        int quantity);
 }
