@@ -51,6 +51,16 @@ internal static partial class PaymentsApplicationTelemetry
         unit: "{event}",
         description: "VendorSuspended/VendorReinstated payout hold events processed.");
 
+    public static readonly Counter<long> DisputeOperations = Meter.CreateCounter<long>(
+        "orbit.payments.disputes.operations",
+        unit: "{operation}",
+        description: "Chargeback dispute operations (open_chargeback, submit_evidence).");
+
+    public static readonly Counter<long> SupportRefundDecisions = Meter.CreateCounter<long>(
+        "orbit.payments.support_refunds.decisions",
+        unit: "{decision}",
+        description: "Support refund and goodwill workflow decisions by status and funding source.");
+
     [LoggerMessage(
         EventId = 4601,
         Level = LogLevel.Information,
@@ -346,4 +356,44 @@ internal static partial class PaymentsApplicationTelemetry
         long commissionReversalMinorUnits,
         long vendorDebitMinorUnits,
         string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4626,
+        Level = LogLevel.Warning,
+        Message = "Opened chargeback and placed vendor payout hold. ChargebackId={ChargebackId} SubOrderId={SubOrderId} VendorId={VendorId} DisputedMinorUnits={DisputedMinorUnits} Currency={CurrencyCode} ReasonCode={ReasonCode} HoldJournalEntryId={HoldJournalEntryId}")]
+    public static partial void ChargebackOpened(
+        ILogger logger,
+        Guid chargebackId,
+        Guid subOrderId,
+        Guid vendorId,
+        long disputedMinorUnits,
+        string currencyCode,
+        string reasonCode,
+        Guid holdJournalEntryId);
+
+    [LoggerMessage(
+        EventId = 4627,
+        Level = LogLevel.Information,
+        Message = "Submitted chargeback evidence. ChargebackId={ChargebackId} EvidenceId={EvidenceId} EvidenceType={EvidenceType} SubmittedBy={SubmittedBy}")]
+    public static partial void ChargebackEvidenceSubmitted(
+        ILogger logger,
+        Guid chargebackId,
+        Guid evidenceId,
+        string evidenceType,
+        Guid submittedBy);
+
+    [LoggerMessage(
+        EventId = 4628,
+        Level = LogLevel.Information,
+        Message = "Audited support refund decision. SupportRefundRequestId={SupportRefundRequestId} SubOrderId={SubOrderId} Decision={Decision} ActorId={ActorId} ActorRole={ActorRole} AmountMinorUnits={AmountMinorUnits} Currency={CurrencyCode} FundingSource={FundingSource}")]
+    public static partial void SupportRefundDecisionAudited(
+        ILogger logger,
+        Guid supportRefundRequestId,
+        Guid subOrderId,
+        string decision,
+        Guid actorId,
+        string actorRole,
+        long amountMinorUnits,
+        string currencyCode,
+        string fundingSource);
 }

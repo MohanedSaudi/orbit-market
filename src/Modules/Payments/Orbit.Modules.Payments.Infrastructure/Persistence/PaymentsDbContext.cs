@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Domain.Payouts;
@@ -37,6 +38,14 @@ internal sealed class PaymentsDbContext(
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
 
     public DbSet<Discrepancy> ReconciliationDiscrepancies => Set<Discrepancy>();
+
+    public DbSet<Chargeback> Chargebacks => Set<Chargeback>();
+
+    public DbSet<Evidence> ChargebackEvidences => Set<Evidence>();
+
+    public DbSet<SupportRefundRequest> SupportRefundRequests => Set<SupportRefundRequest>();
+
+    public DbSet<SupportRefundAuditEntry> SupportRefundAuditEntries => Set<SupportRefundAuditEntry>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {

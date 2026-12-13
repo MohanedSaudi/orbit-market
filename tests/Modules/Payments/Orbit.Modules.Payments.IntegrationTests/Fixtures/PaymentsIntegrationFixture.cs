@@ -105,7 +105,7 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
         SettlementReports.Reset();
         await using NpgsqlConnection conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE payments.reconciliation_discrepancies, payments.reconciliation_runs, payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
+            "TRUNCATE TABLE payments.support_refund_audit_entries, payments.support_refund_requests, payments.chargeback_evidences, payments.chargebacks, payments.reconciliation_discrepancies, payments.reconciliation_runs, payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
             cancellationToken: ct)).ConfigureAwait(false);
     }
 }

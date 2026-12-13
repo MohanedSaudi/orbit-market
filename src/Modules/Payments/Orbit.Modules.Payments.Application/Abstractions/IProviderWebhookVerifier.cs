@@ -9,6 +9,7 @@ internal enum ProviderWebhookEventType
     Failed = 2,
     Voided = 3,
     Refunded = 4,
+    ChargebackOpened = 5,
 }
 
 internal sealed record VerifiedProviderWebhook(
@@ -20,7 +21,11 @@ internal sealed record VerifiedProviderWebhook(
     long AmountMinorUnits,
     string CurrencyCode,
     DateTimeOffset OccurredAtUtc,
-    string? FailureReason);
+    string? FailureReason,
+    Guid? SubOrderId = null,
+    Guid? VendorId = null,
+    string? ReasonCode = null,
+    DateTimeOffset? EvidenceDueAtUtc = null);
 
 internal interface IProviderWebhookVerifier
 {

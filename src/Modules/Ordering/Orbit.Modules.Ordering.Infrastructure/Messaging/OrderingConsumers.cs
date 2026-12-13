@@ -35,6 +35,7 @@ public static class OrderingConsumers
         services.AddScoped<IIntegrationEventHandler<UserAnonymizedIntegrationEvent>, OnUserAnonymizedHandler>();
         services.AddScoped<IIntegrationEventHandler<PaymentAuthorizedIntegrationEvent>, OnPaymentAuthorizedHandler>();
         services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, OnPaymentFailedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ChargebackOpenedIntegrationEvent>, OnChargebackOpenedHandler>();
         services.AddScoped<IIntegrationEventHandler<ReservationExpiredIntegrationEvent>, OnReservationExpiredHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
         services.AddScoped<IIntegrationEventHandler<ShipmentDeliveredIntegrationEvent>, OnShipmentDeliveredHandler>();
@@ -61,6 +62,7 @@ public static class OrderingConsumers
             [
                 PaymentsEventTypes.PaymentAuthorized,
                 PaymentsEventTypes.PaymentFailed,
+                PaymentsEventTypes.ChargebackOpened,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<OrderingDbContext>(
@@ -107,6 +109,7 @@ public static class OrderingConsumers
         registry.Register<UserAnonymizedIntegrationEvent>(UserAnonymizedEventType, version: 1);
         registry.Register<PaymentAuthorizedIntegrationEvent>(PaymentsEventTypes.PaymentAuthorized, version: 1);
         registry.Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, version: 1);
+        registry.Register<ChargebackOpenedIntegrationEvent>(PaymentsEventTypes.ChargebackOpened, version: 1);
         registry.Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, version: 1);
         registry.Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, version: 1);
         registry.Register<ShipmentDeliveredIntegrationEvent>(FulfillmentEventTypes.ShipmentDelivered, version: 1);
