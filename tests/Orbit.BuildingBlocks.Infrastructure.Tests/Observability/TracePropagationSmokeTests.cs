@@ -73,12 +73,20 @@ public sealed class TracePropagationSmokeTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.TryGetValues(OrbitCorrelationContext.HeaderName, out IEnumerable<string>? corrHeaders));
         Assert.Contains("corr-smoke-123", corrHeaders);
+        _ = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        // Flush OpenTelemetry TracerProviders on both hosts
-        apiFactory.Services.GetService<TracerProvider>()?.ForceFlush();
-        bffFactory.Services.GetService<TracerProvider>()?.ForceFlush();
-
-        Activity[] activities = [.. exportedActivities];
+        // Wait for both TestServer hosts to finish stopping and exporting their ActivityKind.Server spans.
+        Activity[] activities = await WaitForActivitiesAsync(
+            exportedActivities,
+            () =>
+            {
+                apiFactory.Services.GetService<TracerProvider>()?.ForceFlush();
+                bffFactory.Services.GetService<TracerProvider>()?.ForceFlush();
+            },
+            static spans => spans.Count(a =>
+                a.Kind == ActivityKind.Server &&
+                a.GetTagItem("url.path")?.ToString() == "/api/v1/observability-probe") >= 2,
+            TestContext.Current.CancellationToken);
         Assert.Contains(activities, a => a.Source.Name.Contains("AspNetCore", StringComparison.Ordinal));
 
         // Simulate outbox persistence + RabbitMQ publish + consume preserving the API traceparent
@@ -137,6 +145,28 @@ public sealed class TracePropagationSmokeTests
 
         using HttpResponseMessage readyResponse = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, readyResponse.StatusCode);
+    }
+
+    internal static async Task<Activity[]> WaitForActivitiesAsync(
+        ConcurrentActivityCollection exportedActivities,
+        Action flush,
+        Func<Activity[], bool> predicate,
+        CancellationToken cancellationToken)
+    {
+        long startedAt = Stopwatch.GetTimestamp();
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+
+        while (true)
+        {
+            flush();
+            Activity[] snapshot = [.. exportedActivities];
+            if (predicate(snapshot) || Stopwatch.GetElapsedTime(startedAt) >= timeout)
+            {
+                return snapshot;
+            }
+
+            await Task.Delay(25, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private sealed class ApiTestFactory(ICollection<Activity> exportedActivities)
@@ -347,6 +377,7 @@ public sealed class EndToEndTracePropagationIntegrationTests(
 
             using HttpResponseMessage response = await bffClient.SendAsync(request, ct);
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            _ = await response.Content.ReadAsStringAsync(ct);
 
             await outboxWorker.PollOnceAsync(ct);
 
@@ -356,14 +387,21 @@ public sealed class EndToEndTracePropagationIntegrationTests(
             await consumerHost.StopAsync(ct);
             consumerStopped = true;
 
-            apiFactory.Services.GetService<TracerProvider>()?.ForceFlush();
-            bffFactory.Services.GetService<TracerProvider>()?.ForceFlush();
-            workerSp.GetService<TracerProvider>()?.ForceFlush();
-
             Assert.Equal("corr-e2e-777", consumedCorrelationId);
             Assert.False(string.IsNullOrWhiteSpace(consumedTraceId));
 
-            Activity[] allSpans = [.. exportedActivities];
+            Activity[] allSpans = await TracePropagationSmokeTests.WaitForActivitiesAsync(
+                exportedActivities,
+                () =>
+                {
+                    apiFactory.Services.GetService<TracerProvider>()?.ForceFlush();
+                    bffFactory.Services.GetService<TracerProvider>()?.ForceFlush();
+                    workerSp.GetService<TracerProvider>()?.ForceFlush();
+                },
+                spans => spans.Count(a =>
+                    a.TraceId.ToHexString() == consumedTraceId &&
+                    a.Kind == ActivityKind.Server) >= 2,
+                ct);
             Activity[] sameTraceSpans = [.. allSpans.Where(a => a.TraceId.ToHexString() == consumedTraceId)];
 
             Assert.Contains(sameTraceSpans, a => a.OperationName == "messaging.publish");
