@@ -43,6 +43,5 @@ public interface IPaymentsApi
     Task<IReadOnlyList<ResolvedCommissionRateDto>> ResolveCommissionRatesAsync(
         IReadOnlyList<ResolveCommissionRateRequestDto> requests,
         CancellationToken cancellationToken) =>
-        Task.FromException<IReadOnlyList<ResolvedCommissionRateDto>>(
-            new NotSupportedException("ResolveCommissionRatesAsync is not implemented by this IPaymentsApi double."));
+        Task.FromResult<IReadOnlyList<ResolvedCommissionRateDto>>([]);
 }

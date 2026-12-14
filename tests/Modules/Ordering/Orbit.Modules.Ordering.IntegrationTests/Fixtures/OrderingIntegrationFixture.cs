@@ -258,6 +258,37 @@ public sealed class ControllablePaymentsApi : IPaymentsApi
 
     public Task<TrialBalanceDto> GetTrialBalanceAsync(DateTimeOffset asOfUtc, string currencyCode, CancellationToken cancellationToken) =>
         Task.FromResult(new TrialBalanceDto(asOfUtc, currencyCode, 0, 0, []));
+
+    public Task<ResolvedCommissionRateDto> ResolveCommissionRateAsync(
+        ResolveCommissionRateRequestDto request,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(new ResolvedCommissionRateDto(
+            request.VendorId,
+            request.CategoryId,
+            EffectiveRate: 0.10m,
+            CategoryBaseRate: 0.10m,
+            TierReductionRate: 0m,
+            PlanReductionRate: 0m,
+            GlobalFloorRate: 0.03m,
+            MinItemFeeMinorUnits: 0L,
+            CurrencyCode: "EGP"));
+
+    public Task<IReadOnlyList<ResolvedCommissionRateDto>> ResolveCommissionRatesAsync(
+        IReadOnlyList<ResolveCommissionRateRequestDto> requests,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ResolvedCommissionRateDto>>(
+        [
+            .. requests.Select(static r => new ResolvedCommissionRateDto(
+                r.VendorId,
+                r.CategoryId,
+                EffectiveRate: 0.10m,
+                CategoryBaseRate: 0.10m,
+                TierReductionRate: 0m,
+                PlanReductionRate: 0m,
+                GlobalFloorRate: 0.03m,
+                MinItemFeeMinorUnits: 0L,
+                CurrencyCode: "EGP")),
+        ]);
 }
 
 public sealed class ControllableVendorsApi : IVendorsApi
