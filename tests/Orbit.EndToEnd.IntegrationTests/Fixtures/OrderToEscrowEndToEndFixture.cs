@@ -220,10 +220,61 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
 
     public async Task<JsonElement> SendJsonAsync(HttpMethod method, string path, Guid userId, object? body = null, HttpStatusCode expected = HttpStatusCode.OK, string? role = null, string? idempotencyKey = null, CancellationToken ct = default)
     {
+        (HttpStatusCode statusCode, JsonElement parsed, string raw) = await SendJsonWithStatusAsync(method, path, userId, body, role, idempotencyKey, ct).ConfigureAwait(false);
+        Assert.True(statusCode == expected, $"{method} {path} expected {(int)expected} but got {(int)statusCode}: {raw}");
+        return parsed;
+    }
+
+    public async Task<(HttpStatusCode StatusCode, JsonElement Body, string Raw)> SendJsonWithStatusAsync(HttpMethod method, string path, Guid userId, object? body = null, string? role = null, string? idempotencyKey = null, CancellationToken ct = default)
+    {
         using HttpResponseMessage response = await SendRawAsync(method, path, userId, body, role, idempotencyKey, ct).ConfigureAwait(false);
         string text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        Assert.True(response.StatusCode == expected, $"{method} {path} expected {(int)expected} but got {(int)response.StatusCode}: {text}");
-        return JsonDocument.Parse(text).RootElement.Clone();
+        return (response.StatusCode, string.IsNullOrWhiteSpace(text) ? default : JsonDocument.Parse(text).RootElement.Clone(), text);
+    }
+
+    public Task PublishIntegrationEventAsync<T>(string publisherModule, string eventType, Guid eventId, Guid aggregateId, T payload, CancellationToken ct) =>
+        _app!.Services.GetRequiredService<IPublishEndpoint>().PublishEnvelopeAsync(
+            IntegrationEventEnvelope.Create(eventId, eventType, 1, Clock.GetUtcNow(), null, null, null, aggregateId.ToString("D"), 1, JsonSerializer.Serialize(payload)),
+            publisherModule, eventType, ct);
+
+    public async Task<T> QueryScalarAsync<T>(string sql, object? param, CancellationToken ct)
+    {
+        await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
+        return (await conn.ExecuteScalarAsync<T>(new CommandDefinition(sql, param, cancellationToken: ct)).ConfigureAwait(false))!;
+    }
+
+    public async Task<Guid> WaitForReturnShipmentIdAsync(Guid subOrderId, CancellationToken ct)
+    {
+        Guid shipmentId = Guid.Empty;
+        await WaitUntilAsync(async () => (shipmentId = await QueryScalarAsync<Guid>("SELECT id FROM fulfillment.shipments WHERE sub_order_id = @SubOrderId AND direction = 'Return' LIMIT 1;", new { SubOrderId = subOrderId }, ct).ConfigureAwait(false)) != Guid.Empty, ct).ConfigureAwait(false);
+        return shipmentId;
+    }
+
+    public Task WaitForInboxMessageAsync(string schema, Guid eventId, CancellationToken ct) =>
+        WaitUntilAsync(async () => await QueryScalarAsync<int>($"SELECT COUNT(*) FROM \"{schema}\".inbox_messages WHERE event_id = @EventId;", new { EventId = eventId }, ct).ConfigureAwait(false) == 1, ct);
+
+    public async Task RecordManualVendorPayoutAsync(Guid storeId, long amountMinorUnits, string currencyCode, string idempotencyKey, CancellationToken ct)
+    {
+        string code = currencyCode.Trim().ToUpperInvariant();
+        await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await conn.ExecuteAsync(new CommandDefinition(
+            """
+            WITH entry AS (
+                INSERT INTO payments.journal_entries (id, reference_type, reference_id, idempotency_key, description, currency_code, posted_at)
+                VALUES (@EntryId, 'PayoutSent', @RefId, @Key, 'Manual vendor payout settled', @Currency, @Now)
+                RETURNING id
+            )
+            INSERT INTO payments.journal_lines (id, journal_entry_id, ledger_account_id, debit_minor_units, credit_minor_units, currency_code, memo)
+            SELECT @DebitLineId, entry.id, v.id, @Amount, 0, @Currency, 'Vendor payout debit'
+            FROM entry, payments.ledger_accounts v WHERE v.code = @VendorCode
+            UNION ALL
+            SELECT @CreditLineId, entry.id, c.id, 0, @Amount, @Currency, 'Platform cash payout'
+            FROM entry, payments.ledger_accounts c WHERE c.code = @CashCode;
+            """,
+            new { EntryId = Guid.CreateVersion7(), DebitLineId = Guid.CreateVersion7(), CreditLineId = Guid.CreateVersion7(), RefId = storeId.ToString("D"), Key = idempotencyKey, Currency = code, Now = Clock.GetUtcNow(), Amount = amountMinorUnits, VendorCode = $"LIABILITY:VENDOR_PAYABLE:{storeId:N}:{code}".ToUpperInvariant(), CashCode = $"ASSET:PLATFORM_CASH:{code}" },
+            tx, cancellationToken: ct)).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     public Task PostPaymobWebhookAsync(string eventId, string type, Guid paymentIntentId, string txId, long amountMinorUnits, CancellationToken ct) =>
@@ -388,11 +439,17 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         .Register<PaymentAuthorizedIntegrationEvent>(PaymentsEventTypes.PaymentAuthorized, 1)
         .Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, 1)
         .Register<ReservationExpiredIntegrationEvent>(InventoryEventTypes.ReservationExpired, 1)
+        .Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, 1)
+        .Register<OrderGroupRejectedIntegrationEvent>(OrderingEventTypes.OrderGroupRejected, 1)
         .Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, 1)
         .Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, 1)
+        .Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, 1)
+        .Register<ReturnApprovedIntegrationEvent>(OrderingEventTypes.ReturnApproved, 1)
+        .Register<ReturnCompletedIntegrationEvent>(OrderingEventTypes.ReturnCompleted, 1)
         .Register<ReturnWindowClosedIntegrationEvent>(OrderingEventTypes.ReturnWindowClosed, 1)
         .Register<ShipmentCreatedIntegrationEvent>(FulfillmentEventTypes.ShipmentCreated, 1)
-        .Register<ShipmentDeliveredIntegrationEvent>(FulfillmentEventTypes.ShipmentDelivered, 1);
+        .Register<ShipmentDeliveredIntegrationEvent>(FulfillmentEventTypes.ShipmentDelivered, 1)
+        .Register<ReturnReceivedIntegrationEvent>(FulfillmentEventTypes.ReturnReceived, 1);
 
     private sealed class FakeIdentityApi(TimeProvider clock) : IIdentityApi
     {
