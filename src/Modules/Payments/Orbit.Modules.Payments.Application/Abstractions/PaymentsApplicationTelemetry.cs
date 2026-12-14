@@ -61,6 +61,11 @@ internal static partial class PaymentsApplicationTelemetry
         unit: "{decision}",
         description: "Support refund and goodwill workflow decisions by status and funding source.");
 
+    public static readonly Counter<long> CommissionOperations = Meter.CreateCounter<long>(
+        "orbit.payments.commission.operations",
+        unit: "{operation}",
+        description: "Dynamic commission rate configuration, resolution, and vendor profile sync operations.");
+
     [LoggerMessage(
         EventId = 4601,
         Level = LogLevel.Information,
@@ -396,4 +401,28 @@ internal static partial class PaymentsApplicationTelemetry
         long amountMinorUnits,
         string currencyCode,
         string fundingSource);
+
+    [LoggerMessage(
+        EventId = 4629,
+        Level = LogLevel.Information,
+        Message = "Updated category commission rate. CategoryId={CategoryId} BaseRate={BaseRate} MinItemFeeMinorUnits={MinItemFeeMinorUnits} Currency={CurrencyCode} ActorId={ActorId}")]
+    public static partial void CategoryCommissionRateSet(
+        ILogger logger,
+        Guid categoryId,
+        decimal baseRate,
+        long minItemFeeMinorUnits,
+        string currencyCode,
+        Guid actorId);
+
+    [LoggerMessage(
+        EventId = 4630,
+        Level = LogLevel.Information,
+        Message = "Updated vendor commission profile. VendorId={VendorId} ChangeKind={ChangeKind} NewValue={NewValue} ReductionRate={ReductionRate} EventId={EventId}")]
+    public static partial void VendorCommissionProfileUpdated(
+        ILogger logger,
+        Guid vendorId,
+        string changeKind,
+        string newValue,
+        decimal reductionRate,
+        Guid eventId);
 }

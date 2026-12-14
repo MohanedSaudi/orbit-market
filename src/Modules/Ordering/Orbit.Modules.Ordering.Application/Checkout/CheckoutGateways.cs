@@ -38,4 +38,9 @@ internal interface IPaymentsCheckoutGateway
     Task<Result<PaymentOperationResultDto>> VoidAuthorizationAsync(
         VoidAuthorizationRequestDto request,
         CancellationToken cancellationToken);
+
+    Task<Result<IReadOnlyList<ResolvedCommissionRateDto>>?> ResolveCommissionRatesAsync(
+        IReadOnlyList<ResolveCommissionRateRequestDto> requests,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<Result<IReadOnlyList<ResolvedCommissionRateDto>>?>(null);
 }

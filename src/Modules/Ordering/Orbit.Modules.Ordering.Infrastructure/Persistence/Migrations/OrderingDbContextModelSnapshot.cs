@@ -272,6 +272,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                         {
                             b1.IsRequired();
                             b1.Property<decimal>("CommissionRate").HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasColumnName("commission_rate");
+                            b1.Property<long>("MinItemCommissionFeeMinorUnits").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("min_item_commission_fee_minor_units");
                             b1.Property<DateTimeOffset>("PricedAt").HasColumnType("timestamp with time zone").HasColumnName("priced_at");
                             b1.Property<decimal>("TaxRate").HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasColumnName("tax_rate");
                             b1.ComplexProperty<Dictionary<string, object>>("DiscountAmount", "Orbit.Modules.Ordering.Domain.Orders.OrderLine.PriceSnapshot#PriceSnapshot.DiscountAmount#Money", b2 =>
@@ -311,6 +312,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                     b.ToTable("order_lines", "ordering", t =>
                         {
                             t.HasCheckConstraint("ck_order_lines_commission_rate_valid", "commission_rate >= 0 AND commission_rate <= 1");
+                            t.HasCheckConstraint("ck_order_lines_min_item_commission_fee_non_negative", "min_item_commission_fee_minor_units >= 0");
                             t.HasCheckConstraint("ck_order_lines_discount_non_negative", "discount_amount_minor_units >= 0");
                             t.HasCheckConstraint("ck_order_lines_gross_non_negative", "gross_amount_minor_units >= 0");
                             t.HasCheckConstraint("ck_order_lines_net_non_negative", "net_amount_minor_units >= 0");

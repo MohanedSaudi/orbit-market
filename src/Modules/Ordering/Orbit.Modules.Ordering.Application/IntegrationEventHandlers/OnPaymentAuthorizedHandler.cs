@@ -143,7 +143,8 @@ internal sealed class OnPaymentAuthorizedHandler(
                     line.TaxRate,
                     Money.FromMinorUnits(line.TaxAmountMinorUnits, currency).Value,
                     line.CommissionRate,
-                    snapshot.PricedAt);
+                    snapshot.PricedAt,
+                    line.MinItemCommissionFeeMinorUnits);
                 if (priceSnapshot.IsFailure)
                 {
                     throw new NonRetryableIntegrationEventException(

@@ -19,7 +19,8 @@ public sealed record OrderLinePriceSnapshotDto(
     long TaxAmountMinorUnits,
     decimal CommissionRate,
     string CurrencyCode,
-    DateTimeOffset PricedAt);
+    DateTimeOffset PricedAt,
+    long MinItemCommissionFeeMinorUnits = 0);
 
 public sealed record OrderLineDto(
     Guid OrderLineId,

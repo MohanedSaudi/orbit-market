@@ -274,7 +274,8 @@ internal sealed class PriceCartCommandHandler(
                     line.TaxRate,
                     line.TaxAmount.MinorUnits,
                     line.CommissionRate,
-                    line.UnitPrice.Currency.Code)),
+                    line.UnitPrice.Currency.Code,
+                    line.CategoryId)),
             ],
             [
                 .. snapshot.VendorShippings.Select(static shipping => new VendorShippingBreakdownDto(

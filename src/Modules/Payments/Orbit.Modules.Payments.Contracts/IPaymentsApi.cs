@@ -33,4 +33,15 @@ public interface IPaymentsApi
         DateTimeOffset asOfUtc,
         string currencyCode,
         CancellationToken cancellationToken);
+
+    Task<ResolvedCommissionRateDto> ResolveCommissionRateAsync(
+        ResolveCommissionRateRequestDto request,
+        CancellationToken cancellationToken) =>
+        Task.FromException<ResolvedCommissionRateDto>(
+            new NotSupportedException("ResolveCommissionRateAsync is not implemented by this IPaymentsApi double."));
+
+    Task<IReadOnlyList<ResolvedCommissionRateDto>> ResolveCommissionRatesAsync(
+        IReadOnlyList<ResolveCommissionRateRequestDto> requests,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ResolvedCommissionRateDto>>([]);
 }

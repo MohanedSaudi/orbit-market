@@ -12,7 +12,8 @@ internal sealed record CheckoutSnapshotLine(
     decimal TaxRate,
     long TaxAmountMinorUnits,
     decimal CommissionRate,
-    string CurrencyCode);
+    string CurrencyCode,
+    long MinItemCommissionFeeMinorUnits = 0);
 
 internal sealed record CheckoutVendorShipping(
     Guid StoreId,

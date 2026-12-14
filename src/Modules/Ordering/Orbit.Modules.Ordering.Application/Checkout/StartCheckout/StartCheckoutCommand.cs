@@ -195,7 +195,14 @@ internal sealed class StartCheckoutCommandHandler(
         OrderGroup orderGroup = groupResult.Value;
         activity?.SetTag("orbit.ordering.order_group_id", orderGroup.Id.Value);
 
-        CheckoutPricingSnapshot frozenSnapshot = ToFrozenSnapshot(snapshot);
+        Result<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?> commissionResolution =
+            await ResolveCommissionRatesAsync(snapshot, cancellationToken).ConfigureAwait(false);
+        if (commissionResolution.IsFailure)
+        {
+            return Result.Failure<StartCheckoutResponse>(commissionResolution.Error);
+        }
+
+        CheckoutPricingSnapshot frozenSnapshot = ToFrozenSnapshot(snapshot, commissionResolution.Value);
         Result recordPriceResult = orderGroup.RecordPricing(
             PriceSnapshotId.From(snapshot.SnapshotId),
             grandTotalResult.Value,
@@ -351,24 +358,78 @@ internal sealed class StartCheckoutCommandHandler(
         }
     }
 
-    private static CheckoutPricingSnapshot ToFrozenSnapshot(PriceSnapshotDto dto) =>
+    private async Task<Result<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?>> ResolveCommissionRatesAsync(
+        PriceSnapshotDto snapshot,
+        CancellationToken cancellationToken)
+    {
+        ResolveCommissionRateRequestDto[] requests =
+        [
+            .. snapshot.Lines
+                .Select(static l => new ResolveCommissionRateRequestDto(l.StoreId, l.CategoryId))
+                .Distinct(),
+        ];
+
+        if (requests.Length == 0)
+        {
+            return Result.Success<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?>(null);
+        }
+
+        Result<IReadOnlyList<ResolvedCommissionRateDto>>? call = await paymentsGateway
+            .ResolveCommissionRatesAsync(requests, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (call is null)
+        {
+            return Result.Success<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?>(null);
+        }
+
+        if (call.IsFailure)
+        {
+            return Result.Failure<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?>(call.Error);
+        }
+
+        Dictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto> byKey = [];
+        foreach (ResolvedCommissionRateDto rate in call.Value)
+        {
+            byKey[(rate.VendorId, rate.CategoryId)] = rate;
+        }
+
+        return Result.Success<IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>?>(byKey);
+    }
+
+    private static CheckoutPricingSnapshot ToFrozenSnapshot(
+        PriceSnapshotDto dto,
+        IReadOnlyDictionary<(Guid StoreId, Guid CategoryId), ResolvedCommissionRateDto>? resolvedRates) =>
         new(
             dto.PricedAt,
             dto.CurrencyCode,
             [
-                .. dto.Lines.Select(l => new CheckoutSnapshotLine(
-                    l.SkuId,
-                    l.StoreId,
-                    l.SkuCode,
-                    l.Quantity,
-                    l.UnitPriceMinorUnits,
-                    l.GrossAmountMinorUnits,
-                    l.DiscountAmountMinorUnits,
-                    l.NetAmountMinorUnits,
-                    l.TaxRate,
-                    l.TaxAmountMinorUnits,
-                    l.CommissionRate,
-                    l.CurrencyCode)),
+                .. dto.Lines.Select(l =>
+                {
+                    decimal effectiveRate = l.CommissionRate;
+                    long minItemFeeMinorUnits = 0L;
+                    if (resolvedRates is not null
+                        && resolvedRates.TryGetValue((l.StoreId, l.CategoryId), out ResolvedCommissionRateDto? resolved))
+                    {
+                        effectiveRate = resolved.EffectiveRate;
+                        minItemFeeMinorUnits = resolved.MinItemFeeMinorUnits;
+                    }
+
+                    return new CheckoutSnapshotLine(
+                        l.SkuId,
+                        l.StoreId,
+                        l.SkuCode,
+                        l.Quantity,
+                        l.UnitPriceMinorUnits,
+                        l.GrossAmountMinorUnits,
+                        l.DiscountAmountMinorUnits,
+                        l.NetAmountMinorUnits,
+                        l.TaxRate,
+                        l.TaxAmountMinorUnits,
+                        effectiveRate,
+                        l.CurrencyCode,
+                        minItemFeeMinorUnits);
+                }),
             ],
             [
                 .. dto.VendorShippings.Select(s => new CheckoutVendorShipping(

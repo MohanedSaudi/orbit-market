@@ -21,6 +21,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             BuildReconciliationModel(modelBuilder);
             BuildVendorPayoutHoldsModel(modelBuilder);
             BuildDisputesModel(modelBuilder);
+            BuildCommissionModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -515,6 +516,55 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbit.Modules.Payments.Domain.Disputes.SupportRefundRequest", b =>
                 {
                     b.Navigation("AuditEntries");
+                });
+        }
+
+        internal static void BuildCommissionModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Commission.CategoryCommissionRate", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<decimal>("BaseRate").HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasColumnName("base_rate");
+                    b.Property<Guid>("CategoryId").HasColumnType("uuid").HasColumnName("category_id");
+                    b.Property<string>("CategoryName").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("category_name");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<Guid>("UpdatedBy").HasColumnType("uuid").HasColumnName("updated_by");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.ComplexProperty<Dictionary<string, object>>("MinItemFee", "Orbit.Modules.Payments.Domain.Commission.CategoryCommissionRate.MinItemFee#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("min_item_fee_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("min_item_fee_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("CategoryId").IsUnique().HasDatabaseName("ux_category_commission_rates_category_id");
+                    b.ToTable("category_commission_rates", "payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_category_commission_rates_base_rate", "base_rate >= 0 AND base_rate <= 1");
+                            t.HasCheckConstraint("ck_category_commission_rates_min_item_fee", "min_item_fee_minor_units >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Commission.VendorCommissionProfile", b =>
+                {
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+                    b.Property<string>("CurrentPlan").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("current_plan");
+                    b.Property<string>("CurrentTier").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("current_tier");
+                    b.Property<decimal>("PlanReductionRate").ValueGeneratedOnAdd().HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasDefaultValue(0m).HasColumnName("plan_reduction_rate");
+                    b.Property<long>("PlanSourceAggregateVersion").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("plan_source_aggregate_version");
+                    b.Property<decimal>("TierReductionRate").ValueGeneratedOnAdd().HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasDefaultValue(0m).HasColumnName("tier_reduction_rate");
+                    b.Property<long>("TierSourceAggregateVersion").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("tier_source_aggregate_version");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+
+                    b.HasKey("VendorId");
+                    b.ToTable("vendor_commission_profiles", "payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_vendor_commission_profiles_tier_reduction", "tier_reduction_rate >= 0 AND tier_reduction_rate <= 1");
+                            t.HasCheckConstraint("ck_vendor_commission_profiles_plan_reduction", "plan_reduction_rate >= 0 AND plan_reduction_rate <= 1");
+                        });
                 });
         }
     }

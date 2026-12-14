@@ -18,6 +18,7 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
             table.HasCheckConstraint("ck_order_lines_net_non_negative", "net_amount_minor_units >= 0");
             table.HasCheckConstraint("ck_order_lines_tax_rate_valid", "tax_rate >= 0 AND tax_rate < 1");
             table.HasCheckConstraint("ck_order_lines_commission_rate_valid", "commission_rate >= 0 AND commission_rate <= 1");
+            table.HasCheckConstraint("ck_order_lines_min_item_commission_fee_non_negative", "min_item_commission_fee_minor_units >= 0");
         });
 
         builder.HasKey(x => x.Id);
@@ -106,6 +107,11 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
             snap.Property(p => p.CommissionRate)
                 .HasColumnName("commission_rate")
                 .HasPrecision(5, 4)
+                .IsRequired();
+
+            snap.Property(p => p.MinItemCommissionFeeMinorUnits)
+                .HasColumnName("min_item_commission_fee_minor_units")
+                .HasDefaultValue(0L)
                 .IsRequired();
 
             snap.Property(p => p.PricedAt)

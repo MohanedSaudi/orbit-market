@@ -23,7 +23,8 @@ public sealed record PriceSnapshotLineDto(
     decimal TaxRate,
     long TaxAmountMinorUnits,
     decimal CommissionRate,
-    string CurrencyCode);
+    string CurrencyCode,
+    Guid CategoryId = default);
 
 public sealed record VendorShippingBreakdownDto(
     Guid StoreId,

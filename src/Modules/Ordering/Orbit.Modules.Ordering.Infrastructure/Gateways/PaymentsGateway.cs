@@ -31,4 +31,21 @@ internal sealed class PaymentsGateway(
                 GatewayName,
                 ct => paymentsApi.VoidAuthorizationAsync(request, ct),
                 cancellationToken);
+
+    public async Task<Result<IReadOnlyList<ResolvedCommissionRateDto>>?> ResolveCommissionRatesAsync(
+        IReadOnlyList<ResolveCommissionRateRequestDto> requests,
+        CancellationToken cancellationToken)
+    {
+        if (paymentsApi is null)
+        {
+            return Result.Failure<IReadOnlyList<ResolvedCommissionRateDto>>(CheckoutErrors.GatewayUnavailable(GatewayName));
+        }
+
+        return await resiliencePolicy
+            .ExecuteAsync(
+                GatewayName,
+                ct => paymentsApi.ResolveCommissionRatesAsync(requests, ct),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

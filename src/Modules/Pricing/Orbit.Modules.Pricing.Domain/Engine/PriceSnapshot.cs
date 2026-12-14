@@ -49,7 +49,8 @@ internal sealed record PriceSnapshotLine(
     Money NetAmount,
     decimal TaxRate,
     Money TaxAmount,
-    decimal CommissionRate);
+    decimal CommissionRate,
+    Guid CategoryId = default);
 
 internal sealed record VendorShippingLine(
     Guid StoreId,

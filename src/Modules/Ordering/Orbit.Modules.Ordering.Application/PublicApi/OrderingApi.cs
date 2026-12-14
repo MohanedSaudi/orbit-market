@@ -61,7 +61,8 @@ internal sealed class OrderingApi(ISubOrderRepository subOrderRepository) : IOrd
                         line.PriceSnapshot.TaxAmount.MinorUnits,
                         line.PriceSnapshot.CommissionRate,
                         line.PriceSnapshot.Currency.Code,
-                        line.PriceSnapshot.PricedAt))),
+                        line.PriceSnapshot.PricedAt,
+                        line.PriceSnapshot.MinItemCommissionFeeMinorUnits))),
             ]);
     }
 
