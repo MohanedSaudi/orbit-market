@@ -32,4 +32,74 @@ internal static class PayoutErrors
         Error.Conflict(
             "Payments.Payouts.VendorPayoutHeld",
             "Vendor payouts and escrow releases are currently held due to store suspension.");
+
+    public static readonly Error FourEyesViolation =
+        Error.Forbidden(
+            "Payments.Payouts.FourEyesViolation",
+            "Approver must be different from the batch reviewer and builder.");
+
+    public static readonly Error DuplicateVendorInBatch =
+        Error.Conflict(
+            "Payments.Payouts.DuplicateVendorInBatch",
+            "Each vendor may appear at most once in a payout batch.");
+
+    public static readonly Error NoEligibleVendors =
+        Error.Validation(
+            "Payments.Payouts.NoEligibleVendors",
+            "Payout batch must contain at least one eligible vendor.");
+
+    public static readonly Error BatchNotReviewed =
+        Error.Conflict(
+            "Payments.Payouts.BatchNotReviewed",
+            "Payout batch must be reviewed before it can be approved.");
+
+    public static readonly Error InvalidStatusTransition =
+        Error.Conflict(
+            "Payments.Payouts.InvalidStatusTransition",
+            "Payout batch cannot transition from its current status.");
+
+    public static readonly Error PayoutLineNotFound =
+        Error.NotFound(
+            "Payments.Payouts.PayoutLineNotFound",
+            "Payout line was not found in this batch.");
+
+    public static readonly Error PayoutLineAlreadyFinalized =
+        Error.Conflict(
+            "Payments.Payouts.PayoutLineAlreadyFinalized",
+            "Payout line has already been finalized.");
+
+    public static readonly Error InvalidActorId =
+        Error.Validation(
+            "Payments.Payouts.InvalidActorId",
+            "Actor identifier must be a non-empty GUID.");
+
+    public static readonly Error InvalidIdempotencyKey =
+        Error.Validation(
+            "Payments.Payouts.InvalidIdempotencyKey",
+            "Payout batch idempotency key is required and must be at most 128 characters.");
+
+    public static readonly Error CurrencyMismatch =
+        Error.Validation(
+            "Payments.Payouts.CurrencyMismatch",
+            "All amounts in a payout batch must share the batch currency.");
+
+    public static readonly Error BankAccountVendorMismatch =
+        Error.Validation(
+            "Payments.Payouts.BankAccountVendorMismatch",
+            "Bank account does not belong to the candidate vendor.");
+
+    public static readonly Error AmountOverflow =
+        Error.Validation(
+            "Payments.Payouts.AmountOverflow",
+            "Payout batch total exceeds the maximum supported amount.");
+
+    public static readonly Error InvalidBankTransferReference =
+        Error.Validation(
+            "Payments.Payouts.InvalidBankTransferReference",
+            "Bank transfer reference is required and must be at most 128 characters.");
+
+    public static readonly Error InvalidFailureReason =
+        Error.Validation(
+            "Payments.Payouts.InvalidFailureReason",
+            "Payout failure reason is required and must be at most 500 characters.");
 }
