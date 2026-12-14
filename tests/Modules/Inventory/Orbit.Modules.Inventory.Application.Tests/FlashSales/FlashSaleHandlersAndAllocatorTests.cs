@@ -230,6 +230,68 @@ public sealed class FlashSaleHandlersAndAllocatorTests
     }
 
     [Fact]
+    public async Task BucketAllocator_WhenSkipLockedMissesInTransaction_RollsBackSavepointBeforeFallback()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        FlashSaleRuleId ruleId = FlashSaleRuleId.New(clock);
+        ActiveFlashSaleRuleSnapshot rule = new(
+            ruleId,
+            Guid.CreateVersion7(BaseTime),
+            StockItemId.New(clock),
+            SkuId.From(Guid.CreateVersion7(BaseTime)),
+            MaxPerBuyer: 2,
+            BucketCount: 4);
+
+        SpyBucketAllocatorSqlSession session = new()
+        {
+            HasActiveTransaction = true,
+            SimulateTransientSkipLockedMiss = true,
+        };
+        session.SeedRule(rule, allocatedPerBucket: 2);
+
+        BucketAllocator allocator = new(session, NullLogger<BucketAllocator>.Instance);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        BucketReserveResult result = await allocator.TryReserveAsync(
+            rule,
+            Guid.CreateVersion7(BaseTime),
+            Quantity.CreatePositive(1).Value,
+            BaseTime,
+            ct);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            [
+                "CreateSavepoint:orbit_flash_sale_skip_locked",
+                "Reserve:SkipLocked",
+                "RollbackToSavepoint:orbit_flash_sale_skip_locked",
+                "ReleaseSavepoint:orbit_flash_sale_skip_locked",
+                "Reserve:Fallback",
+            ],
+            session.OperationLog);
+
+        // Happy path (SkipLocked succeeds) releases savepoint without rollback or fallback.
+        session.SimulateTransientSkipLockedMiss = false;
+        session.OperationLog.Clear();
+
+        BucketReserveResult fastPath = await allocator.TryReserveAsync(
+            rule,
+            Guid.CreateVersion7(BaseTime),
+            Quantity.CreatePositive(1).Value,
+            BaseTime,
+            ct);
+
+        Assert.True(fastPath.Succeeded);
+        Assert.Equal(
+            [
+                "CreateSavepoint:orbit_flash_sale_skip_locked",
+                "Reserve:SkipLocked",
+                "ReleaseSavepoint:orbit_flash_sale_skip_locked",
+            ],
+            session.OperationLog);
+    }
+
+    [Fact]
     public async Task AtomicStockUpdater_RoutesFlashSaleSkuToBucketAllocator_WithoutTouchingStockItems()
     {
         FakeTimeProvider clock = new(BaseTime);
@@ -392,6 +454,30 @@ public sealed class FlashSaleHandlersAndAllocatorTests
         private readonly List<SimulatedBucket> _buckets = [];
         private readonly Dictionary<(Guid RuleId, Guid BuyerId), int> _buyerUsages = [];
 
+        public bool HasActiveTransaction { get; set; }
+
+        public bool SimulateTransientSkipLockedMiss { get; set; }
+
+        public List<string> OperationLog { get; } = [];
+
+        public Task CreateSavepointAsync(string name, CancellationToken cancellationToken)
+        {
+            OperationLog.Add($"CreateSavepoint:{name}");
+            return Task.CompletedTask;
+        }
+
+        public Task RollbackToSavepointAsync(string name, CancellationToken cancellationToken)
+        {
+            OperationLog.Add($"RollbackToSavepoint:{name}");
+            return Task.CompletedTask;
+        }
+
+        public Task ReleaseSavepointAsync(string name, CancellationToken cancellationToken)
+        {
+            OperationLog.Add($"ReleaseSavepoint:{name}");
+            return Task.CompletedTask;
+        }
+
         public void SeedRule(ActiveFlashSaleRuleSnapshot rule, int allocatedPerBucket)
         {
             _rulesBySku[rule.SkuId.Value] = new ActiveFlashSaleRuleSqlRow
@@ -456,6 +542,14 @@ public sealed class FlashSaleHandlersAndAllocatorTests
             DateTimeOffset updatedAt,
             CancellationToken cancellationToken)
         {
+            bool isSkipLocked = sql.Contains("SKIP LOCKED", StringComparison.Ordinal);
+            OperationLog.Add(isSkipLocked ? "Reserve:SkipLocked" : "Reserve:Fallback");
+
+            if (isSkipLocked && SimulateTransientSkipLockedMiss)
+            {
+                return Task.FromResult<ReservedBucketSqlRow?>(null);
+            }
+
             SimulatedBucket? candidate = _buckets
                 .Where(b => b.RuleId == flashSaleRuleId && b.Available >= quantity)
                 .OrderBy(b => (b.BucketIndex - startBucket + bucketCount) % bucketCount)
