@@ -46,6 +46,14 @@ internal sealed class ReservedBucketSqlRow
 
 internal interface IBucketAllocatorSqlSession
 {
+    bool HasActiveTransaction { get; }
+
+    Task CreateSavepointAsync(string name, CancellationToken cancellationToken);
+
+    Task RollbackToSavepointAsync(string name, CancellationToken cancellationToken);
+
+    Task ReleaseSavepointAsync(string name, CancellationToken cancellationToken);
+
     Task<ActiveFlashSaleRuleSqlRow?> QueryActiveRuleAsync(
         string sql,
         Guid skuId,
@@ -101,6 +109,17 @@ internal interface IBucketAllocatorSqlSession
 internal sealed class EfCoreBucketAllocatorSqlSession(
     InventoryDbContext dbContext) : IBucketAllocatorSqlSession
 {
+    public bool HasActiveTransaction => dbContext.Database.CurrentTransaction is not null;
+
+    public Task CreateSavepointAsync(string name, CancellationToken cancellationToken) =>
+        GetRequiredTransaction().CreateSavepointAsync(name, cancellationToken);
+
+    public Task RollbackToSavepointAsync(string name, CancellationToken cancellationToken) =>
+        GetRequiredTransaction().RollbackToSavepointAsync(name, cancellationToken);
+
+    public Task ReleaseSavepointAsync(string name, CancellationToken cancellationToken) =>
+        GetRequiredTransaction().ReleaseSavepointAsync(name, cancellationToken);
+
     public async Task<ActiveFlashSaleRuleSqlRow?> QueryActiveRuleAsync(
         string sql,
         Guid skuId,
@@ -259,6 +278,10 @@ internal sealed class EfCoreBucketAllocatorSqlSession(
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
     }
 
+    private IDbContextTransaction GetRequiredTransaction() =>
+        dbContext.Database.CurrentTransaction
+        ?? throw new InvalidOperationException("An active database transaction is required for savepoint operations.");
+
     private async Task<(DbConnection Connection, DbTransaction? Transaction)> GetConnectionAsync(
         CancellationToken cancellationToken)
     {
@@ -280,6 +303,8 @@ internal sealed class BucketAllocator(
     IBucketAllocatorSqlSession sqlSession,
     ILogger<BucketAllocator> logger) : IBucketAllocator
 {
+    private const string SkipLockedSavepointName = "orbit_flash_sale_skip_locked";
+
     internal const string FindActiveRuleSql = """
         SELECT r.id AS RuleId,
                r.store_id AS StoreId,
@@ -454,6 +479,12 @@ internal sealed class BucketAllocator(
         int startBucket = ComputeStartBucket(buyerId, rule.BucketCount);
         activity?.SetTag("orbit.inventory.start_bucket", startBucket);
 
+        bool useSavepoint = sqlSession.HasActiveTransaction;
+        if (useSavepoint)
+        {
+            await sqlSession.CreateSavepointAsync(SkipLockedSavepointName, cancellationToken).ConfigureAwait(false);
+        }
+
         ReservedBucketSqlRow? reserved = await sqlSession
             .ExecuteReserveBucketAsync(
                 ReserveBucketSkipLockedSql,
@@ -466,17 +497,31 @@ internal sealed class BucketAllocator(
             .ConfigureAwait(false);
 
         // If all remaining buckets with stock were transiently locked during SKIP LOCKED,
-        // perform one deterministic bucket_index ASC fallback probe so no false OOS occurs.
-        reserved ??= await sqlSession
-            .ExecuteReserveBucketAsync(
-                ReserveBucketFallbackSql,
-                rule.RuleId.Value,
-                startBucket,
-                rule.BucketCount,
-                quantity.Value,
-                utcNow,
-                cancellationToken)
-            .ConfigureAwait(false);
+        // roll back the savepoint first to release any EvalPlanQual row locks acquired in
+        // rotated bucket order, then perform one deterministic bucket_index ASC fallback probe.
+        if (reserved is null)
+        {
+            if (useSavepoint)
+            {
+                await sqlSession.RollbackToSavepointAsync(SkipLockedSavepointName, cancellationToken).ConfigureAwait(false);
+                await sqlSession.ReleaseSavepointAsync(SkipLockedSavepointName, cancellationToken).ConfigureAwait(false);
+            }
+
+            reserved = await sqlSession
+                .ExecuteReserveBucketAsync(
+                    ReserveBucketFallbackSql,
+                    rule.RuleId.Value,
+                    startBucket,
+                    rule.BucketCount,
+                    quantity.Value,
+                    utcNow,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else if (useSavepoint)
+        {
+            await sqlSession.ReleaseSavepointAsync(SkipLockedSavepointName, cancellationToken).ConfigureAwait(false);
+        }
 
         if (reserved is null)
         {

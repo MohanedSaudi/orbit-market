@@ -191,6 +191,50 @@ public sealed class FlashSaleConcurrencyIntegrationTests(InventoryIntegrationFix
         Assert.True((await ReserveAsync(buyerRelease, [new(skuId, 2)], ct)).Succeeded);
     }
 
+    [Fact]
+    public async Task ReserveStock_ExhaustionContentionAcrossShardedBuckets_NeverDeadlocks()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        const int waves = 3;
+        const int totalAllocated = 6;
+        const int concurrentBuyers = 40;
+
+        for (int wave = 0; wave < waves; wave++)
+        {
+            await fixture.ResetDatabaseAsync(ct);
+
+            Guid storeId = Guid.CreateVersion7();
+            Guid skuId = Guid.CreateVersion7();
+            Guid stockItemId = await fixture.SeedStockItemAsync(storeId, skuId, onHand: totalAllocated, ct);
+
+            FlashSaleRuleDto rule = await ConfigureFlashSaleAsync(
+                stockItemId,
+                maxPerBuyer: 2,
+                totalAllocated: totalAllocated,
+                bucketCount: 4,
+                ct);
+
+            ReserveStockResultDto[] results = await RunSynchronizedAsync(
+                concurrentBuyers,
+                _ => ReserveAsync(Guid.CreateVersion7(), [new(skuId, 1)], ct),
+                ct);
+
+            Assert.Equal(totalAllocated, results.Count(static r => r.Succeeded));
+            Assert.Equal(
+                concurrentBuyers - totalAllocated,
+                results.Count(static r => !r.Succeeded && r.ErrorCode == "Inventory.Stock.InsufficientStock"));
+
+            Assert.Equal(totalAllocated, await fixture.QueryCountAsync(
+                "SELECT COALESCE(SUM(reserved), 0)::integer FROM inventory.flash_sale_buckets WHERE flash_sale_rule_id = @RuleId;",
+                new { RuleId = rule.FlashSaleRuleId },
+                ct));
+            Assert.Equal(totalAllocated, await fixture.QueryCountAsync(
+                "SELECT COALESCE(SUM(reserved_quantity), 0)::integer FROM inventory.flash_sale_buyer_usages WHERE flash_sale_rule_id = @RuleId;",
+                new { RuleId = rule.FlashSaleRuleId },
+                ct));
+        }
+    }
+
     private async Task<FlashSaleRuleDto> ConfigureFlashSaleAsync(
         Guid stockItemId,
         int maxPerBuyer,
