@@ -9,4 +9,7 @@ public static class VendorEventTypes
     public const string VendorReinstated = "vendors.vendor-reinstated";
     public const string VendorProfileChanged = "vendors.vendor-profile-changed";
     public const string StaffInvited = "vendors.staff-invited";
+    public const string VendorTierChanged = "vendors.vendor-tier-changed";
+    public const string VendorTierDowngradeWarning = "vendors.vendor-tier-downgrade-warning";
+    public const string VendorPlanChanged = "vendors.vendor-plan-changed";
 }

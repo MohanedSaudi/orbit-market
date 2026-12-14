@@ -18,6 +18,8 @@ using Orbit.Modules.Pricing.Infrastructure.Jobs;
 using Orbit.Modules.Reporting;
 using Orbit.Modules.Reporting.Consumers;
 using Orbit.Modules.Vendors.Infrastructure;
+using Orbit.Modules.Vendors.Infrastructure.Jobs;
+using Orbit.Modules.Vendors.Infrastructure.Messaging;
 using Orbit.ServiceDefaults;
 using Orbit.Worker.Jobs;
 using Orbit.Worker.Observability;
@@ -33,6 +35,8 @@ eventTypeRegistry.RegisterIdentityIntegrationEvents();
 eventTypeRegistry.RegisterOrderingIntegrationEvents();
 eventTypeRegistry.RegisterPaymentsIntegrationEvents();
 eventTypeRegistry.RegisterPricingIntegrationEvents();
+eventTypeRegistry.RegisterVendorsIntegrationEvents();
+eventTypeRegistry.RegisterVendorsConsumedEvents();
 builder.Services.AddSingleton<IIntegrationEventTypeRegistry>(eventTypeRegistry);
 
 string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit");
@@ -40,6 +44,7 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
 {
     builder.Services.AddIdentityModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddVendorsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddVendorsConsumers();
     builder.Services.AddPricingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddOrderingModule(orbitConnectionString);
     builder.Services.AddPaymentsModule(orbitConnectionString, builder.Configuration);
@@ -62,6 +67,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOutboxSchema(
         PricingModule.ModuleName,
         PricingModule.SchemaName,
+        sp => sp.GetRequiredService<IDbConnectionFactory>());
+    builder.Services.AddOutboxSchema(
+        VendorsModule.ModuleName,
+        VendorsModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
 
     builder.Services.AddOrbitRecurringJob<IdentityAnonymizeUsersWorkerJob>(
@@ -87,6 +96,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOrbitRecurringJob<PricingExpirePromotionsWorkerJob>(
         ExpirePromotionsJob.JobId,
         ExpirePromotionsJob.DefaultCronExpression);
+
+    builder.Services.AddOrbitRecurringJob<VendorsRecalculateTiersWorkerJob>(
+        RecalculateTiersJob.JobId,
+        RecalculateTiersJob.DefaultCronExpression);
 }
 else if (!builder.Environment.IsDevelopment())
 {

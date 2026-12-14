@@ -451,6 +451,220 @@ namespace Orbit.Modules.Vendors.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orbit.Modules.Vendors.Domain.Plans.PlanSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<decimal>("CommissionReductionRate")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("commission_reduction_rate");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("CurrentPeriodEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("current_period_ends_at");
+
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("plan");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("plan_subscriptions", "vendors");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Vendors.Domain.Tiers.VendorMetrics", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrentTier")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("current_tier");
+
+                    b.Property<DateTimeOffset?>("GraceEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("grace_ends_at");
+
+                    b.Property<DateTimeOffset?>("GraceWarningIssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("grace_warning_issued_at");
+
+                    b.Property<DateTimeOffset?>("LastEvaluatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_evaluated_at");
+
+                    b.Property<string>("PendingDowngradeTier")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("pending_downgrade_tier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastEvaluatedAt")
+                        .HasDatabaseName("ix_vendor_metrics_last_evaluated_at");
+
+                    b.ToTable("vendor_metrics", "vendors");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Vendors.Infrastructure.Persistence.VendorMetricEventRecord", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<Guid?>("SubOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sub_order_id");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("StoreId", "OccurredAt")
+                        .HasDatabaseName("ix_vendor_metric_events_store_occurred");
+
+                    b.ToTable("vendor_metric_events", "vendors");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Vendors.Domain.Plans.PlanSubscription", b =>
+                {
+                    b.OwnsOne("Orbit.BuildingBlocks.Domain.Money", "MonthlyFee", b1 =>
+                        {
+                            b1.Property<Guid>("PlanSubscriptionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monthly_fee_currency");
+
+                            b1.Property<long>("MinorUnits")
+                                .HasColumnType("bigint")
+                                .HasColumnName("monthly_fee_minor_units");
+
+                            b1.HasKey("PlanSubscriptionId");
+
+                            b1.ToTable("plan_subscriptions", "vendors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlanSubscriptionId");
+                        });
+
+                    b.Navigation("MonthlyFee");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Vendors.Domain.Tiers.VendorMetrics", b =>
+                {
+                    b.OwnsOne("Orbit.Modules.Vendors.Domain.Tiers.RollingMetricsSnapshot", "LatestMetrics", b1 =>
+                        {
+                            b1.Property<Guid>("VendorMetricsId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("AverageRating")
+                                .HasPrecision(5, 4)
+                                .HasColumnType("numeric(5,4)")
+                                .HasColumnName("latest_average_rating");
+
+                            b1.Property<int>("CancelledOrders")
+                                .HasColumnType("integer")
+                                .HasColumnName("latest_cancelled_orders");
+
+                            b1.Property<int>("CompletedOrders")
+                                .HasColumnType("integer")
+                                .HasColumnName("latest_completed_orders");
+
+                            b1.Property<int>("FaultyReturns")
+                                .HasColumnType("integer")
+                                .HasColumnName("latest_faulty_returns");
+
+                            b1.Property<int>("LateShipments")
+                                .HasColumnType("integer")
+                                .HasColumnName("latest_late_shipments");
+
+                            b1.Property<int>("WindowDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("latest_window_days");
+
+                            b1.Property<DateTimeOffset>("WindowEnd")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("latest_window_end");
+
+                            b1.Property<DateTimeOffset>("WindowStart")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("latest_window_start");
+
+                            b1.HasKey("VendorMetricsId");
+
+                            b1.ToTable("vendor_metrics", "vendors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("VendorMetricsId");
+                        });
+
+                    b.Navigation("LatestMetrics");
+                });
+
             modelBuilder.Entity("Orbit.Modules.Vendors.Domain.Stores.Store", b =>
                 {
                     b.Navigation("_members");

@@ -21,11 +21,19 @@
       "orbit.modules.identity.contracts": {
         "type": "Project"
       },
+      "orbit.modules.inventory.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.ordering.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.vendors.application": {
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
         }
