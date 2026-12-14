@@ -1,5 +1,6 @@
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ordering.Contracts.Dtos;
+using Orbit.Modules.Payments.Domain.Commission;
 
 namespace Orbit.Modules.Payments.Application.Ledger;
 
@@ -11,7 +12,8 @@ internal sealed record EscrowSettlementBreakdown(
 
 /// <summary>
 /// Computes exact minor-unit commission on active net goods excluding shipping using banker's rounding
-/// (MidpointRounding.ToEven) and guarantees exact conservation: Commission + VendorNet == TotalEscrow.
+/// (MidpointRounding.ToEven), honoring frozen per-line minimum item fees when present, and guarantees
+/// exact conservation: Commission + VendorNet == TotalEscrow.
 /// </summary>
 internal static class EscrowSettlementCalculator
 {
@@ -40,6 +42,8 @@ internal static class EscrowSettlementCalculator
 
         long netGoodsMinorUnits = 0;
         decimal exactCommissionMinorUnits = 0m;
+        long perLineCommissionMinorUnits = 0;
+        bool hasMinItemFees = false;
 
         foreach (OrderLineDto line in activeLines)
         {
@@ -59,8 +63,38 @@ internal static class EscrowSettlementCalculator
                 return Error.Validation("Ledger.InvalidCommissionRate", $"Order line commission rate '{snap.CommissionRate}' is out of range [0, 1].");
             }
 
+            if (snap.MinItemCommissionFeeMinorUnits < 0)
+            {
+                return Error.Validation("Ledger.InvalidMinItemCommissionFee", "Order line minimum item commission fee cannot be negative.");
+            }
+
             netGoodsMinorUnits += snap.NetAmountMinorUnits;
             exactCommissionMinorUnits += snap.NetAmountMinorUnits * snap.CommissionRate;
+
+            if (snap.MinItemCommissionFeeMinorUnits > 0)
+            {
+                hasMinItemFees = true;
+            }
+
+            Result<Quantity> qtyResult = Quantity.Create(line.Quantity);
+            if (qtyResult.IsFailure)
+            {
+                return qtyResult.Error;
+            }
+
+            Money lineNet = Money.FromMinorUnits(snap.NetAmountMinorUnits, currency).Value;
+            Money lineMinFee = Money.FromMinorUnits(snap.MinItemCommissionFeeMinorUnits, currency).Value;
+            Result<Money> lineCommission = CommissionRateResolver.CalculateLineCommission(
+                lineNet,
+                qtyResult.Value,
+                snap.CommissionRate,
+                lineMinFee);
+            if (lineCommission.IsFailure)
+            {
+                return lineCommission.Error;
+            }
+
+            perLineCommissionMinorUnits += lineCommission.Value.MinorUnits;
         }
 
         if (netGoodsMinorUnits != subOrder.SubtotalMinorUnits)
@@ -68,7 +102,9 @@ internal static class EscrowSettlementCalculator
             return Error.Validation("Ledger.SubtotalLinesMismatch", "Sum of active order line net amounts must equal sub-order subtotal.");
         }
 
-        long commissionMinorUnits = Math.Clamp(Money.RoundBankers(exactCommissionMinorUnits), 0L, netGoodsMinorUnits);
+        long commissionMinorUnits = hasMinItemFees
+            ? Math.Clamp(perLineCommissionMinorUnits, 0L, netGoodsMinorUnits)
+            : Math.Clamp(Money.RoundBankers(exactCommissionMinorUnits), 0L, netGoodsMinorUnits);
         long vendorNetMinorUnits = subOrder.TotalMinorUnits - commissionMinorUnits;
 
         return Result.Success(new EscrowSettlementBreakdown(

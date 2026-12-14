@@ -176,7 +176,8 @@ internal static class PricingEngine
                 net,
                 line.TaxRate,
                 tax,
-                policy.DefaultCommissionRate));
+                policy.DefaultCommissionRate,
+                line.CategoryId));
 
             Result<Money> nextGross = totalGross.Add(line.GrossAmount);
             Result<Money> nextDiscount = totalDiscount.Add(discount);

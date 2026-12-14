@@ -31,6 +31,8 @@ public static class PaymentsConsumers
         services.AddScoped<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>, OnShipmentCreatedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorReinstatedIntegrationEvent>, OnVendorReinstatedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorTierChangedIntegrationEvent>, OnVendorTierChangedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorPlanChangedIntegrationEvent>, OnVendorPlanChangedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<PaymentsDbContext>(
             queueName: OrderingQueueName,
@@ -64,6 +66,8 @@ public static class PaymentsConsumers
             [
                 VendorEventTypes.VendorSuspended,
                 VendorEventTypes.VendorReinstated,
+                VendorEventTypes.VendorTierChanged,
+                VendorEventTypes.VendorPlanChanged,
             ]));
 
         return services;
@@ -81,6 +85,8 @@ public static class PaymentsConsumers
         RegisterIfAbsent<ShipmentCreatedIntegrationEvent>(registry, FulfillmentEventTypes.ShipmentCreated, version: 1);
         RegisterIfAbsent<VendorSuspendedIntegrationEvent>(registry, VendorEventTypes.VendorSuspended, version: 1);
         RegisterIfAbsent<VendorReinstatedIntegrationEvent>(registry, VendorEventTypes.VendorReinstated, version: 1);
+        RegisterIfAbsent<VendorTierChangedIntegrationEvent>(registry, VendorEventTypes.VendorTierChanged, version: 1);
+        RegisterIfAbsent<VendorPlanChangedIntegrationEvent>(registry, VendorEventTypes.VendorPlanChanged, version: 1);
 
         return registry;
     }

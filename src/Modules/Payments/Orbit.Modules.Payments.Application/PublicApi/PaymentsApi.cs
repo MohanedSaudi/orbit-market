@@ -1,5 +1,6 @@
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Payments.Application.Commission.ResolveCommissionRate;
 using Orbit.Modules.Payments.Application.Ledger.GetTrialBalance;
 using Orbit.Modules.Payments.Application.Ledger.GetVendorBalance;
 using Orbit.Modules.Payments.Application.PaymentIntents.AuthorizePayment;
@@ -164,6 +165,43 @@ internal sealed class PaymentsApi(
         return result.IsSuccess
             ? result.Value
             : new TrialBalanceDto(effectiveAsOf, normalizedCurrency, 0, 0, []);
+    }
+
+    public async Task<ResolvedCommissionRateDto> ResolveCommissionRateAsync(
+        ResolveCommissionRateRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<ResolvedCommissionRateDto> result = await dispatcher
+            .SendAsync(new ResolveCommissionRateQuery(request.VendorId, request.CategoryId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : throw new InvalidOperationException(
+                $"Failed to resolve commission rate for vendor '{request.VendorId}' and category '{request.CategoryId}': {result.Error.Code} ({result.Error.Description}).");
+    }
+
+    public async Task<IReadOnlyList<ResolvedCommissionRateDto>> ResolveCommissionRatesAsync(
+        IReadOnlyList<ResolveCommissionRateRequestDto> requests,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+
+        if (requests.Count == 0)
+        {
+            return [];
+        }
+
+        Result<IReadOnlyList<ResolvedCommissionRateDto>> result = await dispatcher
+            .SendAsync(new ResolveCommissionRatesQuery(requests), cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? result.Value
+            : throw new InvalidOperationException(
+                $"Failed to resolve batch commission rates: {result.Error.Code} ({result.Error.Description}).");
     }
 
     private static PaymentOperationResultDto ToOperationResult(

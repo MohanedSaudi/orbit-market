@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Domain.Commission;
 using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
@@ -46,6 +47,10 @@ internal sealed class PaymentsDbContext(
     public DbSet<SupportRefundRequest> SupportRefundRequests => Set<SupportRefundRequest>();
 
     public DbSet<SupportRefundAuditEntry> SupportRefundAuditEntries => Set<SupportRefundAuditEntry>();
+
+    public DbSet<CategoryCommissionRate> CategoryCommissionRates => Set<CategoryCommissionRate>();
+
+    public DbSet<VendorCommissionProfile> VendorCommissionProfiles => Set<VendorCommissionProfile>();
 
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {

@@ -12,6 +12,7 @@ using Orbit.BuildingBlocks.Application.Errors;
 using Orbit.BuildingBlocks.Application.Security;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Payouts;
+using Orbit.Modules.Payments.Presentation.Commission;
 using Orbit.Modules.Payments.Presentation.Disputes;
 using Orbit.Modules.Payments.Presentation.Ledger;
 using Orbit.Modules.Payments.Presentation.Payouts;
@@ -144,6 +145,7 @@ public static class PaymentsEndpoints
         group.MapGetTrialBalanceEndpoint();
         group.MapGetReconciliationReportEndpoint();
         group.MapDisputeEndpoints();
+        group.MapSetCategoryCommissionRateEndpoint();
 
         return group;
     }

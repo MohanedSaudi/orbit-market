@@ -14,6 +14,7 @@ using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Commission;
 using Orbit.Modules.Payments.Application.Disputes;
 using Orbit.Modules.Payments.Application.Disputes.OpenChargeback;
 using Orbit.Modules.Payments.Application.Disputes.SupportRefunds;
@@ -24,11 +25,13 @@ using Orbit.Modules.Payments.Application.PublicApi;
 using Orbit.Modules.Payments.Application.Reconciliation;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Payments.Domain.Commission;
 using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Domain.Reconciliation;
+using Orbit.Modules.Payments.Infrastructure.Commission;
 using Orbit.Modules.Payments.Infrastructure.Disputes;
 using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
@@ -62,6 +65,7 @@ public static class PaymentsModule
             services.Configure<PayoutOptions>(configuration.GetSection(PayoutOptions.SectionName));
             services.Configure<ReconciliationOptions>(configuration.GetSection(ReconciliationOptions.SectionName));
             services.Configure<DisputeOptions>(configuration.GetSection(DisputeOptions.SectionName));
+            services.Configure<CommissionOptions>(configuration.GetSection(CommissionOptions.SectionName));
         }
         else
         {
@@ -69,6 +73,7 @@ public static class PaymentsModule
             services.AddOptions<PayoutOptions>();
             services.AddOptions<ReconciliationOptions>();
             services.AddOptions<DisputeOptions>();
+            services.AddOptions<CommissionOptions>();
         }
 
         services.AddDbContext<PaymentsDbContext>(options =>
@@ -91,6 +96,8 @@ public static class PaymentsModule
         services.AddScoped<IReconciliationRunRepository, ReconciliationRunRepository>();
         services.AddScoped<IChargebackRepository, ChargebackRepository>();
         services.AddScoped<ISupportRefundRequestRepository, SupportRefundRequestRepository>();
+        services.AddScoped<ICategoryCommissionRateRepository, CategoryCommissionRateRepository>();
+        services.AddScoped<IVendorCommissionProfileRepository, VendorCommissionProfileRepository>();
         services.AddScoped<IProviderWebhookInbox, ProviderWebhookInbox>();
         services.AddScoped<PlatformLedgerAccountProvider>();
         services.AddScoped<IPlatformLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());

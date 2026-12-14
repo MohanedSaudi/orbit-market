@@ -12,7 +12,8 @@ internal sealed record PriceSnapshot
         decimal taxRate,
         Money taxAmount,
         decimal commissionRate,
-        DateTimeOffset pricedAt)
+        DateTimeOffset pricedAt,
+        long minItemCommissionFeeMinorUnits)
     {
         UnitPrice = unitPrice;
         GrossAmount = grossAmount;
@@ -22,6 +23,7 @@ internal sealed record PriceSnapshot
         TaxAmount = taxAmount;
         CommissionRate = commissionRate;
         PricedAt = pricedAt.ToUniversalTime();
+        MinItemCommissionFeeMinorUnits = minItemCommissionFeeMinorUnits;
     }
 
     private PriceSnapshot()
@@ -47,6 +49,8 @@ internal sealed record PriceSnapshot
 
     public decimal CommissionRate { get; }
 
+    public long MinItemCommissionFeeMinorUnits { get; }
+
     public DateTimeOffset PricedAt { get; }
 
     public Currency Currency => NetAmount.Currency;
@@ -58,7 +62,8 @@ internal sealed record PriceSnapshot
         decimal taxRate,
         Money taxAmount,
         decimal commissionRate,
-        DateTimeOffset pricedAt)
+        DateTimeOffset pricedAt,
+        long minItemCommissionFeeMinorUnits = 0)
     {
         ArgumentNullException.ThrowIfNull(unitPrice);
         ArgumentNullException.ThrowIfNull(quantity);
@@ -90,7 +95,8 @@ internal sealed record PriceSnapshot
             taxRate,
             taxAmount,
             commissionRate,
-            pricedAt);
+            pricedAt,
+            minItemCommissionFeeMinorUnits);
     }
 
     public static Result<PriceSnapshot> CreateFromAmounts(
@@ -101,7 +107,8 @@ internal sealed record PriceSnapshot
         decimal taxRate,
         Money taxAmount,
         decimal commissionRate,
-        DateTimeOffset pricedAt)
+        DateTimeOffset pricedAt,
+        long minItemCommissionFeeMinorUnits = 0)
     {
         ArgumentNullException.ThrowIfNull(unitPrice);
         ArgumentNullException.ThrowIfNull(grossAmount);
@@ -148,6 +155,11 @@ internal sealed record PriceSnapshot
             return SubOrderErrors.InvalidPriceSnapshot("Commission rate must be between 0 and 1.");
         }
 
+        if (minItemCommissionFeeMinorUnits < 0)
+        {
+            return SubOrderErrors.InvalidPriceSnapshot("Minimum item commission fee cannot be negative.");
+        }
+
         return Result.Success(new PriceSnapshot(
             unitPrice,
             grossAmount,
@@ -156,6 +168,7 @@ internal sealed record PriceSnapshot
             taxRate,
             taxAmount,
             commissionRate,
-            pricedAt));
+            pricedAt,
+            minItemCommissionFeeMinorUnits));
     }
 }
