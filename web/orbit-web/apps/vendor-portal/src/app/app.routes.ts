@@ -26,6 +26,13 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    path: 'returns',
+    loadChildren: () =>
+      import('./returns/vendor-returns.routes').then(
+        (m) => m.VENDOR_RETURNS_ROUTES,
+      ),
+  },
+  {
     path: 'dashboard',
     loadChildren: () =>
       import('./dashboard/dashboard.routes').then(

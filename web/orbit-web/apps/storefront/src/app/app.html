@@ -19,6 +19,13 @@
     </a>
     <a
       class="storefront-nav__link"
+      routerLink="/returns"
+      routerLinkActive="storefront-nav__link--active"
+    >
+      {{ t('nav.returns') }}
+    </a>
+    <a
+      class="storefront-nav__link"
       routerLink="/account"
       routerLinkActive="storefront-nav__link--active"
       [routerLinkActiveOptions]="{ exact: true }"

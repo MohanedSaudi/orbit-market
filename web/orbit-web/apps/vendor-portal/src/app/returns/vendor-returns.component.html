@@ -1,0 +1,346 @@
+<section class="vendor-returns" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="vr-header">
+    <div>
+      <h2>{{ t('vendorReturns.title') }}</h2>
+      <p class="vr-muted">{{ t('vendorReturns.subtitle') }}</p>
+    </div>
+
+    <form
+      class="vr-store-form"
+      (submit)="$event.preventDefault(); submitStoreLoad()"
+    >
+      <label for="vr-store-id">{{ t('vendorReturns.storeIdLabel') }}</label>
+      <div class="vr-row">
+        <input
+          id="vr-store-id"
+          type="text"
+          [placeholder]="t('vendorReturns.storeIdPlaceholder')"
+          [value]="storeIdInput()"
+          (input)="onStoreIdInput($event)"
+        />
+        <button type="submit">{{ t('vendorReturns.loadStoreAction') }}</button>
+      </div>
+    </form>
+  </header>
+
+  @if (errorMessage(); as err) {
+    <p
+      class="vr-alert vr-alert--error"
+      role="alert"
+      data-testid="vendor-returns-error"
+    >
+      {{ err }}
+    </p>
+  }
+
+  <section class="vr-section">
+    <div class="vr-section-head">
+      <h3>{{ t('vendorReturns.returnsHeading') }}</h3>
+      <label class="vr-filter">
+        <span>{{ t('vendorReturns.statusFilterLabel') }}</span>
+        <select
+          [value]="statusFilter()"
+          (change)="onStatusFilterChange($event)"
+        >
+          @for (status of statusFilters; track status) {
+            <option [value]="status">
+              {{ status || t('vendorReturns.statusAll') }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (loading()) {
+      <p class="vr-muted" role="status">{{ t('vendorReturns.loading') }}</p>
+    } @else if (returns().length === 0) {
+      <p class="vr-muted">{{ t('vendorReturns.emptyReturns') }}</p>
+    } @else {
+      <div class="vr-grid">
+        @for (item of returns(); track item.returnRequestId) {
+          <article class="vr-card" data-testid="return-card">
+            <header class="vr-card-head">
+              <span class="vr-mono">{{ item.returnRequestId }}</span>
+              <span class="vr-badge">{{ item.status }}</span>
+            </header>
+
+            <p class="vr-muted">
+              <strong>{{ t('vendorReturns.reasonLabel') }}:</strong>
+              {{ item.reason }}
+              @if (item.details) {
+                — {{ item.details }}
+              }
+            </p>
+            <p class="vr-muted">
+              <strong>{{ t('vendorReturns.maxRefundLabel') }}:</strong>
+              {{ formatMoney(item.maxRefundableMinorUnits, item.currencyCode) }}
+            </p>
+
+            @if (safePhotos(item.photoUrls).length > 0) {
+              <div class="vr-photos">
+                <span>{{ t('vendorReturns.photosLabel') }}:</span>
+                @for (photo of safePhotos(item.photoUrls); track photo) {
+                  <a [href]="photo" target="_blank" rel="noopener noreferrer">{{
+                    photo
+                  }}</a>
+                }
+              </div>
+            }
+
+            @if (item.status === 'Requested') {
+              <div class="vr-actions">
+                <button
+                  type="button"
+                  class="vr-btn-primary"
+                  [attr.data-testid]="'approve-return-' + item.returnRequestId"
+                  [disabled]="busyReturnId() === item.returnRequestId"
+                  (click)="approveReturn(item.returnRequestId)"
+                >
+                  {{ t('vendorReturns.approveAction') }}
+                </button>
+
+                <div class="vr-row">
+                  <input
+                    type="text"
+                    [attr.aria-label]="t('vendorReturns.rejectReasonLabel')"
+                    [placeholder]="t('vendorReturns.rejectReasonPlaceholder')"
+                    [value]="rejectReasons()[item.returnRequestId] ?? ''"
+                    [attr.data-testid]="'reject-reason-' + item.returnRequestId"
+                    (input)="onRejectReasonInput(item.returnRequestId, $event)"
+                  />
+                  <button
+                    type="button"
+                    class="vr-btn-danger"
+                    [attr.data-testid]="'reject-return-' + item.returnRequestId"
+                    [disabled]="busyReturnId() === item.returnRequestId"
+                    (click)="rejectReturn(item.returnRequestId)"
+                  >
+                    {{ t('vendorReturns.rejectAction') }}
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (item.status === 'Approved') {
+              <div class="vr-inspect-box">
+                <h4>{{ t('vendorReturns.inspectHeading') }}</h4>
+
+                @if (returnShipmentFor(item.subOrderId); as retShipment) {
+                  <div class="vr-row">
+                    <button
+                      type="button"
+                      [attr.data-testid]="
+                        'receive-return-' + item.returnRequestId
+                      "
+                      [disabled]="busyReturnId() === item.returnRequestId"
+                      (click)="
+                        receiveReturnShipment(
+                          item.returnRequestId,
+                          retShipment.shipmentId
+                        )
+                      "
+                    >
+                      {{ t('vendorReturns.receiveShipmentAction') }}
+                    </button>
+                    @if (receivedReturns()[item.returnRequestId]) {
+                      <span class="vr-ok">{{
+                        t('vendorReturns.receiveRecorded')
+                      }}</span>
+                    }
+                  </div>
+                }
+
+                <div class="vr-inspect-fields">
+                  <label>
+                    <span>{{ t('vendorReturns.stockItemIdLabel') }}</span>
+                    <input
+                      type="text"
+                      [value]="
+                        inspectDraftFor(item.returnRequestId).stockItemId
+                      "
+                      [attr.data-testid]="
+                        'inspect-stock-' + item.returnRequestId
+                      "
+                      (input)="
+                        onInspectField(
+                          item.returnRequestId,
+                          'stockItemId',
+                          $event
+                        )
+                      "
+                    />
+                  </label>
+
+                  <label>
+                    <span>{{ t('vendorReturns.quantityLabel') }}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      [value]="inspectDraftFor(item.returnRequestId).quantity"
+                      [attr.data-testid]="'inspect-qty-' + item.returnRequestId"
+                      (input)="
+                        onInspectField(item.returnRequestId, 'quantity', $event)
+                      "
+                    />
+                  </label>
+
+                  <label>
+                    <span>{{ t('vendorReturns.conditionLabel') }}</span>
+                    <select
+                      [value]="inspectDraftFor(item.returnRequestId).condition"
+                      [attr.data-testid]="
+                        'inspect-condition-' + item.returnRequestId
+                      "
+                      (change)="
+                        onInspectField(
+                          item.returnRequestId,
+                          'condition',
+                          $event
+                        )
+                      "
+                    >
+                      <option value="Good">
+                        {{ t('vendorReturns.conditionGood') }}
+                      </option>
+                      <option value="Damaged">
+                        {{ t('vendorReturns.conditionDamaged') }}
+                      </option>
+                    </select>
+                  </label>
+
+                  <label>
+                    <span>{{ t('vendorReturns.notesLabel') }}</span>
+                    <input
+                      type="text"
+                      [value]="inspectDraftFor(item.returnRequestId).notes"
+                      (input)="
+                        onInspectField(item.returnRequestId, 'notes', $event)
+                      "
+                    />
+                  </label>
+                </div>
+
+                <div class="vr-row">
+                  <button
+                    type="button"
+                    class="vr-btn-primary"
+                    [attr.data-testid]="
+                      'inspect-submit-' + item.returnRequestId
+                    "
+                    [disabled]="busyReturnId() === item.returnRequestId"
+                    (click)="submitInspection(item)"
+                  >
+                    {{ t('vendorReturns.recordInspectionAction') }}
+                  </button>
+                  <button
+                    type="button"
+                    [attr.data-testid]="
+                      'complete-return-' + item.returnRequestId
+                    "
+                    [disabled]="busyReturnId() === item.returnRequestId"
+                    (click)="completeReturn(item.returnRequestId)"
+                  >
+                    {{ t('vendorReturns.completeReturnAction') }}
+                  </button>
+                </div>
+
+                @if (inspectionResults()[item.returnRequestId]; as res) {
+                  <p
+                    class="vr-alert vr-alert--success"
+                    role="status"
+                    [attr.data-testid]="
+                      'inspection-result-' + item.returnRequestId
+                    "
+                  >
+                    {{ t('vendorReturns.inspectionRecordedPrefix') }}
+                    <strong>{{ res.status }}</strong>
+                    @if (res.condition) {
+                      ({{ res.condition }})
+                    }
+                  </p>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="vr-section">
+    <h3>{{ t('vendorReturns.partialCancelHeading') }}</h3>
+
+    @if (lastLineCancel(); as cancelled) {
+      <p
+        class="vr-alert vr-alert--success"
+        role="status"
+        data-testid="line-cancel-success"
+      >
+        {{ t('vendorReturns.cancelLineSuccess') }}
+        <strong>{{
+          formatMoney(
+            cancelled.remainingTotalMinorUnits,
+            cancelled.currencyCode
+          )
+        }}</strong>
+        ({{ cancelled.subOrderStatus }})
+      </p>
+    }
+
+    @if (pickLines().length === 0) {
+      <p class="vr-muted">{{ t('vendorReturns.emptyPickList') }}</p>
+    } @else {
+      <div class="vr-grid">
+        @for (line of pickLines(); track line.orderLineId) {
+          <article
+            class="vr-card"
+            [attr.data-testid]="'pick-line-' + line.orderLineId"
+          >
+            <div class="vr-card-head">
+              <strong>{{ line.skuCode }}</strong>
+              <span class="vr-badge">×{{ line.quantity }}</span>
+            </div>
+            <span class="vr-mono">{{ line.subOrderId }}</span>
+            <div class="vr-row">
+              <input
+                type="text"
+                [attr.aria-label]="t('vendorReturns.cancelLineAction')"
+                [placeholder]="t('vendorReturns.cancelLineReasonPlaceholder')"
+                [value]="lineCancelReasons()[line.orderLineId] ?? ''"
+                [attr.data-testid]="'cancel-line-reason-' + line.orderLineId"
+                (input)="onLineCancelReasonInput(line.orderLineId, $event)"
+              />
+              <button
+                type="button"
+                class="vr-btn-danger"
+                [attr.data-testid]="'cancel-line-btn-' + line.orderLineId"
+                [disabled]="busyLineId() === line.orderLineId"
+                (click)="cancelPickLine(line)"
+              >
+                {{ t('vendorReturns.cancelLineAction') }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="vr-section">
+    <h3>{{ t('vendorReturns.damagedHeading') }}</h3>
+    @if (damagedItems().length === 0) {
+      <p class="vr-muted">{{ t('vendorReturns.emptyDamaged') }}</p>
+    } @else {
+      <ul class="vr-damaged-list">
+        @for (d of damagedItems(); track d.damagedStockEntryId) {
+          <li>
+            <span class="vr-mono">{{ d.subOrderId }}</span> — ×{{ d.quantity }}
+            @if (d.notes) {
+              ({{ d.notes }})
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>
