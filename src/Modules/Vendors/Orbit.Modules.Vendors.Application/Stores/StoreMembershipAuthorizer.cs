@@ -1,6 +1,7 @@
 using Orbit.BuildingBlocks.Application.Authorization;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Vendors.Application.Abstractions;
+using Orbit.Modules.Vendors.Application.Plans.SubscribeProPlan;
 using Orbit.Modules.Vendors.Application.Stores.InviteStaff;
 using Orbit.Modules.Vendors.Application.Stores.RemoveStaff;
 using Orbit.Modules.Vendors.Application.Stores.UpdateStoreProfile;
@@ -15,7 +16,8 @@ internal sealed class StoreMembershipAuthorizer(
     IStoreReadRepository storeReadRepository)
     : IRequestAuthorizer<UpdateStoreProfileCommand>,
       IRequestAuthorizer<InviteStaffCommand>,
-      IRequestAuthorizer<RemoveStaffCommand>
+      IRequestAuthorizer<RemoveStaffCommand>,
+      IRequestAuthorizer<SubscribeProPlanCommand>
 {
     public Task<Result> AuthorizeAsync(UpdateStoreProfileCommand request, CancellationToken cancellationToken)
     {
@@ -30,6 +32,12 @@ internal sealed class StoreMembershipAuthorizer(
     }
 
     public Task<Result> AuthorizeAsync(RemoveStaffCommand request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AuthorizeStoreMemberAsync(request.StoreId, request.ActorUserId, cancellationToken);
+    }
+
+    public Task<Result> AuthorizeAsync(SubscribeProPlanCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AuthorizeStoreMemberAsync(request.StoreId, request.ActorUserId, cancellationToken);

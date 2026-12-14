@@ -288,6 +288,18 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/VendorSuspendedIntegrationEvent'
+  orbit.vendors/VendorPlanChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorPlanChangedIntegrationEvent'
+  orbit.vendors/VendorTierChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorTierChangedIntegrationEvent'
+  orbit.vendors/VendorTierDowngradeWarningIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorTierDowngradeWarningIntegrationEvent'
 components:
   messages:
     ProductChangedIntegrationEvent:
@@ -574,6 +586,18 @@ components:
       name: VendorSuspendedIntegrationEvent
       payload:
         $ref: '#/components/schemas/VendorSuspendedIntegrationEvent'
+    VendorPlanChangedIntegrationEvent:
+      name: VendorPlanChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorPlanChangedIntegrationEvent'
+    VendorTierChangedIntegrationEvent:
+      name: VendorTierChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorTierChangedIntegrationEvent'
+    VendorTierDowngradeWarningIntegrationEvent:
+      name: VendorTierDowngradeWarningIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorTierDowngradeWarningIntegrationEvent'
   schemas:
     EventEnvelope:
       type: object
@@ -1295,3 +1319,30 @@ components:
         OccurredAt: { type: string }
         StoreId: { type: string }
         Reason: { type: string }
+    VendorPlanChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        PreviousPlan: { type: string }
+        NewPlan: { type: string }
+        CommissionReductionRate: { type: number }
+    VendorTierChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        PreviousTier: { type: string }
+        NewTier: { type: string }
+        CommissionReductionRate: { type: number }
+    VendorTierDowngradeWarningIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        CurrentTier: { type: string }
+        QualifiedTier: { type: string }
+        GraceEndsAt: { type: string }

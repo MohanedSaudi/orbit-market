@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 using Orbit.Modules.Vendors.Presentation.Applications;
+using Orbit.Modules.Vendors.Presentation.Plans;
 using Orbit.Modules.Vendors.Presentation.Stores;
 
 namespace Orbit.Modules.Vendors.Presentation;
@@ -38,6 +39,7 @@ public static class VendorsEndpoints
         group.MapRemoveStaff();
         group.MapSuspendStore();
         group.MapReinstateStore();
+        group.MapSubscribeProPlan();
 
         return group;
     }

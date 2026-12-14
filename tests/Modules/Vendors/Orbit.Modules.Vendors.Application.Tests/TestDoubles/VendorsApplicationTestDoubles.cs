@@ -14,11 +14,15 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.Dtos;
 using Orbit.Modules.Vendors.Application.Abstractions;
+using Orbit.Modules.Vendors.Application.Plans;
 using Orbit.Modules.Vendors.Application.PublicApi;
+using Orbit.Modules.Vendors.Application.Tiers;
 using Orbit.Modules.Vendors.Contracts;
 using Orbit.Modules.Vendors.Contracts.Dtos;
 using Orbit.Modules.Vendors.Domain.Applications;
+using Orbit.Modules.Vendors.Domain.Plans;
 using Orbit.Modules.Vendors.Domain.Stores;
+using Orbit.Modules.Vendors.Domain.Tiers;
 using Orbit.Modules.Vendors.Presentation;
 using Orbit.Modules.Vendors.Presentation.Stores;
 
@@ -235,23 +239,152 @@ internal sealed class FakeIdentityApi : IIdentityApi
         Task.FromResult<IReadOnlyList<string>>([]);
 }
 
+internal sealed class InMemoryVendorMetricsRepository : IVendorMetricsRepository
+{
+    private readonly Dictionary<Guid, VendorMetrics> _metrics = [];
+
+    public IReadOnlyCollection<VendorMetrics> All => _metrics.Values;
+
+    public Task<VendorMetrics?> GetByStoreIdAsync(StoreId storeId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_metrics.GetValueOrDefault(storeId.Value));
+    }
+
+    public Task AddAsync(VendorMetrics metrics, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _metrics[metrics.Id.Value] = metrics;
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemoryPlanSubscriptionRepository : IPlanSubscriptionRepository
+{
+    private readonly Dictionary<Guid, PlanSubscription> _subscriptions = [];
+
+    public IReadOnlyCollection<PlanSubscription> All => _subscriptions.Values;
+
+    public Task<PlanSubscription?> GetByStoreIdAsync(StoreId storeId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_subscriptions.GetValueOrDefault(storeId.Value));
+    }
+
+    public Task AddAsync(PlanSubscription subscription, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _subscriptions[subscription.Id.Value] = subscription;
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemoryVendorMetricEventStore(
+    InMemoryStoreRepository stores,
+    InMemoryVendorMetricsRepository metricsRepository) : IVendorMetricEventStore
+{
+    private readonly Dictionary<Guid, VendorMetricEvent> _events = [];
+
+    public IReadOnlyCollection<VendorMetricEvent> All => _events.Values;
+
+    public Task<bool> RecordAsync(VendorMetricEvent metricEvent, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_events.TryAdd(metricEvent.EventId, metricEvent));
+    }
+
+    public Task<IReadOnlyList<StoreId>> GetPendingEvaluationStoreIdsAsync(
+        DateTimeOffset monthStartUtc,
+        int batchSize,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Dictionary<Guid, VendorMetrics> byStore = metricsRepository.All.ToDictionary(m => m.Id.Value);
+        IReadOnlyList<StoreId> pending =
+        [
+            .. stores.All
+                .Where(s => s.IsActive)
+                .Where(s => !byStore.TryGetValue(s.Id.Value, out VendorMetrics? existing)
+                            || !existing.LastEvaluatedAt.HasValue
+                            || existing.LastEvaluatedAt.Value < monthStartUtc)
+                .OrderBy(s => s.Id.Value)
+                .Take(batchSize)
+                .Select(s => s.Id)
+        ];
+
+        return Task.FromResult(pending);
+    }
+
+    public Task<IReadOnlyDictionary<StoreId, RollingMetricCounts>> GetRollingMetricsAsync(
+        IReadOnlyCollection<StoreId> storeIds,
+        DateTimeOffset windowStartUtc,
+        DateTimeOffset windowEndUtc,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        HashSet<Guid> targetIds = [.. storeIds.Select(s => s.Value)];
+        Dictionary<StoreId, RollingMetricCounts> result = new(storeIds.Count);
+
+        foreach (StoreId storeId in storeIds)
+        {
+            List<VendorMetricEvent> windowEvents =
+            [
+                .. _events.Values.Where(e =>
+                    targetIds.Contains(e.StoreId.Value) &&
+                    e.StoreId == storeId &&
+                    e.OccurredAt > windowStartUtc &&
+                    e.OccurredAt <= windowEndUtc)
+            ];
+
+            int completed = windowEvents.Count(e => e.Kind == VendorMetricKind.OrderCompleted);
+            int cancelled = windowEvents.Count(e => e.Kind == VendorMetricKind.LineCancelled);
+            int faultyReturns = windowEvents
+                .Where(e => e.Kind is VendorMetricKind.ReturnCompleted or VendorMetricKind.ItemMarkedDamaged)
+                .Select(e => e.SubOrderId ?? e.EventId)
+                .Distinct()
+                .Count();
+
+            List<int> ratings =
+            [
+                .. windowEvents
+                    .Where(e => e.Kind == VendorMetricKind.ReviewPublished && e.Rating.HasValue)
+                    .Select(e => e.Rating!.Value)
+            ];
+
+            decimal avgRating = ratings.Count == 0 ? 0m : Math.Round((decimal)ratings.Average(), 4, MidpointRounding.AwayFromZero);
+            result[storeId] = new RollingMetricCounts(completed, cancelled, LateShipments: 0, faultyReturns, avgRating);
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<StoreId, RollingMetricCounts>>(result);
+    }
+}
+
 internal sealed class InMemoryVendorsUnitOfWork(
     InMemoryVendorApplicationRepository applications,
     InMemoryStoreRepository stores,
+    InMemoryVendorMetricsRepository vendorMetrics,
+    InMemoryPlanSubscriptionRepository planSubscriptions,
     IDispatcher dispatcher) : IVendorsUnitOfWork
 {
     public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IUnitOfWorkTransaction>(new Transaction(applications, stores, dispatcher));
+        Task.FromResult<IUnitOfWorkTransaction>(new Transaction(applications, stores, vendorMetrics, planSubscriptions, dispatcher));
 
     private sealed class Transaction(
         InMemoryVendorApplicationRepository applications,
         InMemoryStoreRepository stores,
+        InMemoryVendorMetricsRepository vendorMetrics,
+        InMemoryPlanSubscriptionRepository planSubscriptions,
         IDispatcher dispatcher) : IUnitOfWorkTransaction
     {
         public async Task CommitAsync(CancellationToken cancellationToken)
         {
             List<IDomainEvent> events = [];
-            foreach (IHasDomainEvents aggregate in applications.All.Cast<IHasDomainEvents>().Concat(stores.All))
+            IEnumerable<IHasDomainEvents> aggregates = applications.All
+                .Cast<IHasDomainEvents>()
+                .Concat(stores.All)
+                .Concat(vendorMetrics.All)
+                .Concat(planSubscriptions.All);
+            foreach (IHasDomainEvents aggregate in aggregates)
             {
                 if (aggregate.DomainEvents.Count == 0)
                 {
@@ -314,6 +447,9 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider,
         InMemoryVendorApplicationRepository applications,
         InMemoryStoreRepository stores,
+        InMemoryVendorMetricsRepository vendorMetrics,
+        InMemoryPlanSubscriptionRepository planSubscriptions,
+        InMemoryVendorMetricEventStore metricEvents,
         InMemoryVendorsOutbox outbox,
         FakeIdentityApi identityApi,
         IStoreActiveCache storeActiveCache)
@@ -322,6 +458,9 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         TimeProvider = timeProvider;
         Applications = applications;
         Stores = stores;
+        VendorMetrics = vendorMetrics;
+        PlanSubscriptions = planSubscriptions;
+        MetricEvents = metricEvents;
         Outbox = outbox;
         IdentityApi = identityApi;
         StoreActiveCache = storeActiveCache;
@@ -333,6 +472,12 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
     public InMemoryVendorApplicationRepository Applications { get; }
 
     public InMemoryStoreRepository Stores { get; }
+
+    public InMemoryVendorMetricsRepository VendorMetrics { get; }
+
+    public InMemoryPlanSubscriptionRepository PlanSubscriptions { get; }
+
+    public InMemoryVendorMetricEventStore MetricEvents { get; }
 
     public InMemoryVendorsOutbox Outbox { get; }
 
@@ -352,6 +497,9 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         FakeTimeProvider timeProvider = new(initialUtcNow ?? new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
         InMemoryVendorApplicationRepository applications = new();
         InMemoryStoreRepository stores = new();
+        InMemoryVendorMetricsRepository vendorMetrics = new();
+        InMemoryPlanSubscriptionRepository planSubscriptions = new();
+        InMemoryVendorMetricEventStore metricEvents = new(stores, vendorMetrics);
         InMemoryVendorsOutbox outbox = new();
         FakeIdentityApi identityApi = new();
 
@@ -366,8 +514,15 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton(stores);
         builder.Services.AddSingleton<IStoreRepository>(stores);
         builder.Services.AddSingleton<IStoreReadRepository>(stores);
+        builder.Services.AddSingleton(vendorMetrics);
+        builder.Services.AddSingleton<IVendorMetricsRepository>(vendorMetrics);
+        builder.Services.AddSingleton(planSubscriptions);
+        builder.Services.AddSingleton<IPlanSubscriptionRepository>(planSubscriptions);
+        builder.Services.AddSingleton(metricEvents);
+        builder.Services.AddSingleton<IVendorMetricEventStore>(metricEvents);
         builder.Services.AddSingleton<IVendorsOutbox>(outbox);
         builder.Services.AddSingleton<IIdentityApi>(identityApi);
+        builder.Services.AddOptions<VendorsPlanOptions>();
         builder.Services.Configure<VendorsCacheOptions>(options =>
         {
             if (storeActiveCacheTtl.HasValue)
@@ -396,7 +551,7 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
 
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
         IStoreActiveCache cache = app.Services.GetRequiredService<IStoreActiveCache>();
-        return new VendorsEndpointTestHost(app, timeProvider, applications, stores, outbox, identityApi, cache);
+        return new VendorsEndpointTestHost(app, timeProvider, applications, stores, vendorMetrics, planSubscriptions, metricEvents, outbox, identityApi, cache);
     }
 
     public async ValueTask DisposeAsync()
