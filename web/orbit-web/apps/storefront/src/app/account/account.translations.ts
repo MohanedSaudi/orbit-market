@@ -4,6 +4,7 @@ export type AccountTranslationKey =
   | 'nav.label'
   | 'nav.cart'
   | 'nav.orders'
+  | 'nav.returns'
   | 'nav.account'
   | 'nav.sessions'
   | 'nav.signIn'
@@ -65,6 +66,7 @@ export const ACCOUNT_TRANSLATIONS: Record<
     'nav.label': 'التنقل في الحساب',
     'nav.cart': 'سلة التسوق',
     'nav.orders': 'طلباتي',
+    'nav.returns': 'المرتجعات',
     'nav.account': 'حسابي',
     'nav.sessions': 'الجلسات النشطة',
     'nav.signIn': 'تسجيل الدخول',
@@ -128,6 +130,7 @@ export const ACCOUNT_TRANSLATIONS: Record<
     'nav.label': 'Account navigation',
     'nav.cart': 'Cart',
     'nav.orders': 'My Orders',
+    'nav.returns': 'Returns',
     'nav.account': 'My Account',
     'nav.sessions': 'Active Sessions',
     'nav.signIn': 'Sign In',

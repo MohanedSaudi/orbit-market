@@ -1,0 +1,201 @@
+<section class="returns-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="returns-header">
+    <h2>{{ t('returns.title') }}</h2>
+    <p class="returns-muted">{{ t('returns.subtitle') }}</p>
+  </header>
+
+  @if (errorMessage(); as err) {
+    <p
+      class="returns-alert returns-alert--error"
+      role="alert"
+      data-testid="return-error"
+    >
+      {{ err }}
+    </p>
+  }
+
+  @if (loadingOrders()) {
+    <p class="returns-muted" role="status">{{ t('returns.loadingOrders') }}</p>
+  } @else if (orders().length === 0) {
+    <p class="returns-empty">{{ t('returns.emptyOrders') }}</p>
+  } @else {
+    <div class="returns-layout">
+      <div class="returns-list" role="list">
+        @for (order of orders(); track order.subOrderId) {
+          <button
+            type="button"
+            class="return-order-card"
+            [class.return-order-card--selected]="
+              selectedSubOrderId() === order.subOrderId
+            "
+            data-testid="return-order-card"
+            (click)="selectOrder(order.subOrderId)"
+          >
+            <div class="return-order-card__head">
+              <strong>{{ t('returns.orderLabel') }}</strong>
+              <span class="status-badge">{{ statusLabel(order.status) }}</span>
+            </div>
+            <span class="returns-id">{{ order.subOrderId }}</span>
+            <span class="returns-muted">
+              {{ t('returns.totalLabel') }}:
+              {{ formatMoney(order.totalMinorUnits, order.currencyCode) }}
+            </span>
+          </button>
+        }
+      </div>
+
+      <div class="returns-panel">
+        @if (loadingTimeline()) {
+          <p class="returns-muted" role="status">
+            {{ t('returns.loadingTimeline') }}
+          </p>
+        } @else if (submittedReturn(); as created) {
+          <div
+            class="returns-alert returns-alert--success"
+            role="status"
+            data-testid="return-submitted"
+          >
+            <h3>{{ t('returns.submittedTitle') }}</h3>
+            <p>
+              <strong>{{ t('returns.returnIdLabel') }}:</strong>
+              {{ created.returnRequestId }}
+            </p>
+            <p>
+              <strong>{{ t('returns.reasonLabel') }}:</strong>
+              {{ reasonLabel(created.reason) }}
+            </p>
+            <p>
+              <strong>{{ t('returns.maxRefundLabel') }}:</strong>
+              {{
+                formatMoney(
+                  created.maxRefundableMinorUnits,
+                  created.currencyCode
+                )
+              }}
+            </p>
+          </div>
+        } @else if (windowClosed()) {
+          <div
+            class="returns-alert returns-alert--warn"
+            role="alert"
+            data-testid="window-closed-banner"
+          >
+            <h3>{{ t('returns.windowClosedTitle') }}</h3>
+            <p>{{ deadlineClosedMessage() }}</p>
+          </div>
+        } @else if (!canSubmitForm()) {
+          <p class="returns-muted" data-testid="not-delivered-notice">
+            {{ t('returns.notDeliveredNotice') }}
+          </p>
+        } @else {
+          @if (openWindowLabel(); as deadline) {
+            <p class="returns-window-open" data-testid="window-open-badge">
+              {{ t('returns.windowOpenPrefix') }}
+              <strong>{{ deadline }}</strong>
+            </p>
+          }
+
+          <form
+            class="return-form"
+            data-testid="return-form"
+            (submit)="$event.preventDefault(); submitReturn()"
+          >
+            <div class="form-field">
+              <label for="return-reason">{{ t('returns.reasonLabel') }}</label>
+              <select
+                id="return-reason"
+                data-testid="return-reason-select"
+                [value]="reason()"
+                (change)="onReasonChange($event)"
+              >
+                @for (opt of reasons; track opt) {
+                  <option [value]="opt">{{ reasonLabel(opt) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="return-details">{{
+                t('returns.detailsLabel')
+              }}</label>
+              <textarea
+                id="return-details"
+                rows="3"
+                [attr.maxlength]="maxDetailsLength"
+                [placeholder]="t('returns.detailsPlaceholder')"
+                [value]="details()"
+                data-testid="return-details-input"
+                (input)="onDetailsInput($event)"
+              ></textarea>
+            </div>
+
+            <div class="form-field">
+              <label for="return-photo-url">
+                {{ t('returns.photosLabel') }} ({{ photoUrls().length }}/{{
+                  maxPhotos
+                }})
+              </label>
+              <div class="photo-input-row">
+                <input
+                  id="return-photo-url"
+                  type="url"
+                  [placeholder]="t('returns.photoPlaceholder')"
+                  [value]="photoUrlInput()"
+                  data-testid="photo-url-input"
+                  (input)="onPhotoUrlInput($event)"
+                />
+                <button
+                  type="button"
+                  data-testid="add-photo-btn"
+                  [disabled]="photoUrls().length >= maxPhotos"
+                  (click)="addPhoto()"
+                >
+                  {{ t('returns.addPhotoAction') }}
+                </button>
+              </div>
+              @if (photoError(); as pErr) {
+                <p
+                  class="returns-alert returns-alert--error"
+                  role="alert"
+                  data-testid="photo-error"
+                >
+                  {{ pErr }}
+                </p>
+              }
+              @if (photoUrls().length > 0) {
+                <ul class="photo-list">
+                  @for (url of photoUrls(); track url) {
+                    <li class="photo-item" data-testid="photo-item">
+                      <a
+                        [href]="url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >{{ url }}</a
+                      >
+                      <button type="button" (click)="removePhoto(url)">
+                        {{ t('returns.removePhotoAction') }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="primary-btn"
+              data-testid="submit-return-btn"
+              [disabled]="submitting()"
+            >
+              {{
+                submitting()
+                  ? t('returns.submittingAction')
+                  : t('returns.submitAction')
+              }}
+            </button>
+          </form>
+        }
+      </div>
+    </div>
+  }
+</section>
