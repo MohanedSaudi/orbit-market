@@ -70,7 +70,7 @@ public sealed class TierGraceMonthAndProPlanIntegrationTests(VendorsIntegrationF
             TierRow graceRow = await ReadTierStateAsync(storeId, ct);
             Assert.Equal("Silver", graceRow.CurrentTier);
             Assert.Equal("Bronze", graceRow.PendingDowngradeTier);
-            Assert.Equal(month2.AddMonths(1), graceRow.GraceEndsAt);
+            Assert.Equal(month2.AddMonths(1).UtcDateTime, graceRow.GraceEndsAt);
 
             await fixture.FlushVendorsOutboxAsync(ct);
             await fixture.WaitForObservedEventAsync(e => e.EventType == VendorEventTypes.VendorTierDowngradeWarning && e.AggregateId == storeId.ToString("D"), TimeSpan.FromSeconds(10), ct);
@@ -128,5 +128,10 @@ public sealed class TierGraceMonthAndProPlanIntegrationTests(VendorsIntegrationF
 
     private sealed record AppIdPayload(Guid ApplicationId);
     private sealed record StoreIdPayload(Guid StoreId);
-    private sealed record TierRow(string CurrentTier, string? PendingDowngradeTier, DateTimeOffset? GraceEndsAt);
+    private sealed class TierRow
+    {
+        public string CurrentTier { get; init; } = string.Empty;
+        public string? PendingDowngradeTier { get; init; }
+        public DateTime? GraceEndsAt { get; init; }
+    }
 }
