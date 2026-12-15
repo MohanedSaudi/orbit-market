@@ -31,8 +31,8 @@ internal sealed class PayoutLine : Entity<PayoutLineId>
 
     private PayoutLine()
     {
-        PayoutBatchId = PayoutBatchId.From(Guid.Empty);
-        BankAccountId = BankAccountId.From(Guid.Empty);
+        PayoutBatchId = default!;
+        BankAccountId = default!;
         MaskedIban = string.Empty;
         Amount = Money.Zero(Currency.Egp);
         LineIdempotencyKey = string.Empty;

@@ -412,6 +412,26 @@ public sealed class PayoutBatchWorkflowUnitTests
         PaymentsDbContextFactory factory = new();
         using PaymentsDbContext dbContext = factory.CreateDbContext([]);
         Assert.False(dbContext.Database.HasPendingModelChanges());
+
+        var batchType = dbContext.Model.FindEntityType(typeof(PayoutBatch))!;
+        var lineType = dbContext.Model.FindEntityType(typeof(PayoutLine))!;
+        Assert.NotNull(batchType.ConstructorBinding);
+        Assert.NotNull(lineType.ConstructorBinding);
+
+        // Verify EF Core parameterless constructors bind cleanly and instantiate without throwing
+        // (regression check against StronglyTypedId rejecting Guid.Empty during materialization).
+        Assert.Empty(batchType.ConstructorBinding.ParameterBindings);
+        Assert.Empty(lineType.ConstructorBinding.ParameterBindings);
+        Assert.NotNull(batchType.FindNavigation(nameof(PayoutBatch.Lines))?.FieldInfo);
+        Assert.NotNull(Activator.CreateInstance(typeof(PayoutBatch), nonPublic: true));
+        Assert.NotNull(Activator.CreateInstance(typeof(PayoutLine), nonPublic: true));
+
+        string sql = dbContext.PayoutBatches
+            .Include(x => x.Lines)
+            .Where(x => x.IdempotencyKey == "payout-batch:2026-12-10:EGP")
+            .ToQueryString();
+        Assert.Contains("payout_batches", sql, StringComparison.Ordinal);
+        Assert.Contains("payout_lines", sql, StringComparison.Ordinal);
     }
 
     [Fact]
