@@ -7,6 +7,7 @@ using Npgsql;
 
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Payments.Application.Payouts;
 using Orbit.Modules.Payments.Application.Reconciliation;
 using Orbit.Modules.Payments.Infrastructure;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
@@ -49,6 +50,8 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
 
     internal StubSettlementReportClient SettlementReports { get; } = new();
 
+    internal StubBankTransferGateway BankTransfers { get; } = new();
+
     public string ConnectionString { get; private set; } = string.Empty;
 
     public IServiceProvider Services => _serviceProvider!;
@@ -70,6 +73,7 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IProviderSettlementReportClient>(SettlementReports);
+        services.AddSingleton<IBankTransferGateway>(BankTransfers);
         services.AddOrbitPersistence();
         services.AddPaymentsModule(cs);
         _serviceProvider = services.BuildServiceProvider();
@@ -103,9 +107,10 @@ public sealed class PaymentsIntegrationFixture : IAsyncLifetime
     {
         Clock.SetUtcNow(BaseUtcNow);
         SettlementReports.Reset();
+        BankTransfers.Reset();
         await using NpgsqlConnection conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
-            "TRUNCATE TABLE payments.support_refund_audit_entries, payments.support_refund_requests, payments.chargeback_evidences, payments.chargebacks, payments.reconciliation_discrepancies, payments.reconciliation_runs, payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
+            "TRUNCATE TABLE payments.payout_lines, payments.payout_batches, payments.vendor_payout_holds, payments.support_refund_audit_entries, payments.support_refund_requests, payments.chargeback_evidences, payments.chargebacks, payments.reconciliation_discrepancies, payments.reconciliation_runs, payments.journal_lines, payments.journal_entries, payments.ledger_accounts, payments.payment_intents, payments.vendor_bank_accounts, payments.outbox_messages, payments.inbox_messages;",
             cancellationToken: ct)).ConfigureAwait(false);
     }
 }
@@ -132,5 +137,45 @@ internal sealed class StubSettlementReportClient : IProviderSettlementReportClie
             ? found
             : [];
         return Task.FromResult(Result.Success(lines));
+    }
+}
+
+internal sealed class StubBankTransferGateway : IBankTransferGateway
+{
+    private readonly Dictionary<Guid, string> _vendorFailures = [];
+
+    public string ProviderName => "bank-transfer-test-stub";
+
+    public List<BankTransferBatchRequest> DispatchedBatches { get; } = [];
+
+    public void FailVendor(Guid vendorId, string reason) => _vendorFailures[vendorId] = reason;
+
+    public void Reset()
+    {
+        _vendorFailures.Clear();
+        DispatchedBatches.Clear();
+    }
+
+    public Task<Result<BankTransferBatchResult>> DispatchBatchAsync(
+        BankTransferBatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        DispatchedBatches.Add(request);
+
+        List<BankTransferLineResult> results = [];
+        foreach (BankTransferLineRequest line in request.Lines)
+        {
+            if (_vendorFailures.TryGetValue(line.VendorId, out string? failureReason))
+            {
+                results.Add(new BankTransferLineResult(line.LineId, Accepted: false, BankTransferReference: null, FailureReason: failureReason));
+            }
+            else
+            {
+                results.Add(new BankTransferLineResult(line.LineId, Accepted: true, BankTransferReference: $"bank_test_{line.LineId.Value:N}", FailureReason: null));
+            }
+        }
+
+        return Task.FromResult(Result.Success(new BankTransferBatchResult(request.BatchIdempotencyKey, results)));
     }
 }

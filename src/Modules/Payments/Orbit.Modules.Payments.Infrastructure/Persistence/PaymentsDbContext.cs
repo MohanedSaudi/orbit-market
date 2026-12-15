@@ -36,6 +36,10 @@ internal sealed class PaymentsDbContext(
 
     public DbSet<VendorPayoutHold> VendorPayoutHolds => Set<VendorPayoutHold>();
 
+    public DbSet<PayoutBatch> PayoutBatches => Set<PayoutBatch>();
+
+    public DbSet<PayoutLine> PayoutLines => Set<PayoutLine>();
+
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
 
     public DbSet<Discrepancy> ReconciliationDiscrepancies => Set<Discrepancy>();

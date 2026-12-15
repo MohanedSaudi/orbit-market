@@ -102,4 +102,9 @@ internal static class PayoutErrors
         Error.Validation(
             "Payments.Payouts.InvalidFailureReason",
             "Payout failure reason is required and must be at most 500 characters.");
+
+    public static readonly Error BatchNotFound =
+        Error.NotFound(
+            "Payments.Payouts.BatchNotFound",
+            "Payout batch was not found.");
 }

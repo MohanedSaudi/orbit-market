@@ -27,6 +27,7 @@ public static class PaymentsPolicies
     public const string Authenticated = "Payments.Authenticated";
     public const string FinanceOfficer = "Payments.FinanceOfficer";
     public const string VendorBankDetailsStepUp = "Payments.VendorBankDetailsStepUp";
+    public const string PayoutApprovalStepUp = "Payments.PayoutApprovalStepUp";
     public const string AdminOnly = "Admin";
     public const string SupportAgent = "Payments.SupportAgent";
     public const string SupportRefundApprover = "Payments.SupportRefundApprover";
@@ -118,6 +119,10 @@ public static class PaymentsAuthorizationExtensions
                     .RequireRole("VendorOwner")
                     .AddRequirements(new PaymentsVendorOwnerRequirement())
                     .RequireStepUpMfa(minimumAcr, maxAgeSeconds))
+            .AddPolicy(PaymentsPolicies.PayoutApprovalStepUp, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole("Finance", "Admin")
+                    .RequireStepUpMfa(minimumAcr, maxAgeSeconds))
             .AddPolicy(PaymentsPolicies.AdminOnly, policy => policy.RequireRole("Admin"))
             .AddPolicy(PaymentsPolicies.SupportAgent, policy => policy.RequireRole("Support", "SeniorSupport", "Admin"))
             .AddPolicy(PaymentsPolicies.SupportRefundApprover, policy => policy.RequireRole("SeniorSupport", "Finance", "Admin"))
@@ -134,7 +139,8 @@ public static class PaymentsEndpoints
         ArgumentNullException.ThrowIfNull(endpoints);
 
         // Per AR-04, internal payment, job & direct ledger-mutation commands (AuthorizePayment, CapturePayment,
-        // VoidAuthorization, PostJournalEntry, ReleaseEscrow, ChargeCommission, RunReconciliation) are never exposed over HTTP.
+        // VoidAuthorization, PostJournalEntry, ReleaseEscrow, ChargeCommission, RunReconciliation,
+        // BuildPayoutBatch, SendPayouts) are never exposed over HTTP.
         RouteGroupBuilder group = endpoints
             .MapGroup("/api/v1/payments")
             .WithTags("Payments");
@@ -142,6 +148,8 @@ public static class PaymentsEndpoints
         group.MapProviderWebhookEndpoint();
         group.MapChangeBankDetailsEndpoint();
         group.MapExportVendorPayoutsEndpoint();
+        group.MapReviewPayoutBatchEndpoint();
+        group.MapApprovePayoutBatchEndpoint();
         group.MapGetTrialBalanceEndpoint();
         group.MapGetReconciliationReportEndpoint();
         group.MapDisputeEndpoints();

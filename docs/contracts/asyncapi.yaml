@@ -228,6 +228,22 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/PaymentVoidedIntegrationEvent'
+  orbit.payments/PayoutBatchApprovedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PayoutBatchApprovedIntegrationEvent'
+  orbit.payments/PayoutBatchBuiltIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PayoutBatchBuiltIntegrationEvent'
+  orbit.payments/PayoutFailedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PayoutFailedIntegrationEvent'
+  orbit.payments/PayoutSentIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PayoutSentIntegrationEvent'
   orbit.payments/ReconciliationDiscrepancyFoundIntegrationEvent:
     publish:
       message:
@@ -272,6 +288,10 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/VendorApprovedIntegrationEvent'
+  orbit.vendors/VendorPlanChangedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/VendorPlanChangedIntegrationEvent'
   orbit.vendors/VendorProfileChangedIntegrationEvent:
     publish:
       message:
@@ -288,10 +308,6 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/VendorSuspendedIntegrationEvent'
-  orbit.vendors/VendorPlanChangedIntegrationEvent:
-    publish:
-      message:
-        $ref: '#/components/messages/VendorPlanChangedIntegrationEvent'
   orbit.vendors/VendorTierChangedIntegrationEvent:
     publish:
       message:
@@ -526,6 +542,22 @@ components:
       name: PaymentVoidedIntegrationEvent
       payload:
         $ref: '#/components/schemas/PaymentVoidedIntegrationEvent'
+    PayoutBatchApprovedIntegrationEvent:
+      name: PayoutBatchApprovedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PayoutBatchApprovedIntegrationEvent'
+    PayoutBatchBuiltIntegrationEvent:
+      name: PayoutBatchBuiltIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PayoutBatchBuiltIntegrationEvent'
+    PayoutFailedIntegrationEvent:
+      name: PayoutFailedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PayoutFailedIntegrationEvent'
+    PayoutSentIntegrationEvent:
+      name: PayoutSentIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PayoutSentIntegrationEvent'
     ReconciliationDiscrepancyFoundIntegrationEvent:
       name: ReconciliationDiscrepancyFoundIntegrationEvent
       payload:
@@ -570,6 +602,10 @@ components:
       name: VendorApprovedIntegrationEvent
       payload:
         $ref: '#/components/schemas/VendorApprovedIntegrationEvent'
+    VendorPlanChangedIntegrationEvent:
+      name: VendorPlanChangedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/VendorPlanChangedIntegrationEvent'
     VendorProfileChangedIntegrationEvent:
       name: VendorProfileChangedIntegrationEvent
       payload:
@@ -586,10 +622,6 @@ components:
       name: VendorSuspendedIntegrationEvent
       payload:
         $ref: '#/components/schemas/VendorSuspendedIntegrationEvent'
-    VendorPlanChangedIntegrationEvent:
-      name: VendorPlanChangedIntegrationEvent
-      payload:
-        $ref: '#/components/schemas/VendorPlanChangedIntegrationEvent'
     VendorTierChangedIntegrationEvent:
       name: VendorTierChangedIntegrationEvent
       payload:
@@ -1168,6 +1200,53 @@ components:
         OrderGroupId: { type: string }
         BuyerId: { type: string }
         Reason: { type: string }
+    PayoutBatchApprovedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PayoutBatchId: { type: string }
+        IdempotencyKey: { type: string }
+        ReviewedBy: { type: string }
+        ApprovedBy: { type: string }
+        TotalAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        LineCount: { type: integer }
+    PayoutBatchBuiltIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PayoutBatchId: { type: string }
+        IdempotencyKey: { type: string }
+        TotalAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        LineCount: { type: integer }
+        SkippedCount: { type: integer }
+    PayoutFailedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PayoutBatchId: { type: string }
+        PayoutLineId: { type: string }
+        VendorId: { type: string }
+        BankAccountId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        FailureReason: { type: string }
+    PayoutSentIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PayoutBatchId: { type: string }
+        PayoutLineId: { type: string }
+        VendorId: { type: string }
+        BankAccountId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        BankTransferReference: { type: string }
     ReconciliationDiscrepancyFoundIntegrationEvent:
       type: object
       properties:
@@ -1290,6 +1369,15 @@ components:
         OwnerUserId: { type: string }
         ApplicationId: { type: string }
         StoreName: { type: string }
+    VendorPlanChangedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        StoreId: { type: string }
+        PreviousPlan: { type: string }
+        NewPlan: { type: string }
+        CommissionReductionRate: { type: number }
     VendorProfileChangedIntegrationEvent:
       type: object
       properties:
@@ -1319,15 +1407,6 @@ components:
         OccurredAt: { type: string }
         StoreId: { type: string }
         Reason: { type: string }
-    VendorPlanChangedIntegrationEvent:
-      type: object
-      properties:
-        EventId: { type: string }
-        OccurredAt: { type: string }
-        StoreId: { type: string }
-        PreviousPlan: { type: string }
-        NewPlan: { type: string }
-        CommissionReductionRate: { type: number }
     VendorTierChangedIntegrationEvent:
       type: object
       properties:

@@ -17,4 +17,10 @@ internal sealed class PayoutOptions
     public int StepUpMinimumAcr { get; set; } = StepUpMfaPolicies.DefaultMinimumAcr;
 
     public int StepUpMaxAgeSeconds { get; set; } = StepUpMfaPolicies.DefaultMaxAgeSeconds;
+
+    /// <summary>
+    /// Minimum available vendor balance in minor units required for automatic inclusion in a payout batch
+    /// (default 10,000 = 100.00 EGP).
+    /// </summary>
+    public long MinimumPayoutThresholdMinorUnits { get; set; } = 10_000;
 }

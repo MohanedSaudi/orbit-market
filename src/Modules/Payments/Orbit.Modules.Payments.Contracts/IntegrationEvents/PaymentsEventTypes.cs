@@ -13,4 +13,8 @@ public static class PaymentsEventTypes
     public const string LedgerReversalPosted = "payments.ledger-reversal-posted";
     public const string ReconciliationDiscrepancyFound = "payments.reconciliation-discrepancy-found";
     public const string ChargebackOpened = "payments.chargeback-opened";
+    public const string PayoutBatchBuilt = "payments.payout-batch-built";
+    public const string PayoutBatchApproved = "payments.payout-batch-approved";
+    public const string PayoutSent = "payments.payout-sent";
+    public const string PayoutFailed = "payments.payout-failed";
 }

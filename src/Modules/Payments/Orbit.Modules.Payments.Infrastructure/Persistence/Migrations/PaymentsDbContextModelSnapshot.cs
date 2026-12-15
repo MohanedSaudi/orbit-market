@@ -22,6 +22,7 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
             BuildVendorPayoutHoldsModel(modelBuilder);
             BuildDisputesModel(modelBuilder);
             BuildCommissionModel(modelBuilder);
+            BuildPayoutBatchesModel(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -565,6 +566,81 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_vendor_commission_profiles_tier_reduction", "tier_reduction_rate >= 0 AND tier_reduction_rate <= 1");
                             t.HasCheckConstraint("ck_vendor_commission_profiles_plan_reduction", "plan_reduction_rate >= 0 AND plan_reduction_rate <= 1");
                         });
+                });
+        }
+
+        internal static void BuildPayoutBatchesModel(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.PayoutBatch", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("ApprovedAt").HasColumnType("timestamp with time zone").HasColumnName("approved_at");
+                    b.Property<Guid?>("ApprovedBy").HasColumnType("uuid").HasColumnName("approved_by");
+                    b.Property<DateTimeOffset>("BuiltAt").HasColumnType("timestamp with time zone").HasColumnName("built_at");
+                    b.Property<Guid?>("BuiltBy").HasColumnType("uuid").HasColumnName("built_by");
+                    b.Property<DateTimeOffset?>("CompletedAt").HasColumnType("timestamp with time zone").HasColumnName("completed_at");
+                    b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                    b.Property<string>("IdempotencyKey").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("idempotency_key");
+                    b.Property<DateTimeOffset?>("ReviewedAt").HasColumnType("timestamp with time zone").HasColumnName("reviewed_at");
+                    b.Property<Guid?>("ReviewedBy").HasColumnType("uuid").HasColumnName("reviewed_by");
+                    b.Property<DateTimeOffset?>("SendingStartedAt").HasColumnType("timestamp with time zone").HasColumnName("sending_started_at");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.ComplexProperty<Dictionary<string, object>>("TotalAmount", "Orbit.Modules.Payments.Domain.Payouts.PayoutBatch.TotalAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("total_amount_currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("total_amount_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("BuiltAt", "Id").HasDatabaseName("ix_payout_batches_built_at_id");
+                    b.HasIndex("IdempotencyKey").IsUnique().HasDatabaseName("ux_payout_batches_idempotency_key");
+                    b.ToTable("payout_batches", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.PayoutLine", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<Guid>("BankAccountId").HasColumnType("uuid").HasColumnName("bank_account_id");
+                    b.Property<string>("BankTransferReference").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("bank_transfer_reference");
+                    b.Property<string>("FailureReason").HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("failure_reason");
+                    b.Property<Guid?>("LedgerJournalEntryId").HasColumnType("uuid").HasColumnName("ledger_journal_entry_id");
+                    b.Property<string>("LineIdempotencyKey").IsRequired().HasMaxLength(192).HasColumnType("character varying(192)").HasColumnName("line_idempotency_key");
+                    b.Property<string>("MaskedIban").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("masked_iban");
+                    b.Property<Guid>("PayoutBatchId").HasColumnType("uuid").HasColumnName("payout_batch_id");
+                    b.Property<DateTimeOffset?>("ProcessedAt").HasColumnType("timestamp with time zone").HasColumnName("processed_at");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<Guid>("VendorId").HasColumnType("uuid").HasColumnName("vendor_id");
+
+                    b.ComplexProperty<Dictionary<string, object>>("Amount", "Orbit.Modules.Payments.Domain.Payouts.PayoutLine.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("amount_currency_code");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("amount_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex("LineIdempotencyKey").IsUnique().HasDatabaseName("ux_payout_lines_idempotency_key");
+                    b.HasIndex("VendorId").HasDatabaseName("ix_payout_lines_vendor_id");
+                    b.HasIndex("PayoutBatchId", "VendorId").IsUnique().HasDatabaseName("ux_payout_lines_batch_vendor");
+                    b.ToTable("payout_lines", "payments");
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.PayoutLine", b =>
+                {
+                    b.HasOne("Orbit.Modules.Payments.Domain.Payouts.PayoutBatch", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PayoutBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Payments.Domain.Payouts.PayoutBatch", b =>
+                {
+                    b.Navigation("Lines");
                 });
         }
     }

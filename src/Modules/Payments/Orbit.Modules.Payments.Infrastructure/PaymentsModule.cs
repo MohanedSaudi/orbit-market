@@ -63,6 +63,8 @@ public static class PaymentsModule
         {
             services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
             services.Configure<PayoutOptions>(configuration.GetSection(PayoutOptions.SectionName));
+            services.Configure<PayoutBatchJobOptions>(configuration.GetSection(PayoutBatchJobOptions.SectionName));
+            services.Configure<BankTransferOptions>(configuration.GetSection(BankTransferOptions.SectionName));
             services.Configure<ReconciliationOptions>(configuration.GetSection(ReconciliationOptions.SectionName));
             services.Configure<DisputeOptions>(configuration.GetSection(DisputeOptions.SectionName));
             services.Configure<CommissionOptions>(configuration.GetSection(CommissionOptions.SectionName));
@@ -71,6 +73,8 @@ public static class PaymentsModule
         {
             services.AddOptions<PaymentsOptions>();
             services.AddOptions<PayoutOptions>();
+            services.AddOptions<PayoutBatchJobOptions>();
+            services.AddOptions<BankTransferOptions>();
             services.AddOptions<ReconciliationOptions>();
             services.AddOptions<DisputeOptions>();
             services.AddOptions<CommissionOptions>();
@@ -93,6 +97,7 @@ public static class PaymentsModule
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
         services.AddScoped<IVendorPayoutHoldRepository, VendorPayoutHoldRepository>();
+        services.AddScoped<IPayoutBatchRepository, PayoutBatchRepository>();
         services.AddScoped<IReconciliationRunRepository, ReconciliationRunRepository>();
         services.AddScoped<IChargebackRepository, ChargebackRepository>();
         services.AddScoped<ISupportRefundRequestRepository, SupportRefundRequestRepository>();
@@ -103,6 +108,7 @@ public static class PaymentsModule
         services.AddScoped<IPlatformLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ISettlementLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<IDisputeLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
+        services.AddScoped<IPayoutLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
         services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
         services.AddScoped<IDisputeReadRepository, DapperDisputeReadRepository>();
@@ -115,6 +121,7 @@ public static class PaymentsModule
             () => sp.GetRequiredService<IRequestHandler<OpenChargebackCommand, Result<OpenChargebackResponse>>>());
         services.AddScoped<IPaymentsApi, PaymentsApi>();
         services.AddSingleton<ReconciliationJob>();
+        services.AddSingleton<BuildPayoutBatchJob>();
 
         services.AddSingleton<IProviderWebhookVerifier, ProviderWebhookVerifier>();
         services.AddHttpClient<IPaymentProviderGateway, PaymentProviderGateway>((sp, client) =>
@@ -125,6 +132,16 @@ public static class PaymentsModule
                 client.Timeout = cfg.RequestTimeout;
             }
         });
+        services.AddHttpClient<BankTransferGateway>((sp, client) =>
+        {
+            BankTransferOptions cfg = sp.GetRequiredService<IOptions<BankTransferOptions>>().Value;
+            if (cfg.RequestTimeout > TimeSpan.Zero)
+            {
+                client.Timeout = cfg.RequestTimeout;
+            }
+        });
+        services.TryAddScoped<IBankTransferGateway>(sp =>
+            sp.GetRequiredService<BankTransferGateway>());
         services.AddHttpClient<PaymobSettlementReportClient>((sp, client) =>
         {
             PaymentsOptions cfg = sp.GetRequiredService<IOptions<PaymentsOptions>>().Value;
@@ -168,6 +185,10 @@ public static class PaymentsModule
         registry.Register<LedgerReversalPostedIntegrationEvent>(PaymentsEventTypes.LedgerReversalPosted, version: 1);
         registry.Register<ReconciliationDiscrepancyFoundIntegrationEvent>(PaymentsEventTypes.ReconciliationDiscrepancyFound, version: 1);
         registry.Register<ChargebackOpenedIntegrationEvent>(PaymentsEventTypes.ChargebackOpened, version: 1);
+        registry.Register<PayoutBatchBuiltIntegrationEvent>(PaymentsEventTypes.PayoutBatchBuilt, version: 1);
+        registry.Register<PayoutBatchApprovedIntegrationEvent>(PaymentsEventTypes.PayoutBatchApproved, version: 1);
+        registry.Register<PayoutSentIntegrationEvent>(PaymentsEventTypes.PayoutSent, version: 1);
+        registry.Register<PayoutFailedIntegrationEvent>(PaymentsEventTypes.PayoutFailed, version: 1);
         registry.RegisterPaymentsConsumedEvents();
 
         return registry;

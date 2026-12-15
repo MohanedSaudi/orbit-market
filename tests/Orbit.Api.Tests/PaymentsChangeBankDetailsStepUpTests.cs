@@ -421,6 +421,22 @@ public sealed class PaymentsChangeBankDetailsStepUpTests
         public Task<BankAccount?> GetByVendorIdAsync(Guid vendorId, CancellationToken cancellationToken) =>
             Task.FromResult(_accounts.GetValueOrDefault(vendorId));
 
+        public Task<IReadOnlyDictionary<Guid, BankAccount>> GetByVendorIdsAsync(
+            IReadOnlyCollection<Guid> vendorIds,
+            CancellationToken cancellationToken)
+        {
+            Dictionary<Guid, BankAccount> result = [];
+            foreach (Guid vendorId in vendorIds)
+            {
+                if (_accounts.TryGetValue(vendorId, out BankAccount? account))
+                {
+                    result[vendorId] = account;
+                }
+            }
+
+            return Task.FromResult<IReadOnlyDictionary<Guid, BankAccount>>(result);
+        }
+
         public Task AddAsync(BankAccount bankAccount, CancellationToken cancellationToken)
         {
             _accounts[bankAccount.VendorId] = bankAccount;
