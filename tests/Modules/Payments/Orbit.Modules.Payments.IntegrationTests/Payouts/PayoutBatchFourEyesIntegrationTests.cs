@@ -229,6 +229,60 @@ public sealed class PayoutBatchFourEyesIntegrationTests(PaymentsIntegrationFixtu
         }
     }
 
+    [Fact]
+    public async Task FourEyesSecurity_BlocksNonFinance_UnreviewedApprove_StaleStepUp_AndDuplicateHttpApproval()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await fixture.ResetDatabaseAsync(ct);
+        await using PayoutHttpTestHost host = await PayoutHttpTestHost.StartAsync(fixture, ct);
+
+        Guid vendorId = Guid.CreateVersion7(), officerA = Guid.CreateVersion7(), officerB = Guid.CreateVersion7(), officerC = Guid.CreateVersion7();
+        DateTimeOffset batchTime = new(2026, 12, 11, 1, 0, 0, TimeSpan.Zero);
+
+        fixture.Clock.SetUtcNow(batchTime.AddHours(-80));
+        await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
+        {
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(
+                new ChangeBankDetailsCommand(vendorId, vendorId, "Cairo Goods", "CIB", ValidEgyptIban1, "CIBEEGCX", "EGP"), ct)).IsSuccess);
+        }
+
+        fixture.Clock.SetUtcNow(batchTime);
+        await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
+        {
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(
+                new ReleaseEscrowCommand(Guid.CreateVersion7(), vendorId, 50_000, "EGP", "rel-sec-1", "Settled"), ct)).IsSuccess);
+        }
+
+        await host.Services.GetRequiredService<BuildPayoutBatchJob>().ExecuteAsync(ct);
+        await using NpgsqlConnection conn = await fixture.OpenConnectionAsync(ct);
+        Guid batchId = await conn.QuerySingleAsync<Guid>(new CommandDefinition(
+            "SELECT id FROM payments.payout_batches WHERE idempotency_key = @Key;", new { Key = "payout-batch:2026-12-11:EGP" }, cancellationToken: ct));
+
+        using HttpResponseMessage nonFinanceReview = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/review", vendorId, "2", batchTime, ["VendorOwner"], ct);
+        using HttpResponseMessage nonFinanceApprove = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/approve", vendorId, "2", batchTime, ["VendorOwner"], ct);
+        Assert.Equal(HttpStatusCode.Forbidden, nonFinanceReview.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, nonFinanceApprove.StatusCode);
+
+        using HttpResponseMessage unreviewed = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/approve", officerB, "2", batchTime, ["Finance"], ct);
+        Assert.Equal(HttpStatusCode.Conflict, unreviewed.StatusCode);
+        Assert.Empty(fixture.BankTransfers.DispatchedBatches);
+
+        using HttpResponseMessage reviewed = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/review", officerA, "1", batchTime, ["Finance"], ct);
+        Assert.Equal(HttpStatusCode.OK, reviewed.StatusCode);
+
+        using HttpResponseMessage staleMfa = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/approve", officerB, "2", batchTime.AddMinutes(-10), ["Finance"], ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, staleMfa.StatusCode);
+        Assert.Contains("insufficient_user_authentication", staleMfa.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
+        Assert.Contains("max_age=\"300\"", staleMfa.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
+        Assert.Empty(fixture.BankTransfers.DispatchedBatches);
+
+        using HttpResponseMessage approved = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/approve", officerB, "2", batchTime, ["Finance"], ct);
+        using HttpResponseMessage duplicate = await host.PostAsync($"/api/v1/payments/payout-batches/{batchId:D}/approve", officerC, "2", batchTime, ["Finance"], ct);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        Assert.Single(fixture.BankTransfers.DispatchedBatches);
+    }
+
     private sealed class PayoutHttpTestHost : IAsyncDisposable
     {
         private readonly WebApplication _app;

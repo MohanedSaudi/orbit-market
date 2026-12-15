@@ -52,6 +52,15 @@ public sealed record ObservedVendorsEvent(
 
 public sealed record RecordedKeycloakRoleGrant(string SubjectId, string RoleName);
 
+public sealed class MutableVendorsTimeProvider(DateTimeOffset initialUtcNow) : TimeProvider
+{
+    private long _utcTicks = initialUtcNow.UtcTicks;
+
+    public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _utcTicks), TimeSpan.Zero);
+
+    public void SetUtcNow(DateTimeOffset utcNow) => Interlocked.Exchange(ref _utcTicks, utcNow.UtcTicks);
+}
+
 public sealed class VendorsIntegrationFixture : IAsyncLifetime
 {
     private const string ObserverQueueName = "vendors-integration-tests.observer";
@@ -67,6 +76,10 @@ public sealed class VendorsIntegrationFixture : IAsyncLifetime
     private RabbitMqEventPublisher? _rabbitEventPublisher;
     private OutboxBatchProcessor? _outboxBatchProcessor;
     private IChannel? _observerChannel;
+
+    public MutableVendorsTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    public IServiceProvider Services => _app!.Services;
 
     public VendorsIntegrationFixture()
     {
@@ -133,13 +146,13 @@ public sealed class VendorsIntegrationFixture : IAsyncLifetime
             rabbitOptions,
             routingKeyResolver,
             new SystemTextJsonEnvelopeSerializer(),
-            TimeProvider.System,
+            Clock,
             NullLogger<RabbitMqEventPublisher>.Instance);
 
         _outboxBatchProcessor = new OutboxBatchProcessor(
             _rabbitEventPublisher,
             new OutboxPublisherOptions { BatchSize = 50 },
-            TimeProvider.System,
+            Clock,
             NullLogger<OutboxBatchProcessor>.Instance);
 
         _app = BuildHostApp();
@@ -359,6 +372,7 @@ public sealed class VendorsIntegrationFixture : IAsyncLifetime
         };
         builder.Configuration.AddInMemoryCollection(configValues);
 
+        builder.Services.AddSingleton<TimeProvider>(Clock);
         builder.Services.AddProblemDetails();
         builder.Services.AddOrbitPersistence();
         builder.Services
