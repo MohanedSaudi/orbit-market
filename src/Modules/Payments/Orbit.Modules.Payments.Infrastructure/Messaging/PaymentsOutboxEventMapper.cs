@@ -4,6 +4,7 @@ using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Disputes.Events;
 using Orbit.Modules.Payments.Domain.Ledger.Events;
 using Orbit.Modules.Payments.Domain.PaymentIntents.Events;
+using Orbit.Modules.Payments.Domain.Payouts.Events;
 using Orbit.Modules.Payments.Domain.Reconciliation.Events;
 
 namespace Orbit.Modules.Payments.Infrastructure.Messaging;
@@ -163,6 +164,61 @@ internal sealed class PaymentsOutboxEventMapper : IOutboxEventMapper
                     e.ProviderDisputeReference.TransactionId,
                     e.ReasonCode,
                     e.Reason),
+                e.Version),
+
+            PayoutBatchBuiltDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.PayoutBatchBuilt,
+                new PayoutBatchBuiltIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.PayoutBatchId.Value,
+                    e.IdempotencyKey,
+                    e.TotalAmount.MinorUnits,
+                    e.TotalAmount.Currency.Code,
+                    e.LineCount,
+                    e.SkippedCount),
+                e.Version),
+
+            PayoutBatchApprovedDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.PayoutBatchApproved,
+                new PayoutBatchApprovedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.PayoutBatchId.Value,
+                    e.IdempotencyKey,
+                    e.ReviewedBy,
+                    e.ApprovedBy,
+                    e.TotalAmount.MinorUnits,
+                    e.TotalAmount.Currency.Code,
+                    e.LineCount),
+                e.Version),
+
+            PayoutSentDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.PayoutSent,
+                new PayoutSentIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.PayoutBatchId.Value,
+                    e.PayoutLineId.Value,
+                    e.VendorId,
+                    e.BankAccountId.Value,
+                    e.Amount.MinorUnits,
+                    e.Amount.Currency.Code,
+                    e.BankTransferReference),
+                e.Version),
+
+            PayoutFailedDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.PayoutFailed,
+                new PayoutFailedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.PayoutBatchId.Value,
+                    e.PayoutLineId.Value,
+                    e.VendorId,
+                    e.BankAccountId.Value,
+                    e.Amount.MinorUnits,
+                    e.Amount.Currency.Code,
+                    e.FailureReason),
                 e.Version),
 
             _ => null,

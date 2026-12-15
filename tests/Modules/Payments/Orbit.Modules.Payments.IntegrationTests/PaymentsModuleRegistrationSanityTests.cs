@@ -11,13 +11,16 @@ using Orbit.Modules.Payments.Application.Disputes;
 using Orbit.Modules.Payments.Application.Disputes.SupportRefunds;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.PaymentIntents;
+using Orbit.Modules.Payments.Application.Payouts;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Domain.Commission;
 using Orbit.Modules.Payments.Domain.Disputes;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Infrastructure;
+using Orbit.Modules.Payments.Infrastructure.Jobs;
 using Orbit.Modules.Payments.Infrastructure.Ledger;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
@@ -47,6 +50,10 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IPlatformLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<ISettlementLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<IDisputeLedgerAccountProvider>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPayoutLedgerAccountProvider>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IPayoutBatchRepository>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IBankTransferGateway>());
+        Assert.NotNull(scope.ServiceProvider.GetService<BuildPayoutBatchJob>());
         Assert.NotNull(scope.ServiceProvider.GetService<IChargebackRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<ISupportRefundRequestRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICategoryCommissionRateRepository>());
@@ -75,6 +82,10 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.VendorBalanceCredited));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.LedgerReversalPosted));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.ChargebackOpened));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutBatchBuilt));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutBatchApproved));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutSent));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutFailed));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.LineCancelled));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnCompleted));

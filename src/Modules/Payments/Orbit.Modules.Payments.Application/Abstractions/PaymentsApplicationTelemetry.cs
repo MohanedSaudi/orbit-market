@@ -4,6 +4,7 @@ using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Logging;
 
 using Orbit.Modules.Payments.Domain.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Payouts;
 using Orbit.Modules.Payments.Domain.Reconciliation;
 
 namespace Orbit.Modules.Payments.Application.Abstractions;
@@ -65,6 +66,16 @@ internal static partial class PaymentsApplicationTelemetry
         "orbit.payments.commission.operations",
         unit: "{operation}",
         description: "Dynamic commission rate configuration, resolution, and vendor profile sync operations.");
+
+    public static readonly Counter<long> PayoutBatchOperations = Meter.CreateCounter<long>(
+        "orbit.payments.payout_batches.operations",
+        unit: "{operation}",
+        description: "Four-eyes payout batch lifecycle operations (build, review, approve, send).");
+
+    public static readonly Counter<long> PayoutLinesProcessed = Meter.CreateCounter<long>(
+        "orbit.payments.payout_lines.processed",
+        unit: "{line}",
+        description: "Vendor payout line outcomes (sent, failed, restored).");
 
     [LoggerMessage(
         EventId = 4601,
@@ -425,4 +436,81 @@ internal static partial class PaymentsApplicationTelemetry
         string newValue,
         decimal reductionRate,
         Guid eventId);
+
+    [LoggerMessage(
+        EventId = 4631,
+        Level = LogLevel.Information,
+        Message = "Built vendor payout batch. PayoutBatchId={PayoutBatchId} IdempotencyKey={IdempotencyKey} Currency={CurrencyCode} TotalMinorUnits={TotalMinorUnits} LineCount={LineCount} SkippedCount={SkippedCount}")]
+    public static partial void PayoutBatchBuilt(
+        ILogger logger,
+        Guid payoutBatchId,
+        string idempotencyKey,
+        string currencyCode,
+        long totalMinorUnits,
+        int lineCount,
+        int skippedCount);
+
+    [LoggerMessage(
+        EventId = 4632,
+        Level = LogLevel.Information,
+        Message = "Reviewed vendor payout batch. PayoutBatchId={PayoutBatchId} ReviewerId={ReviewerId} LineCount={LineCount} TotalMinorUnits={TotalMinorUnits} Currency={CurrencyCode}")]
+    public static partial void PayoutBatchReviewed(
+        ILogger logger,
+        Guid payoutBatchId,
+        Guid reviewerId,
+        int lineCount,
+        long totalMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4633,
+        Level = LogLevel.Information,
+        Message = "Approved vendor payout batch under four-eyes step-up MFA. PayoutBatchId={PayoutBatchId} ReviewerId={ReviewerId} ApproverId={ApproverId} LineCount={LineCount} TotalMinorUnits={TotalMinorUnits} Currency={CurrencyCode}")]
+    public static partial void PayoutBatchApproved(
+        ILogger logger,
+        Guid payoutBatchId,
+        Guid reviewerId,
+        Guid approverId,
+        int lineCount,
+        long totalMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4634,
+        Level = LogLevel.Information,
+        Message = "Dispatched vendor payout batch. PayoutBatchId={PayoutBatchId} IdempotencyKey={IdempotencyKey} Provider={ProviderName} Status={Status} SentCount={SentCount} FailedCount={FailedCount} Currency={CurrencyCode}")]
+    public static partial void PayoutBatchDispatched(
+        ILogger logger,
+        Guid payoutBatchId,
+        string idempotencyKey,
+        string providerName,
+        PayoutBatchStatus status,
+        int sentCount,
+        int failedCount,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4635,
+        Level = LogLevel.Warning,
+        Message = "Finance alert: payout line failed; vendor balance restored via ledger reversal. PayoutBatchId={PayoutBatchId} PayoutLineId={PayoutLineId} VendorId={VendorId} ReversalJournalEntryId={ReversalJournalEntryId} AmountMinorUnits={AmountMinorUnits} Currency={CurrencyCode} FailureReason={FailureReason}")]
+    public static partial void PayoutFailedBalanceRestored(
+        ILogger logger,
+        Guid payoutBatchId,
+        Guid payoutLineId,
+        Guid vendorId,
+        Guid reversalJournalEntryId,
+        long amountMinorUnits,
+        string currencyCode,
+        string failureReason);
+
+    [LoggerMessage(
+        EventId = 4636,
+        Level = LogLevel.Information,
+        Message = "Nightly BuildPayoutBatch Hangfire job completed. BatchDate={BatchDate} BatchesCreated={BatchesCreated} BatchesReused={BatchesReused} CurrenciesSkippedNoEligibleVendors={CurrenciesSkippedNoEligibleVendors}")]
+    public static partial void BuildPayoutBatchJobCompleted(
+        ILogger logger,
+        DateOnly batchDate,
+        int batchesCreated,
+        int batchesReused,
+        int currenciesSkippedNoEligibleVendors);
 }

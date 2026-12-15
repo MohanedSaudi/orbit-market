@@ -1230,6 +1230,50 @@
         }
       }
     },
+    "/api/v1/payments/payout-batches/{batchId}/approve": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_payout-batches_batchId_approve",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/payout-batches/{batchId}/review": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "operationId": "post_api_v1_payments_payout-batches_batchId_review",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error (ProblemDetails)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/api/v1/payments/payouts/export": {
       "get": {
         "tags": [

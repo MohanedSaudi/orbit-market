@@ -10,6 +10,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.Disputes;
 using Orbit.Modules.Payments.Application.Ledger;
+using Orbit.Modules.Payments.Application.Payouts;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Infrastructure.Persistence;
 
@@ -18,7 +19,11 @@ namespace Orbit.Modules.Payments.Infrastructure.Ledger;
 internal sealed class PlatformLedgerAccountProvider(
     ILedgerAccountRepository ledgerAccountRepository,
     PaymentsDbContext dbContext,
-    TimeProvider timeProvider) : IPlatformLedgerAccountProvider, ISettlementLedgerAccountProvider, IDisputeLedgerAccountProvider
+    TimeProvider timeProvider)
+    : IPlatformLedgerAccountProvider,
+      ISettlementLedgerAccountProvider,
+      IDisputeLedgerAccountProvider,
+      IPayoutLedgerAccountProvider
 {
     private const string InsertIfMissingSql = """
         INSERT INTO payments.ledger_accounts (
@@ -63,6 +68,9 @@ internal sealed class PlatformLedgerAccountProvider(
 
     public static string GoodwillExpenseCode(string currencyCode) =>
         $"EXPENSE:GOODWILL_REFUND:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string ProviderClearingCode(string currencyCode) =>
+        $"LIABILITY:PROVIDER_CLEARING:{currencyCode.Trim()}".ToUpperInvariant();
 
     public async Task<PlatformLedgerAccounts> GetCaptureAndRefundAccountsAsync(
         Currency currency,
@@ -171,6 +179,36 @@ internal sealed class PlatformLedgerAccountProvider(
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new DisputeLedgerAccounts(platformCashId, vendorPayableId, chargebackHoldId, goodwillExpenseId);
+    }
+
+    public async Task<PayoutLedgerAccounts> GetPayoutAccountsAsync(
+        Guid vendorId,
+        Currency currency,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        if (vendorId == Guid.Empty)
+        {
+            throw new ArgumentException("Vendor identifier cannot be empty.", nameof(vendorId));
+        }
+
+        LedgerAccountId vendorPayableId = await EnsureAccountAsync(
+            code: VendorPayableCode(vendorId, currency.Code),
+            name: $"Vendor Payable {vendorId:D} ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: vendorId,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId providerClearingId = await EnsureAccountAsync(
+            code: ProviderClearingCode(currency.Code),
+            name: $"Bank Payout Provider Clearing ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new PayoutLedgerAccounts(vendorPayableId, providerClearingId);
     }
 
     private async Task<LedgerAccountId> EnsureAccountAsync(
