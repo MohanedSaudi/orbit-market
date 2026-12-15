@@ -1,0 +1,214 @@
+<section class="tier-plan-page">
+  <header class="page-header">
+    <div>
+      <h1>{{ t('tierPlan.title') }}</h1>
+      <p class="subtitle">{{ t('tierPlan.subtitle') }}</p>
+    </div>
+    @if (activeStoreId()) {
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="loading()"
+        (click)="refresh()"
+      >
+        {{ t('tierPlan.refreshAction') }}
+      </button>
+    }
+  </header>
+
+  <form class="store-selector" (submit)="$event.preventDefault(); submitLoad()">
+    <label for="tier-plan-store-id">{{ t('tierPlan.storeIdLabel') }}</label>
+    <div class="store-selector-row">
+      <input
+        id="tier-plan-store-id"
+        type="text"
+        [value]="storeIdInput()"
+        (input)="onStoreIdInput($event)"
+        autocomplete="off"
+      />
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        {{ t('tierPlan.loadAction') }}
+      </button>
+    </div>
+  </form>
+
+  @if (errorMessage(); as error) {
+    <div
+      class="alert alert-error"
+      role="alert"
+      aria-live="polite"
+      data-testid="error-banner"
+    >
+      {{ error }}
+    </div>
+  }
+
+  @if (subscribeSuccess()) {
+    <div
+      class="alert alert-success"
+      role="status"
+      aria-live="polite"
+      data-testid="subscribe-success"
+    >
+      {{ t('tierPlan.subscribeSuccess') }}
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="loading-state" aria-live="polite">{{ t('tierPlan.loading') }}</p>
+  }
+
+  @if (data(); as state) {
+    @if (state.graceWarning; as grace) {
+      <aside
+        class="alert alert-warning"
+        role="status"
+        aria-live="polite"
+        data-testid="grace-warning"
+      >
+        <h2>{{ t('tierPlan.graceTitle') }}</h2>
+        <p>{{ t('tierPlan.graceMessage') }}</p>
+        <p class="grace-meta">
+          <strong>{{ t('tierPlan.graceEndsLabel') }}:</strong>
+          {{ timestamp(grace.graceEndsAt) }} ({{
+            tierLabel(grace.pendingDowngradeTier)
+          }})
+        </p>
+      </aside>
+    }
+
+    <div class="summary-grid">
+      <article class="card">
+        <span class="card-label">{{ t('tierPlan.currentTierLabel') }}</span>
+        <strong class="tier-badge" data-testid="current-tier">
+          {{ tierLabel(state.currentTier) }}
+        </strong>
+        <p class="muted">
+          {{ t('tierPlan.commissionTierReduction') }}:
+          {{ pct(state.commission.tierReductionRate) }}
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="plan-header">
+          <span class="card-label">{{ t('tierPlan.planTitle') }}</span>
+          <span class="active-badge">{{ t('tierPlan.planActiveBadge') }}</span>
+        </div>
+        <strong class="tier-badge" data-testid="current-plan">
+          {{
+            state.subscription.plan === 'Pro'
+              ? t('tierPlan.planPro')
+              : t('tierPlan.planFree')
+          }}
+        </strong>
+        <p class="muted">
+          {{ t('tierPlan.planMonthlyFee') }}: {{ proFeeDisplay(state) }}
+        </p>
+        <p class="muted">
+          {{ t('tierPlan.planReductionLabel') }}:
+          {{ pct(state.subscription.commissionReductionRate) }}
+        </p>
+        @if (state.subscription.currentPeriodEndsAt; as periodEnd) {
+          <p class="muted">
+            {{ t('tierPlan.planPeriodEnds') }}: {{ timestamp(periodEnd) }}
+          </p>
+        }
+        @if (state.subscription.plan !== 'Pro') {
+          <button
+            type="button"
+            class="btn-primary subscribe-btn"
+            data-testid="subscribe-pro-btn"
+            [disabled]="subscribing()"
+            (click)="subscribePro()"
+          >
+            {{
+              subscribing()
+                ? t('tierPlan.subscribingPro')
+                : t('tierPlan.subscribeProAction')
+            }}
+          </button>
+        }
+      </article>
+    </div>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>{{ t('tierPlan.kpiTitle') }}</h2>
+        <span class="muted">
+          {{ t('tierPlan.kpiWindow') }}: {{ state.metrics.windowDays }}d
+        </span>
+      </div>
+      <div class="table-scroll">
+        <table class="kpi-table" data-testid="kpi-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('tierPlan.colMetric') }}</th>
+              <th scope="col">{{ t('tierPlan.colCurrent') }}</th>
+              <th scope="col">{{ t('tierPlan.colSilver') }}</th>
+              <th scope="col">{{ t('tierPlan.colGold') }}</th>
+              <th scope="col">{{ t('tierPlan.colStatus') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of kpiRows(); track row.id) {
+              <tr>
+                <td>{{ t(row.labelKey) }}</td>
+                <td>
+                  <strong>{{ row.currentDisplay }}</strong>
+                </td>
+                <td>{{ row.silverDisplay }}</td>
+                <td>{{ row.goldDisplay }}</td>
+                <td>
+                  <span
+                    class="status-pill"
+                    [class]="'status-pill ' + row.statusClass"
+                  >
+                    {{ t(row.statusKey) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>{{ t('tierPlan.commissionTitle') }}</h2>
+      <p class="formula-box" data-testid="commission-formula">
+        <span class="muted">{{ t('tierPlan.commissionFormulaLabel') }}:</span>
+        <code>{{ t('tierPlan.commissionFormulaText') }}</code>
+      </p>
+      <dl class="commission-grid">
+        <div>
+          <dt>{{ t('tierPlan.commissionBaseRate') }}</dt>
+          <dd>{{ pct(state.commission.categoryBaseRate) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('tierPlan.commissionTierReduction') }}</dt>
+          <dd>-{{ pct(state.commission.tierReductionRate) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('tierPlan.commissionPlanReduction') }}</dt>
+          <dd>-{{ pct(state.commission.planReductionRate) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('tierPlan.commissionGlobalFloor') }}</dt>
+          <dd>{{ pct(state.commission.globalFloorRate) }}</dd>
+        </div>
+        <div class="effective-highlight">
+          <dt>{{ t('tierPlan.commissionEffectiveRate') }}</dt>
+          <dd data-testid="effective-rate">
+            {{ pct(state.commission.effectiveRate) }}
+          </dd>
+        </div>
+        @if (proPreviewRate(); as preview) {
+          <div>
+            <dt>{{ t('tierPlan.commissionWithProPreview') }}</dt>
+            <dd>{{ pct(preview) }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+</section>
