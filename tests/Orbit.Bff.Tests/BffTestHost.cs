@@ -15,13 +15,16 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 using Orbit.Bff.Impersonation;
 using Orbit.Bff.Sessions;
 
+using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Extensions.Logging;
 
 using Yarp.ReverseProxy.Forwarder;
 
@@ -148,7 +151,20 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
 
             services.RemoveAll<IImpersonationAuditStream>();
             services.AddSingleton<IImpersonationAuditStream>(AuditStream);
-            services.AddSingleton<ILogEventSink>(Logs);
+
+            // Isolate Serilog per test host so parallel xUnit tests never overwrite static Serilog.Log.Logger.
+            services.RemoveAll<ILoggerProvider>();
+            services.RemoveAll<ILoggerFactory>();
+            services.AddSingleton<ILoggerFactory>(_ =>
+            {
+                Serilog.ILogger hostLogger = new LoggerConfiguration()
+                    .MinimumLevel.Information()
+                    .Enrich.FromLogContext()
+                    .WriteTo.Sink(Logs)
+                    .CreateLogger();
+
+                return new SerilogLoggerFactory(hostLogger, dispose: true);
+            });
 
             services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
             {
