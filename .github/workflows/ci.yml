@@ -102,6 +102,45 @@ jobs:
       - name: Verify Docker daemon
         run: docker info > /dev/null
 
+      - name: Configure Docker mirror & pre-pull Testcontainers images
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /etc/docker
+          if [ -f /etc/docker/daemon.json ]; then
+            sudo jq '. + {"registry-mirrors": ((.["registry-mirrors"] // []) + ["https://mirror.gcr.io"] | unique)}' /etc/docker/daemon.json \
+              | sudo tee /etc/docker/daemon.json.tmp > /dev/null
+            sudo mv /etc/docker/daemon.json.tmp /etc/docker/daemon.json
+          else
+            echo '{"registry-mirrors":["https://mirror.gcr.io"]}' | sudo tee /etc/docker/daemon.json > /dev/null
+          fi
+          sudo systemctl restart docker
+          docker info > /dev/null
+          if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+            printf '%s' "${DOCKERHUB_TOKEN}" | docker login -u "${DOCKERHUB_USERNAME}" --password-stdin
+          fi
+          for img in \
+            postgres:18-alpine \
+            rabbitmq:4.0-alpine \
+            rabbitmq:4.0-management-alpine \
+            redis:7-alpine \
+            redis:7.4-alpine \
+            quay.io/keycloak/keycloak:26.0; do
+            for attempt in 1 2 3; do
+              if docker pull "${img}"; then
+                break
+              fi
+              if [ "${attempt}" -eq 3 ]; then
+                echo "::error::Failed to pull ${img} after 3 attempts."
+                exit 1
+              fi
+              echo "::warning::docker pull ${img} failed (attempt ${attempt}/3); retrying..."
+              sleep $((attempt * 5))
+            done
+          done
+
       - name: Restore (locked mode)
         run: dotnet restore --locked-mode
 
@@ -109,6 +148,8 @@ jobs:
         run: dotnet build -c Release -warnaserror --no-restore
 
       - name: Integration tests (Testcontainers)
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: |
           dotnet test --filter "Category=Integration" --no-build -c Release \
             --ignore-exit-code 8 \
