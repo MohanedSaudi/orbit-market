@@ -104,6 +104,7 @@
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Domain.Tests/Orbit.Modules.Pricing.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.IntegrationTests/Orbit.Modules.Pricing.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Reporting/Orbit.Modules.Reporting.Tests/Orbit.Modules.Reporting.Tests.csproj" />
+    <Project Path="tests/Modules/Reviews/Orbit.Modules.Reviews.IntegrationTests/Orbit.Modules.Reviews.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Reviews/Orbit.Modules.Reviews.Tests/Orbit.Modules.Reviews.Tests.csproj" />
     <Project Path="tests/Modules/Vendors/Orbit.Modules.Vendors.Application.Tests/Orbit.Modules.Vendors.Application.Tests.csproj" />
     <Project Path="tests/Modules/Vendors/Orbit.Modules.Vendors.Domain.Tests/Orbit.Modules.Vendors.Domain.Tests.csproj" />

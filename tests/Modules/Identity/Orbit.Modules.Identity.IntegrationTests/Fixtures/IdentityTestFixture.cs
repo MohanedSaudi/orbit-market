@@ -94,6 +94,7 @@ public sealed partial class IdentityTestFixture : IAsyncLifetime
     public const string AdminServiceClientId = "orbit-identity-admin";
     public const string AdminServiceClientSecret = "orbit-identity-admin-integration-secret";
     public const string WebhookSigningSecret = "orbit-identity-webhook-integration-secret-2026";
+    public const string ImpersonationSigningSecret = "orbit-integration-impersonation-hmac-secret-2026!";
     public const string BffOrigin = "https://localhost:5001";
     public const string BffRedirectUri = $"{BffOrigin}/signin-oidc";
     public const string ApiInternalBaseAddress = "https://orbit-api.internal";
@@ -895,6 +896,31 @@ public sealed partial class IdentityTestFixture : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, bffSecretResp.StatusCode);
         using JsonDocument bffSecretDoc = JsonDocument.Parse(await bffSecretResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
         ResolvedBffClientSecret = bffSecretDoc.RootElement.GetProperty("value").GetString()!;
+
+        var rolesMapperPayload = new
+        {
+            name = "orbit-realm-roles-to-id-token",
+            protocol = "openid-connect",
+            protocolMapper = "oidc-usermodel-realm-role-mapper",
+            consentRequired = false,
+            config = new Dictionary<string, string>
+            {
+                ["multivalued"] = "true",
+                ["userinfo.token.claim"] = "true",
+                ["id.token.claim"] = "true",
+                ["access.token.claim"] = "true",
+                ["claim.name"] = "roles",
+                ["jsonType.label"] = "String",
+            },
+        };
+        using StringContent mapperContent = new(JsonSerializer.Serialize(rolesMapperPayload), Encoding.UTF8, "application/json");
+        using HttpResponseMessage mapperResp = await admin.PostAsync(
+            new Uri($"/admin/realms/{RealmName}/clients/{bffClientUuid}/protocol-mappers/models", UriKind.Relative),
+            mapperContent,
+            ct).ConfigureAwait(false);
+        Assert.True(
+            mapperResp.StatusCode is HttpStatusCode.Created or HttpStatusCode.Conflict,
+            $"Unexpected status creating roles protocol mapper: {mapperResp.StatusCode}");
     }
 
     private async Task MigrateIdentitySchemaAsync(CancellationToken ct)
@@ -1120,6 +1146,7 @@ public sealed class OrbitApiWebApplicationFactory(
         builder.UseSetting("Identity:Keycloak:WebhookSigningSecret", webhookSigningSecret);
         builder.UseSetting("Identity:Keycloak:RequireHttpsMetadata", "false");
         builder.UseSetting("Security:SessionRevocation:LocalCacheTtl", "00:00:01.500");
+        builder.UseSetting("Security:Impersonation:SigningSecret", IdentityTestFixture.ImpersonationSigningSecret);
 
         builder.ConfigureServices(services =>
         {
@@ -1173,6 +1200,7 @@ public sealed class OrbitBffWebApplicationFactory(
         builder.UseSetting("Bff:SecurityIncidentCallback:Enabled", "true");
         builder.UseSetting("Bff:SecurityIncidentCallback:DownstreamPath", "/api/v1/identity/webhooks/keycloak");
         builder.UseSetting("Bff:SecurityIncidentCallback:SigningSecret", securityCallbackSecret);
+        builder.UseSetting("Bff:Impersonation:SigningSecret", IdentityTestFixture.ImpersonationSigningSecret);
         builder.UseSetting("ReverseProxy:Clusters:orbit-api:Destinations:default:Address", IdentityTestFixture.ApiInternalBaseAddress);
 
         builder.ConfigureServices(services =>
