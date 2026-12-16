@@ -595,6 +595,7 @@
           "Orbit.Modules.Notifications.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
@@ -605,6 +606,9 @@
         "type": "Project"
       },
       "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.reviews.contracts": {
         "type": "Project"
       },
       "orbit.modules.vendors.contracts": {

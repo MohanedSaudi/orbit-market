@@ -4,7 +4,9 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Reporting.Persistence;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Reporting.Consumers;
 
@@ -14,6 +16,8 @@ public static class ReportingConsumers
 
     public const string OrderingQueueName = "reporting.on-ordering";
     public const string PaymentsQueueName = "reporting.on-payments";
+    public const string PricingQueueName = "reporting.on-pricing";
+    public const string ReviewsQueueName = "reporting.on-reviews";
 
     public static IServiceCollection AddReportingConsumers(this IServiceCollection services)
     {
@@ -28,6 +32,9 @@ public static class ReportingConsumers
         services.AddScoped<IIntegrationEventHandler<RefundIssuedIntegrationEvent>, OnRefundIssuedHandler>();
         services.AddScoped<IIntegrationEventHandler<EscrowReleasedIntegrationEvent>, OnEscrowReleasedHandler>();
         services.AddScoped<IIntegrationEventHandler<CommissionChargedIntegrationEvent>, OnCommissionChargedHandler>();
+
+        services.AddScoped<IIntegrationEventHandler<CouponRedeemedIntegrationEvent>, OnCouponRedeemedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReviewPublishedIntegrationEvent>, OnReviewPublishedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
             queueName: OrderingQueueName,
@@ -55,6 +62,26 @@ public static class ReportingConsumers
                 PaymentsEventTypes.CommissionCharged,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
+            queueName: PricingQueueName,
+            consumerModule: ModuleName,
+            schema: ReportingDbContext.SchemaName,
+            publisherModule: "pricing",
+            routingKeys:
+            [
+                PricingEventTypes.CouponRedeemed,
+            ]));
+
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
+            queueName: ReviewsQueueName,
+            consumerModule: ModuleName,
+            schema: ReportingDbContext.SchemaName,
+            publisherModule: "reviews",
+            routingKeys:
+            [
+                ReviewEventTypes.ReviewPublished,
+            ]));
+
         return services;
     }
 
@@ -72,6 +99,9 @@ public static class ReportingConsumers
         registry.Register<RefundIssuedIntegrationEvent>(PaymentsEventTypes.RefundIssued, version: 1);
         registry.Register<EscrowReleasedIntegrationEvent>(PaymentsEventTypes.EscrowReleased, version: 1);
         registry.Register<CommissionChargedIntegrationEvent>(PaymentsEventTypes.CommissionCharged, version: 1);
+
+        registry.Register<CouponRedeemedIntegrationEvent>(PricingEventTypes.CouponRedeemed, version: 1);
+        registry.Register<ReviewPublishedIntegrationEvent>(ReviewEventTypes.ReviewPublished, version: 1);
 
         return registry;
     }

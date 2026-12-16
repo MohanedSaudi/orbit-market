@@ -50,6 +50,26 @@ internal sealed class DailyTakeRateRecord
     public DateTimeOffset LastProjectedAt { get; set; }
 }
 
+internal sealed class DailyPromoRedemptionRecord
+{
+    public DateOnly MetricDate { get; set; }
+    public Guid StoreId { get; set; }
+    public string CouponCode { get; set; } = string.Empty;
+    public string CurrencyCode { get; set; } = string.Empty;
+    public int RedemptionCount { get; set; }
+    public long TotalDiscountMinorUnits { get; set; }
+    public DateTimeOffset LastProjectedAt { get; set; }
+}
+
+internal sealed class DailyReviewSummaryRecord
+{
+    public DateOnly MetricDate { get; set; }
+    public Guid StoreId { get; set; }
+    public int PublishedCount { get; set; }
+    public int RatingSum { get; set; }
+    public DateTimeOffset LastProjectedAt { get; set; }
+}
+
 internal sealed class DailyVendorSalesRecordConfiguration : IEntityTypeConfiguration<DailyVendorSalesRecord>
 {
     public void Configure(EntityTypeBuilder<DailyVendorSalesRecord> builder)
@@ -120,6 +140,38 @@ internal sealed class DailyTakeRateRecordConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.RefundedMinorUnits).HasColumnName("refunded_minor_units").HasDefaultValue(0L);
         builder.Property(x => x.CommissionMinorUnits).HasColumnName("commission_minor_units").HasDefaultValue(0L);
         builder.Property(x => x.EscrowReleasedMinorUnits).HasColumnName("escrow_released_minor_units").HasDefaultValue(0L);
+        builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
+    }
+}
+
+internal sealed class DailyPromoRedemptionRecordConfiguration : IEntityTypeConfiguration<DailyPromoRedemptionRecord>
+{
+    public void Configure(EntityTypeBuilder<DailyPromoRedemptionRecord> builder)
+    {
+        builder.ToTable("daily_promo_redemptions", ReportingDbContext.SchemaName);
+        builder.HasKey(x => new { x.MetricDate, x.StoreId, x.CouponCode, x.CurrencyCode });
+
+        builder.Property(x => x.MetricDate).HasColumnName("metric_date").HasColumnType("date");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.CouponCode).HasColumnName("coupon_code").HasMaxLength(64).IsRequired();
+        builder.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+        builder.Property(x => x.RedemptionCount).HasColumnName("redemption_count").HasDefaultValue(0);
+        builder.Property(x => x.TotalDiscountMinorUnits).HasColumnName("total_discount_minor_units").HasDefaultValue(0L);
+        builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
+    }
+}
+
+internal sealed class DailyReviewSummaryRecordConfiguration : IEntityTypeConfiguration<DailyReviewSummaryRecord>
+{
+    public void Configure(EntityTypeBuilder<DailyReviewSummaryRecord> builder)
+    {
+        builder.ToTable("daily_review_summaries", ReportingDbContext.SchemaName);
+        builder.HasKey(x => new { x.MetricDate, x.StoreId });
+
+        builder.Property(x => x.MetricDate).HasColumnName("metric_date").HasColumnType("date");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.PublishedCount).HasColumnName("published_count").HasDefaultValue(0);
+        builder.Property(x => x.RatingSum).HasColumnName("rating_sum").HasDefaultValue(0);
         builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
     }
 }

@@ -11,9 +11,11 @@ using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Reporting.Consumers;
 using Orbit.Modules.Reporting.Persistence;
 using Orbit.Modules.Reporting.Projections;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -59,7 +61,7 @@ public sealed class ReportingRabbitMqIntegrationTests
 
         RabbitMqTopologyInitializer topology = sp.GetRequiredService<RabbitMqTopologyInitializer>();
         await topology.InitializeAsync(
-            publisherModules: ["ordering", "payments"],
+            publisherModules: ["ordering", "payments", "pricing", "reviews"],
             consumerQueues:
             [
                 new ConsumerQueueTopology(
@@ -79,6 +81,18 @@ public sealed class ReportingRabbitMqIntegrationTests
                         PaymentsEventTypes.RefundIssued,
                         PaymentsEventTypes.EscrowReleased,
                         PaymentsEventTypes.CommissionCharged,
+                    ]),
+                new ConsumerQueueTopology(
+                    "pricing",
+                    ReportingConsumers.PricingQueueName,
+                    [
+                        PricingEventTypes.CouponRedeemed,
+                    ]),
+                new ConsumerQueueTopology(
+                    "reviews",
+                    ReportingConsumers.ReviewsQueueName,
+                    [
+                        ReviewEventTypes.ReviewPublished,
                     ]),
             ],
             ct);

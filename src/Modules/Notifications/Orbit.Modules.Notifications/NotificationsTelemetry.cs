@@ -94,4 +94,17 @@ internal static partial class NotificationsTelemetry
         Level = LogLevel.Warning,
         Message = "Skipped notification consumer dispatch for event {EventId} ({EventType}): {Reason}")]
     public static partial void ConsumerDispatchSkipped(ILogger logger, Guid eventId, string eventType, string reason);
+
+    [LoggerMessage(
+        EventId = 6107,
+        Level = LogLevel.Information,
+        Message = "Egypt SMS stub accepted message {MessageId} via {Provider} (sender={SenderId}, event={EventId}, enabled={Enabled}, locale={Locale})")]
+    public static partial void SmsStubAccepted(
+        ILogger logger,
+        string messageId,
+        string provider,
+        string senderId,
+        Guid eventId,
+        bool enabled,
+        string locale);
 }

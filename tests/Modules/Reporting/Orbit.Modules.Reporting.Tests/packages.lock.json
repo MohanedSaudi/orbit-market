@@ -428,6 +428,9 @@
       "orbit.modules.payments.contracts": {
         "type": "Project"
       },
+      "orbit.modules.pricing.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.reporting": {
         "type": "Project",
         "dependencies": {
@@ -439,11 +442,16 @@
           "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
           "Orbit.Modules.Reporting.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.reporting.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.reviews.contracts": {
         "type": "Project"
       },
       "orbit.modules.vendors.contracts": {
