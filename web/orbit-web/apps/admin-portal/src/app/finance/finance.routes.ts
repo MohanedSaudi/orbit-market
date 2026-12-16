@@ -8,4 +8,12 @@ export const FINANCE_ROUTES: Route[] = [
     canActivate: [roleGuard(['Finance', 'Admin'])],
     component: AdminFinanceDashboardComponent,
   },
+  {
+    path: 'payouts',
+    canActivate: [roleGuard(['Finance', 'Admin'])],
+    loadChildren: () =>
+      import('./payouts/payout-batches.routes').then(
+        (m) => m.PAYOUT_BATCHES_ROUTES,
+      ),
+  },
 ];

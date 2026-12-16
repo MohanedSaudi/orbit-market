@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { FinanceApiClient } from './finance-api.client';
@@ -31,6 +32,7 @@ function escapeCsvCell(value: string): string {
 @Component({
   selector: 'orbit-admin-finance-dashboard',
   standalone: true,
+  imports: [RouterLink],
   templateUrl: './admin-finance-dashboard.component.html',
   styleUrl: './admin-finance-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

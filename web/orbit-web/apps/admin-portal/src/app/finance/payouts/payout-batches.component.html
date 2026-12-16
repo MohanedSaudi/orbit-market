@@ -1,0 +1,277 @@
+<section class="payouts-page" [attr.dir]="isRtl() ? 'rtl' : 'ltr'">
+  <header class="payouts-header">
+    <div>
+      <h1>{{ t('payouts.title') }}</h1>
+      <p>{{ t('payouts.subtitle') }}</p>
+    </div>
+    <a class="btn-secondary" routerLink="..">{{
+      t('payouts.backToFinance')
+    }}</a>
+  </header>
+
+  <article class="payouts-card">
+    <div class="controls-row">
+      <label class="field">
+        <span>{{ t('payouts.batchIdLabel') }}</span>
+        <input
+          type="text"
+          data-testid="batch-id-input"
+          [placeholder]="t('payouts.batchIdPlaceholder')"
+          [value]="batchIdInput()"
+          (input)="onBatchIdInput($event)"
+        />
+      </label>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          data-testid="load-batch-btn"
+          (click)="loadBatchById()"
+        >
+          {{ t('payouts.loadBatch') }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="loadBatches()">
+          {{ t('payouts.refreshList') }}
+        </button>
+      </div>
+    </div>
+
+    @if (listUnavailable()) {
+      <p class="hint-banner" data-testid="list-unavailable-hint">
+        {{ t('payouts.listUnavailable') }}
+      </p>
+    }
+
+    @if (loadingList()) {
+      <p class="status-text">{{ t('payouts.loading') }}</p>
+    } @else if (batches().length === 0) {
+      <p class="status-text">{{ t('payouts.noBatches') }}</p>
+    } @else {
+      <div
+        class="batch-tabs"
+        role="list"
+        [attr.aria-label]="t('payouts.batchesHeading')"
+      >
+        @for (item of batches(); track item.id) {
+          <button
+            type="button"
+            role="listitem"
+            class="batch-pill"
+            [class.active]="selectedBatch()?.id === item.id"
+            (click)="selectBatch(item)"
+          >
+            <span>{{ item.idempotencyKey }}</span>
+            <span class="badge">{{ item.status }}</span>
+          </button>
+        }
+      </div>
+    }
+  </article>
+
+  <article class="payouts-card">
+    <div class="card-header">
+      <h2>{{ t('payouts.identityAuditTitle') }}</h2>
+      @if (selectedBatch(); as batch) {
+        <span class="badge badge-status">{{ batch.status }}</span>
+      }
+    </div>
+
+    <dl class="identity-grid">
+      <div
+        class="identity-box identity-current"
+        data-testid="current-officer-identity"
+      >
+        <dt>{{ t('payouts.currentOfficer') }}</dt>
+        <dd>
+          <strong>{{
+            currentUser()?.name || currentUser()?.email || '-'
+          }}</strong>
+          <code>{{ currentUser()?.sub ?? '-' }}</code>
+          @if (currentUser()?.acr; as acr) {
+            <span class="badge">ACR {{ acr }}</span>
+          }
+        </dd>
+      </div>
+
+      <div
+        class="identity-box"
+        [class.identity-match]="matchesCurrentUser(selectedBatch()?.builtBy)"
+        data-testid="builder-identity"
+      >
+        <dt>{{ t('payouts.builtBy') }}</dt>
+        <dd>
+          <code>{{ selectedBatch()?.builtBy ?? t('payouts.systemJob') }}</code>
+          @if (matchesCurrentUser(selectedBatch()?.builtBy)) {
+            <span class="badge badge-warn">{{ t('payouts.youBadge') }}</span>
+          }
+        </dd>
+      </div>
+
+      <div
+        class="identity-box"
+        [class.identity-match]="matchesCurrentUser(selectedBatch()?.reviewedBy)"
+        data-testid="reviewer-identity"
+      >
+        <dt>{{ t('payouts.reviewedBy') }}</dt>
+        <dd>
+          <code>{{
+            selectedBatch()?.reviewedBy ?? t('payouts.unassigned')
+          }}</code>
+          @if (matchesCurrentUser(selectedBatch()?.reviewedBy)) {
+            <span class="badge badge-warn">{{ t('payouts.youBadge') }}</span>
+          }
+        </dd>
+      </div>
+
+      <div
+        class="identity-box"
+        [class.identity-distinct]="
+          selectedBatch()?.approvedBy &&
+          !matchesCurrentUser(selectedBatch()?.reviewedBy)
+        "
+        data-testid="approver-identity"
+      >
+        <dt>{{ t('payouts.approvedBy') }}</dt>
+        <dd>
+          <code>{{
+            selectedBatch()?.approvedBy ?? t('payouts.unassigned')
+          }}</code>
+          @if (matchesCurrentUser(selectedBatch()?.approvedBy)) {
+            <span class="badge badge-ok">{{ t('payouts.youBadge') }}</span>
+          }
+        </dd>
+      </div>
+    </dl>
+
+    @if (isFourEyesBlocked()) {
+      <p class="warn-banner" role="status" data-testid="four-eyes-warning">
+        {{ t('payouts.fourEyesWarning') }}
+      </p>
+    } @else if (canApprove()) {
+      <p class="ok-banner" role="status" data-testid="four-eyes-ready">
+        {{ t('payouts.fourEyesReady') }}
+      </p>
+    } @else if (selectedBatch()?.status === 'Built') {
+      <p class="status-text">{{ t('payouts.needsReviewHint') }}</p>
+    }
+
+    @if (stepUpRequired()) {
+      <div
+        class="warn-banner step-up-box"
+        role="alert"
+        data-testid="step-up-banner"
+      >
+        <div>
+          <strong>{{ t('payouts.stepUpTitle') }}</strong>
+          <p>{{ t('payouts.stepUpDetail') }}</p>
+        </div>
+        <button type="button" class="btn-primary" (click)="triggerStepUp()">
+          {{ t('payouts.stepUpBtn') }}
+        </button>
+      </div>
+    }
+
+    @if (errorMessage(); as err) {
+      <p class="error-banner" role="alert" data-testid="payouts-error">
+        {{ err }}
+      </p>
+    }
+
+    <div class="actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="review-batch-btn"
+        [disabled]="!canReview()"
+        (click)="reviewBatch()"
+      >
+        {{ t('payouts.reviewBtn') }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="approve-batch-btn"
+        [disabled]="!canApprove()"
+        (click)="approveBatch()"
+      >
+        {{ t('payouts.approveBtn') }}
+      </button>
+    </div>
+  </article>
+
+  @if (dispatchResult(); as summary) {
+    <article class="payouts-card ok-banner" data-testid="dispatch-summary">
+      <h2>{{ t('payouts.dispatchSummary') }}</h2>
+      <dl class="summary-row">
+        <div>
+          <dt>{{ t('payouts.sentCount') }}</dt>
+          <dd>{{ summary.sentCount }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('payouts.failedCount') }}</dt>
+          <dd>{{ summary.failedCount }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('payouts.alreadyProcessed') }}</dt>
+          <dd>
+            {{ summary.alreadyProcessed ? t('payouts.yes') : t('payouts.no') }}
+          </dd>
+        </div>
+      </dl>
+    </article>
+  }
+
+  @if (selectedBatch(); as batch) {
+    <article class="payouts-card">
+      <div class="card-header">
+        <h2>{{ t('payouts.linesHeading') }}</h2>
+        <span>
+          {{ t('payouts.totalAmount') }}:
+          <strong
+            >{{
+              formatAmount(batch.totalAmountMinorUnits, batch.currencyCode)
+            }}
+            {{ batch.currencyCode }}</strong
+          >
+        </span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('payouts.vendorId') }}</th>
+              <th scope="col">{{ t('payouts.maskedIban') }}</th>
+              <th scope="col" class="num">{{ t('payouts.amount') }}</th>
+              <th scope="col">{{ t('payouts.status') }}</th>
+              <th scope="col">{{ t('payouts.bankRef') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of batch.lines; track line.id) {
+              <tr>
+                <td>
+                  <code>{{ line.vendorId }}</code>
+                </td>
+                <td>
+                  <code>{{ line.maskedIban }}</code>
+                </td>
+                <td class="num">
+                  {{ formatAmount(line.amountMinorUnits, line.currencyCode) }}
+                  {{ line.currencyCode }}
+                </td>
+                <td>{{ line.status }}</td>
+                <td>
+                  <code>{{
+                    line.bankTransferReference ?? line.failureReason ?? '-'
+                  }}</code>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  }
+</section>

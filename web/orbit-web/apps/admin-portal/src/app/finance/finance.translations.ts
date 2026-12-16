@@ -42,6 +42,7 @@ const FINANCE_TRANSLATIONS = {
       'No discrepancies found for this reconciliation run.',
     'finance.reconciliationLoadError': 'Unable to load reconciliation report.',
     'finance.loading': 'Loading...',
+    'finance.payoutBatchesLink': 'Payout Batches (Four-Eyes)',
   },
   'ar-EG': {
     'finance.title': 'الرقابة المالية ودفتر الأستاذ',
@@ -82,6 +83,7 @@ const FINANCE_TRANSLATIONS = {
     'finance.noDiscrepancies': 'لا توجد فروق في جولة المطابقة هذه.',
     'finance.reconciliationLoadError': 'تعذر تحميل تقرير المطابقة.',
     'finance.loading': 'جارٍ التحميل...',
+    'finance.payoutBatchesLink': 'دفعات التحويل (الرقابة الثنائية)',
   },
 } as const;
 
