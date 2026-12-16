@@ -51,6 +51,9 @@ internal static class IdentityTelemetry
 
     public static readonly Counter<long> UserAnonymizations =
         Meter.CreateCounter<long>("orbit.identity.user_anonymizations", "{anonymization}", "Account anonymizations by outcome.");
+
+    public static readonly Counter<long> Impersonations =
+        Meter.CreateCounter<long>("orbit.identity.impersonations", "{impersonation}", "Support impersonation lifecycle events by action and outcome.");
 }
 
 internal static partial class IdentityLog
@@ -210,4 +213,16 @@ internal static partial class IdentityLog
         Level = LogLevel.Information,
         Message = "AnonymizeUsersJob completed: anonymized {TotalAnonymized} user(s) across {BatchesExecuted} batch(es).")]
     public static partial void AnonymizeUsersJobCompleted(ILogger logger, int totalAnonymized, int batchesExecuted);
+
+    [LoggerMessage(
+        EventId = 4127,
+        Level = LogLevel.Warning,
+        Message = "Support impersonation '{ImpersonationId}' started (actor_id={ActorId}, subject_id={SubjectId}, expires_at={ExpiresAt:O}).")]
+    public static partial void ImpersonationStarted(ILogger logger, Guid impersonationId, string actorId, string subjectId, DateTimeOffset expiresAt);
+
+    [LoggerMessage(
+        EventId = 4128,
+        Level = LogLevel.Information,
+        Message = "Support impersonation '{ImpersonationId}' ended (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationEnded(ILogger logger, Guid impersonationId, string actorId, string subjectId);
 }

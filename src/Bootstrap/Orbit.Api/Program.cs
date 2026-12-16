@@ -46,6 +46,9 @@ builder.Services
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
+    options.AddPolicy(
+        IdentityPolicies.SupportImpersonator,
+        policy => policy.RequireRole("Support", "SupportAgent", "SeniorSupport", "Admin"));
     options.AddStepUpMfaPolicy();
 });
 builder.Services.AddCatalogAuthorization();
@@ -59,6 +62,8 @@ builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StepUpAutho
 
 builder.Services.Configure<SessionRevocationMiddlewareOptions>(
     builder.Configuration.GetSection(SessionRevocationMiddlewareOptions.SectionName));
+builder.Services.Configure<ApiImpersonationOptions>(
+    builder.Configuration.GetSection(ApiImpersonationOptions.SectionName));
 
 string? redisConnectionString = builder.Configuration.GetConnectionString("redis");
 if (!string.IsNullOrWhiteSpace(redisConnectionString))
@@ -80,6 +85,7 @@ else
 }
 
 builder.Services.AddSingleton<SessionRevocationMiddleware>();
+builder.Services.AddSingleton<ImpersonationMiddleware>();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -130,6 +136,7 @@ app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<SessionRevocationMiddleware>();
+app.UseMiddleware<ImpersonationMiddleware>();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();

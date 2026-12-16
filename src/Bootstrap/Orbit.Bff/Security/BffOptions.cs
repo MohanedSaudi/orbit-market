@@ -15,6 +15,8 @@ internal sealed class BffOptions
     public BffSecurityIncidentCallbackOptions SecurityIncidentCallback { get; set; } = new();
 
     public BffRateLimitOptions RateLimiting { get; set; } = new();
+
+    public BffImpersonationOptions Impersonation { get; set; } = new();
 }
 
 internal sealed class BffOidcOptions
@@ -98,4 +100,19 @@ internal sealed class BffRateLimitPolicyOptions
     public int PermitLimit { get; set; } = 10;
 
     public int WindowSeconds { get; set; } = 60;
+}
+
+internal sealed class BffImpersonationOptions
+{
+    public string SigningSecret { get; set; } = string.Empty;
+
+    public int DefaultDurationMinutes { get; set; } = 15;
+
+    public int MaxDurationMinutes { get; set; } = 30;
+
+    public string AuditStreamKey { get; set; } = "orbit:audit:impersonation";
+
+    public string StartDownstreamPath { get; set; } = "/api/v1/identity/impersonation/start";
+
+    public string StopDownstreamPath { get; set; } = "/api/v1/identity/impersonation/stop";
 }

@@ -888,7 +888,12 @@ internal sealed class IdentityEndpointTestHost : IAsyncDisposable
         builder.Services.AddAuthentication(TestHeaderAuthHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, TestHeaderAuthHandler>(TestHeaderAuthHandler.SchemeName, _ => { });
         builder.Services.AddAuthorization(options =>
-            options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin")));
+        {
+            options.AddPolicy(IdentityPolicies.AdminOnly, policy => policy.RequireRole("Admin"));
+            options.AddPolicy(
+                IdentityPolicies.SupportImpersonator,
+                policy => policy.RequireRole("Support", "SupportAgent", "SeniorSupport", "Admin"));
+        });
 
         builder.Services.AddRateLimiter(options =>
         {

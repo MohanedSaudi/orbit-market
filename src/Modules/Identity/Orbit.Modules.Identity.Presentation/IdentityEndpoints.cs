@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
+using Orbit.Modules.Identity.Presentation.Impersonation;
 using Orbit.Modules.Identity.Presentation.Roles;
 using Orbit.Modules.Identity.Presentation.Security;
 using Orbit.Modules.Identity.Presentation.Sessions;
@@ -14,6 +15,7 @@ public static class IdentityPolicies
 {
     public const string RegistrationRateLimit = "identity-registration";
     public const string AdminOnly = "Admin";
+    public const string SupportImpersonator = "Identity.SupportImpersonator";
 }
 
 public static class IdentityEndpoints
@@ -42,6 +44,8 @@ public static class IdentityEndpoints
         group.MapReinstateUser();
         group.MapGetUserRoles();
         group.MapListSecurityEvents();
+        group.MapStartImpersonation();
+        group.MapStopImpersonation();
 
         return group;
     }
