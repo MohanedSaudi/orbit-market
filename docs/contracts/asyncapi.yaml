@@ -276,6 +276,18 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/PromotionExpiredIntegrationEvent'
+  orbit.reviews/ReviewPublishedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReviewPublishedIntegrationEvent'
+  orbit.reviews/ReviewRejectedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReviewRejectedIntegrationEvent'
+  orbit.reviews/ReviewSubmittedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/ReviewSubmittedIntegrationEvent'
   orbit.vendors/StaffInvitedIntegrationEvent:
     publish:
       message:
@@ -590,6 +602,18 @@ components:
       name: PromotionExpiredIntegrationEvent
       payload:
         $ref: '#/components/schemas/PromotionExpiredIntegrationEvent'
+    ReviewPublishedIntegrationEvent:
+      name: ReviewPublishedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReviewPublishedIntegrationEvent'
+    ReviewRejectedIntegrationEvent:
+      name: ReviewRejectedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReviewRejectedIntegrationEvent'
+    ReviewSubmittedIntegrationEvent:
+      name: ReviewSubmittedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/ReviewSubmittedIntegrationEvent'
     StaffInvitedIntegrationEvent:
       name: StaffInvitedIntegrationEvent
       payload:
@@ -1343,6 +1367,34 @@ components:
         Name: { type: string }
         EndedAt: { type: string }
         TargetSkuIds: { type: array }
+    ReviewPublishedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReviewId: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        Rating: { type: integer }
+    ReviewRejectedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReviewId: { type: string }
+        ProductId: { type: string }
+        BuyerId: { type: string }
+        Reason: { type: string }
+    ReviewSubmittedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ReviewId: { type: string }
+        ProductId: { type: string }
+        StoreId: { type: string }
+        BuyerId: { type: string }
+        Rating: { type: integer }
     StaffInvitedIntegrationEvent:
       type: object
       properties:
