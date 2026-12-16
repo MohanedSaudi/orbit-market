@@ -28,6 +28,18 @@ internal static class BffTelemetry
 
     public static readonly Counter<long> RateLimitBlocked =
         Meter.CreateCounter<long>("orbit.bff.rate_limit.blocked", description: "Requests rejected by BFF Redis rate limiting on login, OTP, or checkout.");
+
+    public static readonly Counter<long> ImpersonationSessions =
+        Meter.CreateCounter<long>("orbit.bff.impersonation.sessions", description: "Support impersonation session lifecycle events by outcome.");
+
+    public static readonly Counter<long> ImpersonationRequests =
+        Meter.CreateCounter<long>("orbit.bff.impersonation.requests", description: "Impersonated requests processed through the BFF.");
+
+    public static readonly Counter<long> ImpersonationMutationsBlocked =
+        Meter.CreateCounter<long>("orbit.bff.impersonation.mutations_blocked", description: "Sensitive mutations blocked during support impersonation by guardrail category.");
+
+    public static readonly Counter<long> ImpersonationAuditFailures =
+        Meter.CreateCounter<long>("orbit.bff.impersonation.audit_failures", description: "Failed writes to the immutable impersonation audit stream.");
 }
 
 internal static partial class BffLog
@@ -58,4 +70,22 @@ internal static partial class BffLog
 
     [LoggerMessage(EventId = 1009, Level = LogLevel.Warning, Message = "BFF rate limit exceeded for policy {Policy} on {Method} {Path}; retry after {RetryAfterSeconds}s.")]
     public static partial void RateLimitRejected(ILogger logger, string policy, string method, string path, int retryAfterSeconds);
+
+    [LoggerMessage(EventId = 1010, Level = LogLevel.Warning, Message = "BFF impersonation '{ImpersonationId}' started (actor_id={ActorId}, subject_id={SubjectId}, expires_at={ExpiresAt:O}).")]
+    public static partial void ImpersonationStarted(ILogger logger, Guid impersonationId, string actorId, string subjectId, DateTimeOffset expiresAt);
+
+    [LoggerMessage(EventId = 1011, Level = LogLevel.Information, Message = "BFF impersonation '{ImpersonationId}' request {Method} {Path} responded {StatusCode} (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationRequestProcessed(ILogger logger, Guid impersonationId, string actorId, string subjectId, string method, string path, int statusCode);
+
+    [LoggerMessage(EventId = 1012, Level = LogLevel.Warning, Message = "BFF impersonation '{ImpersonationId}' blocked {Guardrail} mutation {Method} {Path} (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationMutationBlocked(ILogger logger, Guid impersonationId, string actorId, string subjectId, string method, string path, string guardrail);
+
+    [LoggerMessage(EventId = 1013, Level = LogLevel.Information, Message = "BFF impersonation '{ImpersonationId}' expired (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationExpired(ILogger logger, Guid impersonationId, string actorId, string subjectId);
+
+    [LoggerMessage(EventId = 1014, Level = LogLevel.Information, Message = "BFF impersonation '{ImpersonationId}' ended (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationEnded(ILogger logger, Guid impersonationId, string actorId, string subjectId);
+
+    [LoggerMessage(EventId = 1015, Level = LogLevel.Error, Message = "BFF immutable impersonation audit stream write failed for '{ImpersonationId}' (actor_id={ActorId}, subject_id={SubjectId}).")]
+    public static partial void ImpersonationAuditWriteFailed(ILogger logger, Guid impersonationId, string actorId, string subjectId, Exception exception);
 }

@@ -17,7 +17,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
+using Orbit.Bff.Impersonation;
 using Orbit.Bff.Sessions;
+
+using Serilog.Core;
+using Serilog.Events;
 
 using Yarp.ReverseProxy.Forwarder;
 
@@ -31,10 +35,15 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
     public const string ClientSecret = "test-bff-client-secret";
     public const string ApiBaseAddress = "https://orbit-api.internal";
     public const string SecurityCallbackSecret = "test-bff-security-incident-secret";
+    public const string ImpersonationSigningSecret = "test-orbit-impersonation-hmac-signing-key-2026";
 
     public ManualTimeProvider Clock { get; } = new(DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds()));
 
     public InMemoryBffSessionBackend SessionBackend { get; } = new();
+
+    public TestImpersonationAuditStream AuditStream { get; } = new();
+
+    public CapturingBffLogSink Logs { get; } = new();
 
     public FakeKeycloakHandler Keycloak { get; }
 
@@ -122,6 +131,9 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
                 ["Bff:SecurityIncidentCallback:Enabled"] = "true",
                 ["Bff:SecurityIncidentCallback:DownstreamPath"] = "/api/v1/identity/webhooks/keycloak",
                 ["Bff:SecurityIncidentCallback:SigningSecret"] = SecurityCallbackSecret,
+                ["Bff:Impersonation:SigningSecret"] = ImpersonationSigningSecret,
+                ["Bff:Impersonation:DefaultDurationMinutes"] = "15",
+                ["Bff:Impersonation:MaxDurationMinutes"] = "30",
                 ["ReverseProxy:Clusters:orbit-api:Destinations:default:Address"] = ApiBaseAddress,
             });
         });
@@ -133,6 +145,10 @@ internal sealed class BffTestHost : WebApplicationFactory<Program>
 
             services.RemoveAll<IBffSessionBackend>();
             services.AddSingleton<IBffSessionBackend>(SessionBackend);
+
+            services.RemoveAll<IImpersonationAuditStream>();
+            services.AddSingleton<IImpersonationAuditStream>(AuditStream);
+            services.AddSingleton<ILogEventSink>(Logs);
 
             services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
             {
@@ -293,6 +309,8 @@ internal sealed class StubDownstreamApiHandler : HttpMessageHandler
 
     public IReadOnlyList<CapturedDownstreamRequest> CapturedRequests => [.. _captured];
 
+    public Func<HttpRequestMessage, string, HttpResponseMessage?>? CustomResponder { get; set; }
+
     public void Clear()
     {
         while (_captured.TryDequeue(out _))
@@ -325,11 +343,71 @@ internal sealed class StubDownstreamApiHandler : HttpMessageHandler
             body,
             headers));
 
+        if (CustomResponder is not null)
+        {
+            HttpResponseMessage? custom = CustomResponder(request, body);
+            if (custom is not null)
+            {
+                return custom;
+            }
+        }
+
         HttpResponseMessage response = new(HttpStatusCode.OK)
         {
             Content = new StringContent("{\"ok\":true}", Encoding.UTF8, "application/json"),
         };
         return response;
+    }
+}
+
+internal sealed class TestImpersonationAuditStream : IImpersonationAuditStream
+{
+    private readonly ConcurrentQueue<ImpersonationAuditEntry> _entries = new();
+
+    public IReadOnlyList<ImpersonationAuditEntry> Entries => [.. _entries];
+
+    public Exception? NextException { get; set; }
+
+    public Task AppendAsync(ImpersonationAuditEntry entry, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (NextException is not null)
+        {
+            throw NextException;
+        }
+
+        _entries.Enqueue(entry);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed record CapturedBffLog(
+    LogEventLevel Level,
+    string Message,
+    IReadOnlyDictionary<string, string> Properties);
+
+internal sealed class CapturingBffLogSink : ILogEventSink
+{
+    private readonly ConcurrentQueue<CapturedBffLog> _logs = new();
+
+    public IReadOnlyList<CapturedBffLog> Entries => [.. _logs];
+
+    public void Emit(LogEvent logEvent)
+    {
+        ArgumentNullException.ThrowIfNull(logEvent);
+
+        Dictionary<string, string> props = new(StringComparer.Ordinal);
+        foreach (KeyValuePair<string, LogEventPropertyValue> pair in logEvent.Properties)
+        {
+            props[pair.Key] = pair.Value is ScalarValue scalar && scalar.Value is not null
+                ? scalar.Value.ToString() ?? string.Empty
+                : pair.Value.ToString();
+        }
+
+        _logs.Enqueue(new CapturedBffLog(
+            logEvent.Level,
+            logEvent.RenderMessage(System.Globalization.CultureInfo.InvariantCulture),
+            props));
     }
 }
 

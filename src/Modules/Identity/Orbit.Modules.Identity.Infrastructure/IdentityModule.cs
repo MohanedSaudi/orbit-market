@@ -9,6 +9,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Identity.Application.Abstractions;
+using Orbit.Modules.Identity.Application.Impersonation;
 using Orbit.Modules.Identity.Application.PublicApi;
 using Orbit.Modules.Identity.Application.Sessions;
 using Orbit.Modules.Identity.Application.UserProfiles;
@@ -82,12 +83,14 @@ public static class IdentityModule
             services.Configure<KeycloakOptions>(configuration.GetSection(KeycloakOptions.SectionName));
             services.Configure<SessionRevocationOptions>(configuration.GetSection(SessionRevocationOptions.SectionName));
             services.Configure<AccountDeletionOptions>(configuration.GetSection(AccountDeletionOptions.SectionName));
+            services.Configure<ImpersonationOptions>(configuration.GetSection(ImpersonationOptions.SectionName));
         }
         else
         {
             services.AddOptions<KeycloakOptions>();
             services.AddOptions<SessionRevocationOptions>();
             services.AddOptions<AccountDeletionOptions>();
+            services.AddOptions<ImpersonationOptions>();
         }
 
         services.AddHttpClient(BackChannelLogoutTokenValidator.HttpClientName);

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 using Orbit.Bff.Authentication;
+using Orbit.Bff.Impersonation;
 using Orbit.Bff.Sessions;
 
 using Yarp.ReverseProxy.Transforms;
@@ -54,11 +55,25 @@ internal sealed class BffBearerTokenTransform : RequestTransform
         context.ProxyRequest.Headers.Remove("Cookie");
         context.ProxyRequest.Headers.Remove("Authorization");
 
+        foreach (string spoofableHeader in ImpersonationConstants.SpoofableHeaders)
+        {
+            context.ProxyRequest.Headers.Remove(spoofableHeader);
+        }
+
         if (context.HttpContext.Items.TryGetValue(BffProxyConstants.BearerTokenItem, out object? rawToken) &&
             rawToken is string accessToken &&
             !string.IsNullOrWhiteSpace(accessToken))
         {
             context.ProxyRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        if (context.HttpContext.Items.TryGetValue(ImpersonationConstants.TokenHttpItemKey, out object? rawImpToken) &&
+            rawImpToken is string impersonationToken &&
+            !string.IsNullOrWhiteSpace(impersonationToken))
+        {
+            context.ProxyRequest.Headers.TryAddWithoutValidation(
+                ImpersonationConstants.TokenHeaderName,
+                impersonationToken);
         }
 
         return ValueTask.CompletedTask;

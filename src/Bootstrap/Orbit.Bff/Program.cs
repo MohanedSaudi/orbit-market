@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 using Orbit.Bff.Authentication;
+using Orbit.Bff.Impersonation;
 using Orbit.Bff.Observability;
 using Orbit.Bff.Proxy;
 using Orbit.Bff.Security;
@@ -38,12 +39,14 @@ if (!string.IsNullOrWhiteSpace(redisConnectionString))
     builder.Services.AddSingleton<IConnectionMultiplexer>(redisMultiplexer);
     builder.Services.AddSingleton<IBffSessionBackend, RedisBffSessionBackend>();
     builder.Services.AddSingleton<IBffRateLimitStore, RedisBffRateLimitStore>();
+    builder.Services.AddSingleton<IImpersonationAuditStream, RedisImpersonationAuditStream>();
     dataProtection.PersistKeysToStackExchangeRedis(redisMultiplexer, "orbit:bff:dataprotection-keys");
 }
 else if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddSingleton<IBffSessionBackend, DevelopmentInMemorySessionBackend>();
     builder.Services.AddSingleton<IBffRateLimitStore, InMemoryBffRateLimitStore>();
+    builder.Services.AddSingleton<IImpersonationAuditStream, InMemoryImpersonationAuditStream>();
 }
 else
 {
@@ -53,9 +56,11 @@ else
 builder.Services.AddSingleton<RedisTicketStore>();
 builder.Services.AddSingleton<ITicketStore>(sp => sp.GetRequiredService<RedisTicketStore>());
 builder.Services.AddSingleton<BffTokenRefreshService>();
+builder.Services.AddSingleton<ImpersonationTokenService>();
 builder.Services.AddSingleton<BffSecurityHeadersMiddleware>();
 builder.Services.AddSingleton<BffCsrfMiddleware>();
 builder.Services.AddSingleton<BffRateLimitMiddleware>();
+builder.Services.AddSingleton<BffImpersonationMiddleware>();
 builder.Services.AddSingleton<BffTokenResolutionMiddleware>();
 builder.Services.AddSingleton<BffBearerTokenTransform>();
 
@@ -184,10 +189,12 @@ app.UseMiddleware<BffSecurityHeadersMiddleware>();
 app.UseMiddleware<BffCsrfMiddleware>();
 app.UseMiddleware<BffRateLimitMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<BffImpersonationMiddleware>();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapBffEndpoints();
+app.MapBffImpersonationEndpoints();
 app.MapReverseProxy(proxyPipeline =>
 {
     proxyPipeline.UseMiddleware<BffTokenResolutionMiddleware>();

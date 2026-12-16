@@ -13,6 +13,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
+using Orbit.Bff.Impersonation;
 using Orbit.Bff.Observability;
 using Orbit.Bff.Security;
 using Orbit.Bff.Sessions;
@@ -88,11 +89,40 @@ internal static partial class BffEndpoints
     private static async Task<IResult> HandleLogoutAsync(
         HttpContext context,
         RedisTicketStore ticketStore,
+        IImpersonationAuditStream auditStream,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         AuthenticateResult authResult = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         if (authResult.Succeeded && authResult.Ticket is not null)
         {
+            if (ImpersonationTicketSerializer.TryRead(authResult.Ticket, out ImpersonationContext? imp) && imp is not null)
+            {
+                DateTimeOffset now = clock.GetUtcNow();
+                try
+                {
+                    await auditStream.AppendAsync(
+                        new ImpersonationAuditEntry(
+                            Guid.CreateVersion7(now),
+                            "impersonation.ended",
+                            imp.ImpersonationId,
+                            imp.ActorSubjectId,
+                            imp.SubjectKeycloakId,
+                            HttpMethods.Post,
+                            context.Request.Path.Value ?? "/bff/logout",
+                            StatusCodes.Status204NoContent,
+                            "ended",
+                            "Logout",
+                            now,
+                            Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier),
+                        cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Never block logout on audit stream degradation.
+                }
+            }
+
             authResult.Ticket.Properties.Items.TryGetValue(BffSessionConstants.SessionKeyItem, out string? sessionKey);
             string? oidcSid = authResult.Principal?.FindFirst("sid")?.Value;
             await ticketStore.RevokeSessionAsync(sessionKey, oidcSid, cancellationToken);
@@ -113,6 +143,24 @@ internal static partial class BffEndpoints
             return Results.Unauthorized();
         }
 
+        if (context.Items.TryGetValue(ImpersonationConstants.ContextHttpItemKey, out object? rawImp) &&
+            rawImp is ImpersonationContext imp)
+        {
+            return Results.Ok(new BffUserResponse(
+                Sub: imp.SubjectKeycloakId,
+                Email: imp.SubjectEmail,
+                Name: imp.SubjectDisplayName,
+                Sid: authResult.Principal.FindFirst("sid")?.Value,
+                Acr: null,
+                AuthTime: null,
+                Roles: ["Buyer"],
+                IsImpersonating: true,
+                ActorId: imp.ActorSubjectId,
+                SubjectId: imp.SubjectKeycloakId,
+                ImpersonationId: imp.ImpersonationId,
+                ImpersonationExpiresAt: imp.ExpiresAt));
+        }
+
         ClaimsPrincipal principal = authResult.Principal;
         string[] roles = [.. principal.FindAll("roles").Select(c => c.Value).Distinct(StringComparer.Ordinal)];
 
@@ -123,7 +171,12 @@ internal static partial class BffEndpoints
             Sid: principal.FindFirst("sid")?.Value,
             Acr: principal.FindFirst("acr")?.Value,
             AuthTime: principal.FindFirst("auth_time")?.Value,
-            Roles: roles);
+            Roles: roles,
+            IsImpersonating: false,
+            ActorId: null,
+            SubjectId: null,
+            ImpersonationId: null,
+            ImpersonationExpiresAt: null);
 
         return Results.Ok(payload);
     }
@@ -300,5 +353,10 @@ internal static partial class BffEndpoints
         string? Sid,
         string? Acr,
         string? AuthTime,
-        IReadOnlyList<string> Roles);
+        IReadOnlyList<string> Roles,
+        bool IsImpersonating,
+        string? ActorId,
+        string? SubjectId,
+        Guid? ImpersonationId,
+        DateTimeOffset? ImpersonationExpiresAt);
 }
