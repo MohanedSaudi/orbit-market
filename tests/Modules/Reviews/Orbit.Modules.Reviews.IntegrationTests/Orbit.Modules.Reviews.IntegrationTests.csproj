@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Domain\Orbit.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\BuildingBlocks\Orbit.BuildingBlocks.Presentation\Orbit.BuildingBlocks.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Catalog\Orbit.Modules.Catalog.Contracts\Orbit.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Fulfillment\Orbit.Modules.Fulfillment.Contracts\Orbit.Modules.Fulfillment.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ordering\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Reviews\Orbit.Modules.Reviews.Contracts\Orbit.Modules.Reviews.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Reviews\Orbit.Modules.Reviews\Orbit.Modules.Reviews.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
