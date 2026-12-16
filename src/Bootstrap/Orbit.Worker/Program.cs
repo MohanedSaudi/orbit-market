@@ -17,6 +17,8 @@ using Orbit.Modules.Pricing.Infrastructure;
 using Orbit.Modules.Pricing.Infrastructure.Jobs;
 using Orbit.Modules.Reporting;
 using Orbit.Modules.Reporting.Consumers;
+using Orbit.Modules.Reviews;
+using Orbit.Modules.Reviews.Consumers;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.Modules.Vendors.Infrastructure.Jobs;
 using Orbit.Modules.Vendors.Infrastructure.Messaging;
@@ -37,6 +39,7 @@ eventTypeRegistry.RegisterPaymentsIntegrationEvents();
 eventTypeRegistry.RegisterPricingIntegrationEvents();
 eventTypeRegistry.RegisterVendorsIntegrationEvents();
 eventTypeRegistry.RegisterVendorsConsumedEvents();
+eventTypeRegistry.RegisterReviewsConsumedEvents();
 builder.Services.AddSingleton<IIntegrationEventTypeRegistry>(eventTypeRegistry);
 
 string? orbitConnectionString = builder.Configuration.GetConnectionString("orbit");
@@ -51,6 +54,8 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddNotificationsModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddReportingModule(orbitConnectionString, builder.Configuration);
     builder.Services.AddReportingConsumers();
+    builder.Services.AddReviewsModule(orbitConnectionString, builder.Configuration);
+    builder.Services.AddReviewsConsumers();
 
     builder.Services.AddOutboxSchema(
         IdentityModule.ModuleName,
@@ -71,6 +76,10 @@ if (!string.IsNullOrWhiteSpace(orbitConnectionString))
     builder.Services.AddOutboxSchema(
         VendorsModule.ModuleName,
         VendorsModule.SchemaName,
+        sp => sp.GetRequiredService<IDbConnectionFactory>());
+    builder.Services.AddOutboxSchema(
+        ReviewsModule.ModuleName,
+        ReviewsModule.SchemaName,
         sp => sp.GetRequiredService<IDbConnectionFactory>());
 
     builder.Services.AddOrbitRecurringJob<IdentityAnonymizeUsersWorkerJob>(
