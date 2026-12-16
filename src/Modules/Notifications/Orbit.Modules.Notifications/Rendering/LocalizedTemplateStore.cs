@@ -24,6 +24,15 @@ internal static class TemplateKeys
     public const string RefundIssued = "payment.refund_issued";
     public const string StockLow = "inventory.stock_low";
     public const string ReconciliationDiscrepancyFound = "payments.reconciliation_discrepancy";
+    public const string VendorTierChanged = "vendor.tier_changed";
+    public const string VendorPlanChanged = "vendor.plan_changed";
+    public const string ReturnRequested = "order.return_requested";
+    public const string ReturnApproved = "order.return_approved";
+    public const string ReturnRejected = "order.return_rejected";
+    public const string ReviewSubmitted = "review.submitted";
+    public const string ReviewRejected = "review.rejected";
+    public const string PayoutSent = "payments.payout_sent";
+    public const string PayoutFailed = "payments.payout_failed";
 }
 
 internal sealed record NotificationTemplateDefinition(
@@ -195,6 +204,96 @@ internal sealed class LocalizedTemplateStore(NotificationsDbContext? dbContext =
                 "ar",
                 "تم رصد فروقات تسوية مالية ({{provider}} / {{reportDate}})",
                 "<p>تم رصد <strong>{{count}}</strong> فرق تسوية لدى <strong>{{provider}}</strong> بتاريخ {{reportDate}} بإجمالي تباين <strong>{{variance}} {{currency}}</strong>.</p>"),
+            [(TemplateKeys.VendorTierChanged, "en")] = new(
+                TemplateKeys.VendorTierChanged,
+                "en",
+                "Store {{storeName}} tier updated to {{newTier}}",
+                "<p>Store <strong>{{storeName}}</strong> tier changed from {{previousTier}} to <strong>{{newTier}}</strong>.</p>"),
+            [(TemplateKeys.VendorTierChanged, "ar")] = new(
+                TemplateKeys.VendorTierChanged,
+                "ar",
+                "تم تحديث فئة متجر {{storeName}} إلى {{newTier}}",
+                "<p>تغيرت فئة متجر <strong>{{storeName}}</strong> من {{previousTier}} إلى <strong>{{newTier}}</strong>.</p>"),
+            [(TemplateKeys.VendorPlanChanged, "en")] = new(
+                TemplateKeys.VendorPlanChanged,
+                "en",
+                "Store {{storeName}} plan changed to {{newPlan}}",
+                "<p>Store <strong>{{storeName}}</strong> plan changed from {{previousPlan}} to <strong>{{newPlan}}</strong>.</p>"),
+            [(TemplateKeys.VendorPlanChanged, "ar")] = new(
+                TemplateKeys.VendorPlanChanged,
+                "ar",
+                "تم تغيير باقة متجر {{storeName}} إلى {{newPlan}}",
+                "<p>تغيرت باقة متجر <strong>{{storeName}}</strong> من {{previousPlan}} إلى <strong>{{newPlan}}</strong>.</p>"),
+            [(TemplateKeys.ReturnRequested, "en")] = new(
+                TemplateKeys.ReturnRequested,
+                "en",
+                "New return request {{returnRequestId}} for {{storeName}}",
+                "<p>A return request <strong>{{returnRequestId}}</strong> for sub-order <strong>{{subOrderId}}</strong> was submitted ({{reason}}).</p>"),
+            [(TemplateKeys.ReturnRequested, "ar")] = new(
+                TemplateKeys.ReturnRequested,
+                "ar",
+                "طلب استرجاع جديد {{returnRequestId}} لمتجر {{storeName}}",
+                "<p>تم تقديم طلب استرجاع رقم <strong>{{returnRequestId}}</strong> للطلب الفرعي <strong>{{subOrderId}}</strong> ({{reason}}).</p>"),
+            [(TemplateKeys.ReturnApproved, "en")] = new(
+                TemplateKeys.ReturnApproved,
+                "en",
+                "Return request {{returnRequestId}} approved",
+                "<p>Your return request <strong>{{returnRequestId}}</strong> for sub-order <strong>{{subOrderId}}</strong> has been approved.</p>"),
+            [(TemplateKeys.ReturnApproved, "ar")] = new(
+                TemplateKeys.ReturnApproved,
+                "ar",
+                "تمت الموافقة على طلب الاسترجاع {{returnRequestId}}",
+                "<p>تمت الموافقة على طلب الاسترجاع رقم <strong>{{returnRequestId}}</strong> للطلب الفرعي <strong>{{subOrderId}}</strong>.</p>"),
+            [(TemplateKeys.ReturnRejected, "en")] = new(
+                TemplateKeys.ReturnRejected,
+                "en",
+                "Return request {{returnRequestId}} rejected",
+                "<p>Your return request <strong>{{returnRequestId}}</strong> for sub-order <strong>{{subOrderId}}</strong> was rejected ({{reason}}).</p>"),
+            [(TemplateKeys.ReturnRejected, "ar")] = new(
+                TemplateKeys.ReturnRejected,
+                "ar",
+                "تم رفض طلب الاسترجاع {{returnRequestId}}",
+                "<p>تم رفض طلب الاسترجاع رقم <strong>{{returnRequestId}}</strong> للطلب الفرعي <strong>{{subOrderId}}</strong> ({{reason}}).</p>"),
+            [(TemplateKeys.ReviewSubmitted, "en")] = new(
+                TemplateKeys.ReviewSubmitted,
+                "en",
+                "New {{rating}}-star review for {{storeName}}",
+                "<p>A customer submitted review <strong>{{reviewId}}</strong> ({{rating}}/5) for <strong>{{storeName}}</strong>.</p>"),
+            [(TemplateKeys.ReviewSubmitted, "ar")] = new(
+                TemplateKeys.ReviewSubmitted,
+                "ar",
+                "تقييم جديد ({{rating}} نجوم) لمتجر {{storeName}}",
+                "<p>أضاف عميل تقييماً رقم <strong>{{reviewId}}</strong> ({{rating}}/5) لمتجر <strong>{{storeName}}</strong>.</p>"),
+            [(TemplateKeys.ReviewRejected, "en")] = new(
+                TemplateKeys.ReviewRejected,
+                "en",
+                "Review {{reviewId}} was not published",
+                "<p>Your review <strong>{{reviewId}}</strong> was rejected during moderation ({{reason}}).</p>"),
+            [(TemplateKeys.ReviewRejected, "ar")] = new(
+                TemplateKeys.ReviewRejected,
+                "ar",
+                "لم يتم نشر التقييم {{reviewId}}",
+                "<p>تم رفض التقييم رقم <strong>{{reviewId}}</strong> أثناء المراجعة ({{reason}}).</p>"),
+            [(TemplateKeys.PayoutSent, "en")] = new(
+                TemplateKeys.PayoutSent,
+                "en",
+                "Payout of {{amount}} {{currency}} sent to {{storeName}}",
+                "<p>A payout of <strong>{{amount}} {{currency}}</strong> was sent to <strong>{{storeName}}</strong> (ref: {{reference}}).</p>"),
+            [(TemplateKeys.PayoutSent, "ar")] = new(
+                TemplateKeys.PayoutSent,
+                "ar",
+                "تم تحويل مستحقات {{amount}} {{currency}} إلى {{storeName}}",
+                "<p>تم تحويل مبلغ <strong>{{amount}} {{currency}}</strong> إلى متجر <strong>{{storeName}}</strong> (مرجع: {{reference}}).</p>"),
+            [(TemplateKeys.PayoutFailed, "en")] = new(
+                TemplateKeys.PayoutFailed,
+                "en",
+                "Payout failed for {{storeName}}",
+                "<p>Payout of <strong>{{amount}} {{currency}}</strong> for <strong>{{storeName}}</strong> failed: {{reason}}.</p>"),
+            [(TemplateKeys.PayoutFailed, "ar")] = new(
+                TemplateKeys.PayoutFailed,
+                "ar",
+                "فشل تحويل مستحقات {{storeName}}",
+                "<p>فشل تحويل مبلغ <strong>{{amount}} {{currency}}</strong> لمتجر <strong>{{storeName}}</strong>: {{reason}}.</p>"),
         }.ToFrozenDictionary();
 
     public async Task<Result<NotificationTemplateDefinition>> ResolveAsync(

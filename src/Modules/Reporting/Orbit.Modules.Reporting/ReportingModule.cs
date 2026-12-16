@@ -12,6 +12,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Reporting.Contracts;
+using Orbit.Modules.Reporting.Exports;
 using Orbit.Modules.Reporting.Persistence;
 using Orbit.Modules.Reporting.Projections;
 using Orbit.Modules.Reporting.RebuildProjection;
@@ -65,6 +66,18 @@ public static class ReportingModule
         services.AddScoped<IGmvReader>(sp => sp.GetRequiredService<GmvProjection>());
         services.AddScoped<TakeRateProjection>();
         services.AddScoped<ITakeRateReader>(sp => sp.GetRequiredService<TakeRateProjection>());
+        services.AddScoped<DailyPromoRedemptionProjection>();
+        services.AddScoped<IDailyPromoRedemptionReader>(sp => sp.GetRequiredService<DailyPromoRedemptionProjection>());
+        services.AddScoped<DailyReviewSummaryProjection>();
+        services.AddScoped<IDailyReviewSummaryReader>(sp => sp.GetRequiredService<DailyReviewSummaryProjection>());
+
+        services.AddSingleton<CsvExporter>();
+        services.AddSingleton<XlsxExporter>();
+        services.AddSingleton<PdfExporter>();
+        services.TryAddSingleton<IExportArtifactStore, InMemoryExportArtifactStore>();
+        services.TryAddSingleton<IReportExportScheduler, NoOpReportExportScheduler>();
+        services.AddSingleton<ExportJob>();
+
         services.AddScoped<IReportingProjectionRebuilder, ReportingProjectionRebuilder>();
         services.AddScoped<IReportingApi, ReportingApi>();
 

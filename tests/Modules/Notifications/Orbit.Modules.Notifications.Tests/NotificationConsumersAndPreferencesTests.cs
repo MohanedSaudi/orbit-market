@@ -329,7 +329,7 @@ public sealed class NotificationConsumersAndPreferencesTests
 
         using ServiceProvider sp = services.BuildServiceProvider();
         IReadOnlyList<ConsumerQueueRegistration> queues = [.. sp.GetServices<ConsumerQueueRegistration>()];
-        Assert.Equal(5, queues.Count);
+        Assert.Equal(6, queues.Count);
 
         using IServiceScope scope = sp.CreateScope();
         foreach ((IntegrationEventTypeKey key, Type payloadType) in registry.Registrations)

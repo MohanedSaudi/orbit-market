@@ -148,7 +148,7 @@ public sealed class ReportingProjectionsTests
             .Where(d => d.ServiceType == typeof(ConsumerQueueRegistration))
             .Select(d => (ConsumerQueueRegistration)d.ImplementationInstance!)];
 
-        Assert.Equal(2, queues.Length);
+        Assert.Equal(4, queues.Length);
         Assert.All(queues, q =>
         {
             Assert.Equal(ConsumerTransactionMode.Dapper, q.TransactionMode);

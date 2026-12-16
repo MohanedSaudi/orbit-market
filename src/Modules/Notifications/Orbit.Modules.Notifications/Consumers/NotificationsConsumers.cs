@@ -7,6 +7,7 @@ using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Notifications.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Notifications.Consumers;
@@ -20,6 +21,7 @@ public static class NotificationsConsumers
     public const string OrderingQueueName = "notifications.on-ordering";
     public const string PaymentsQueueName = "notifications.on-payments";
     public const string InventoryQueueName = "notifications.on-inventory";
+    public const string ReviewsQueueName = "notifications.on-reviews";
 
     public static IServiceCollection AddNotificationsConsumers(this IServiceCollection services)
     {
@@ -35,17 +37,27 @@ public static class NotificationsConsumers
         services.AddScoped<IIntegrationEventHandler<VendorApprovedIntegrationEvent>, OnVendorApprovedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorRejectedIntegrationEvent>, OnVendorRejectedHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorTierChangedIntegrationEvent>, OnVendorTierChangedHandler>();
+        services.AddScoped<IIntegrationEventHandler<VendorPlanChangedIntegrationEvent>, OnVendorPlanChangedHandler>();
 
         services.AddScoped<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>, OnOrderGroupPlacedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderConfirmedIntegrationEvent>, OnOrderConfirmedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderShippedIntegrationEvent>, OnOrderShippedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnRequestedIntegrationEvent>, OnReturnRequestedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnApprovedIntegrationEvent>, OnReturnApprovedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnRejectedIntegrationEvent>, OnReturnRejectedHandler>();
 
         services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, OnPaymentFailedHandler>();
         services.AddScoped<IIntegrationEventHandler<RefundIssuedIntegrationEvent>, OnRefundIssuedHandler>();
         services.AddScoped<IIntegrationEventHandler<ReconciliationDiscrepancyFoundIntegrationEvent>, OnReconciliationDiscrepancyFoundHandler>();
+        services.AddScoped<IIntegrationEventHandler<PayoutSentIntegrationEvent>, OnPayoutSentHandler>();
+        services.AddScoped<IIntegrationEventHandler<PayoutFailedIntegrationEvent>, OnPayoutFailedHandler>();
 
         services.AddScoped<IIntegrationEventHandler<StockLowIntegrationEvent>, OnStockLowHandler>();
+
+        services.AddScoped<IIntegrationEventHandler<ReviewSubmittedIntegrationEvent>, OnReviewSubmittedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReviewRejectedIntegrationEvent>, OnReviewRejectedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
             queueName: IdentityQueueName,
@@ -72,6 +84,8 @@ public static class NotificationsConsumers
                 VendorEventTypes.VendorApproved,
                 VendorEventTypes.VendorRejected,
                 VendorEventTypes.VendorSuspended,
+                VendorEventTypes.VendorTierChanged,
+                VendorEventTypes.VendorPlanChanged,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
@@ -85,6 +99,9 @@ public static class NotificationsConsumers
                 OrderingEventTypes.OrderConfirmed,
                 OrderingEventTypes.OrderShipped,
                 OrderingEventTypes.OrderCancelled,
+                OrderingEventTypes.ReturnRequested,
+                OrderingEventTypes.ReturnApproved,
+                OrderingEventTypes.ReturnRejected,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
@@ -97,6 +114,8 @@ public static class NotificationsConsumers
                 PaymentsEventTypes.PaymentFailed,
                 PaymentsEventTypes.RefundIssued,
                 PaymentsEventTypes.ReconciliationDiscrepancyFound,
+                PaymentsEventTypes.PayoutSent,
+                PaymentsEventTypes.PayoutFailed,
             ]));
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
@@ -107,6 +126,17 @@ public static class NotificationsConsumers
             routingKeys:
             [
                 InventoryEventTypes.StockLow,
+            ]));
+
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
+            queueName: ReviewsQueueName,
+            consumerModule: ModuleName,
+            schema: NotificationsDbContext.SchemaName,
+            publisherModule: "reviews",
+            routingKeys:
+            [
+                ReviewEventTypes.ReviewSubmitted,
+                ReviewEventTypes.ReviewRejected,
             ]));
 
         return services;
@@ -127,17 +157,27 @@ public static class NotificationsConsumers
         registry.Register<VendorApprovedIntegrationEvent>(VendorEventTypes.VendorApproved, version: 1);
         registry.Register<VendorRejectedIntegrationEvent>(VendorEventTypes.VendorRejected, version: 1);
         registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);
+        registry.Register<VendorTierChangedIntegrationEvent>(VendorEventTypes.VendorTierChanged, version: 1);
+        registry.Register<VendorPlanChangedIntegrationEvent>(VendorEventTypes.VendorPlanChanged, version: 1);
 
         registry.Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, version: 1);
         registry.Register<OrderConfirmedIntegrationEvent>(OrderingEventTypes.OrderConfirmed, version: 1);
         registry.Register<OrderShippedIntegrationEvent>(OrderingEventTypes.OrderShipped, version: 1);
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<ReturnRequestedIntegrationEvent>(OrderingEventTypes.ReturnRequested, version: 1);
+        registry.Register<ReturnApprovedIntegrationEvent>(OrderingEventTypes.ReturnApproved, version: 1);
+        registry.Register<ReturnRejectedIntegrationEvent>(OrderingEventTypes.ReturnRejected, version: 1);
 
         registry.Register<PaymentFailedIntegrationEvent>(PaymentsEventTypes.PaymentFailed, version: 1);
         registry.Register<RefundIssuedIntegrationEvent>(PaymentsEventTypes.RefundIssued, version: 1);
         registry.Register<ReconciliationDiscrepancyFoundIntegrationEvent>(PaymentsEventTypes.ReconciliationDiscrepancyFound, version: 1);
+        registry.Register<PayoutSentIntegrationEvent>(PaymentsEventTypes.PayoutSent, version: 1);
+        registry.Register<PayoutFailedIntegrationEvent>(PaymentsEventTypes.PayoutFailed, version: 1);
 
         registry.Register<StockLowIntegrationEvent>(InventoryEventTypes.StockLow, version: 1);
+
+        registry.Register<ReviewSubmittedIntegrationEvent>(ReviewEventTypes.ReviewSubmitted, version: 1);
+        registry.Register<ReviewRejectedIntegrationEvent>(ReviewEventTypes.ReviewRejected, version: 1);
 
         return registry;
     }

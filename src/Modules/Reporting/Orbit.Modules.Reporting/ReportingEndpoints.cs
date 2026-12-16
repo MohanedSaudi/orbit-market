@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orbit.BuildingBlocks.Application.Errors;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Reporting.AdminDashboard;
+using Orbit.Modules.Reporting.ExportReport;
 using Orbit.Modules.Reporting.FinanceTrialBalance;
 using Orbit.Modules.Reporting.RebuildProjection;
 using Orbit.Modules.Reporting.VendorDashboard;
@@ -23,6 +24,7 @@ public static class ReportingPolicies
     public const string AdminDashboard = "Reporting.AdminDashboard";
     public const string FinanceTrialBalance = "Reporting.FinanceTrialBalance";
     public const string RebuildProjection = "Reporting.RebuildProjection";
+    public const string ExportReport = "Reporting.ExportReport";
 }
 
 internal static class ReportingClaimsHelper
@@ -108,7 +110,9 @@ public static class ReportingAuthorizationExtensions
             .AddPolicy(ReportingPolicies.FinanceTrialBalance, policy =>
                 policy.RequireAuthenticatedUser().RequireRole("Finance", "Admin"))
             .AddPolicy(ReportingPolicies.RebuildProjection, policy =>
-                policy.RequireAuthenticatedUser().RequireRole("Admin"));
+                policy.RequireAuthenticatedUser().RequireRole("Admin"))
+            .AddPolicy(ReportingPolicies.ExportReport, policy =>
+                policy.RequireAuthenticatedUser().RequireRole("VendorOwner", "VendorStaff", "Finance", "Admin"));
 
         return services;
     }
@@ -128,6 +132,7 @@ public static class ReportingEndpoints
         group.MapAdminDashboardEndpoint();
         group.MapFinanceTrialBalanceEndpoint();
         group.MapRebuildProjectionEndpoint();
+        group.MapExportReportEndpoint();
 
         return group;
     }

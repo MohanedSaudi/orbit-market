@@ -121,4 +121,26 @@ internal static partial class ReportingTelemetry
         string projectionName,
         int eventsReplayed,
         DateTimeOffset rebuiltAtUtc);
+
+    [LoggerMessage(
+        EventId = 6406,
+        Level = LogLevel.Information,
+        Message = "Scheduled reporting export {ExportId} (job={JobId}, dataset={Dataset}, format={Format}).")]
+    public static partial void ExportScheduled(
+        ILogger logger,
+        Guid exportId,
+        string jobId,
+        Exports.ReportExportDataset dataset,
+        Exports.ReportExportFormat format);
+
+    [LoggerMessage(
+        EventId = 6407,
+        Level = LogLevel.Information,
+        Message = "Generated reporting export {ExportId} ({Dataset}, {Format}, {ByteCount} bytes).")]
+    public static partial void ExportGenerated(
+        ILogger logger,
+        Guid exportId,
+        Exports.ReportExportDataset dataset,
+        Exports.ReportExportFormat format,
+        int byteCount);
 }

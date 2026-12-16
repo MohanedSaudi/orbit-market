@@ -39,12 +39,14 @@ public static class NotificationsModule
         if (configuration is not null)
         {
             services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+            services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
             services.Configure<NotificationRetryOptions>(configuration.GetSection(NotificationRetryOptions.SectionName));
             services.Configure<NotificationRoutingOptions>(configuration.GetSection(NotificationRoutingOptions.SectionName));
         }
         else
         {
             services.AddOptions<EmailOptions>();
+            services.AddOptions<SmsOptions>();
             services.AddOptions<NotificationRetryOptions>();
             services.AddOptions<NotificationRoutingOptions>();
         }
@@ -73,6 +75,7 @@ public static class NotificationsModule
             }
         });
         services.TryAddTransient<IEmailSender, EmailSender>();
+        services.TryAddSingleton<ISmsSender, EgyptSmsSenderStub>();
         services.TryAddSingleton<INotificationRetryScheduler, NoOpNotificationRetryScheduler>();
 
         services.AddScoped<NotificationDispatchService>();

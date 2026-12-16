@@ -330,6 +330,9 @@
       "orbit.modules.payments.contracts": {
         "type": "Project"
       },
+      "orbit.modules.reviews.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.vendors.contracts": {
         "type": "Project"
       },

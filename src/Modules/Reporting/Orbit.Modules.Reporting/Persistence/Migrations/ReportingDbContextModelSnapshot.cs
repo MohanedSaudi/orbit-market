@@ -122,6 +122,30 @@ namespace Orbit.Modules.Reporting.Persistence.Migrations
                 b.HasKey("MetricDate", "CurrencyCode");
                 b.ToTable("daily_take_rate", "reporting");
             });
+
+            modelBuilder.Entity("Orbit.Modules.Reporting.Persistence.DailyPromoRedemptionRecord", b =>
+            {
+                b.Property<DateOnly>("MetricDate").HasColumnType("date").HasColumnName("metric_date");
+                b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                b.Property<string>("CouponCode").HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("coupon_code");
+                b.Property<string>("CurrencyCode").HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
+                b.Property<DateTimeOffset>("LastProjectedAt").HasColumnType("timestamp with time zone").HasColumnName("last_projected_at");
+                b.Property<int>("RedemptionCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("redemption_count");
+                b.Property<long>("TotalDiscountMinorUnits").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("total_discount_minor_units");
+                b.HasKey("MetricDate", "StoreId", "CouponCode", "CurrencyCode");
+                b.ToTable("daily_promo_redemptions", "reporting");
+            });
+
+            modelBuilder.Entity("Orbit.Modules.Reporting.Persistence.DailyReviewSummaryRecord", b =>
+            {
+                b.Property<DateOnly>("MetricDate").HasColumnType("date").HasColumnName("metric_date");
+                b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                b.Property<DateTimeOffset>("LastProjectedAt").HasColumnType("timestamp with time zone").HasColumnName("last_projected_at");
+                b.Property<int>("PublishedCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("published_count");
+                b.Property<int>("RatingSum").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("rating_sum");
+                b.HasKey("MetricDate", "StoreId");
+                b.ToTable("daily_review_summaries", "reporting");
+            });
 #pragma warning restore 612, 618
         }
     }
