@@ -24,10 +24,12 @@ using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Reporting.AdminDashboard;
 using Orbit.Modules.Reporting.Consumers;
 using Orbit.Modules.Reporting.Persistence;
 using Orbit.Modules.Reporting.VendorDashboard;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts;
 using Orbit.Modules.Vendors.Contracts.Dtos;
 
@@ -96,7 +98,7 @@ public sealed class Sprint9ReportingFreshnessIntegrationTests
 
         RabbitMqTopologyInitializer topology = app.Services.GetRequiredService<RabbitMqTopologyInitializer>();
         await topology.InitializeAsync(
-            publisherModules: ["ordering", "payments"],
+            publisherModules: ["ordering", "payments", "pricing", "reviews"],
             consumerQueues:
             [
                 new ConsumerQueueTopology(
@@ -116,6 +118,18 @@ public sealed class Sprint9ReportingFreshnessIntegrationTests
                         PaymentsEventTypes.RefundIssued,
                         PaymentsEventTypes.EscrowReleased,
                         PaymentsEventTypes.CommissionCharged,
+                    ]),
+                new ConsumerQueueTopology(
+                    "pricing",
+                    ReportingConsumers.PricingQueueName,
+                    [
+                        PricingEventTypes.CouponRedeemed,
+                    ]),
+                new ConsumerQueueTopology(
+                    "reviews",
+                    ReportingConsumers.ReviewsQueueName,
+                    [
+                        ReviewEventTypes.ReviewPublished,
                     ]),
             ],
             ct);
