@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import {
   csrfAndStepUpInterceptor,
   provideOrbitAuth,
@@ -73,6 +74,7 @@ describe('AdminFinanceDashboardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminFinanceDashboardComponent],
       providers: [
+        provideRouter([]),
         provideOrbitLocale('en'),
         provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
         provideHttpClientTesting(),
