@@ -98,4 +98,10 @@ internal static partial class ReviewsTelemetry
         Guid productId,
         decimal averageRating,
         int reviewCount);
+
+    [LoggerMessage(
+        EventId = 6508,
+        Level = LogLevel.Debug,
+        Message = "Listed {Count} pending reviews (page={Page}).")]
+    public static partial void PendingReviewsListed(ILogger logger, int count, int page);
 }

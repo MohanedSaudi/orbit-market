@@ -11,6 +11,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Reviews.CreateReview;
 using Orbit.Modules.Reviews.DeleteMyReview;
 using Orbit.Modules.Reviews.GetRatingSummary;
+using Orbit.Modules.Reviews.ListPendingReviews;
 using Orbit.Modules.Reviews.ListProductReviews;
 using Orbit.Modules.Reviews.ModerateReview;
 
@@ -77,6 +78,7 @@ public static class ReviewsEndpoints
 
         group.MapCreateReviewEndpoint();
         group.MapModerateReviewEndpoint();
+        group.MapListPendingReviewsEndpoint();
         group.MapListProductReviewsEndpoint();
         group.MapGetRatingSummaryEndpoint();
         group.MapDeleteMyReviewEndpoint();
