@@ -58,10 +58,15 @@
           <div>
             <dt>{{ t('pdp.ratingLabel') }}</dt>
             <dd>
-              {{ detail.ratingAverage.toFixed(1) }} / 5 ({{
-                detail.ratingCount
-              }}
-              {{ t('results.reviewsSuffix') }})
+              <a
+                [routerLink]="['/reviews/products', detail.listingId]"
+                data-testid="pdp-reviews-link"
+              >
+                {{ detail.ratingAverage.toFixed(1) }} / 5 ({{
+                  detail.ratingCount
+                }}
+                {{ t('results.reviewsSuffix') }})
+              </a>
             </dd>
           </div>
         </dl>

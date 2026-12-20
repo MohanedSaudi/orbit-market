@@ -15,6 +15,7 @@ using Orbit.Modules.Reviews.Contracts;
 using Orbit.Modules.Reviews.Contracts.Dtos;
 using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Reviews.GetRatingSummary;
+using Orbit.Modules.Reviews.ListPendingReviews;
 using Orbit.Modules.Reviews.ListProductReviews;
 using Orbit.Modules.Reviews.Persistence;
 
@@ -67,6 +68,7 @@ public static class ReviewsModule
 
         services.AddScoped<IReviewsRepository, ReviewsRepository>();
         services.AddScoped<IProductReviewsReader, DapperProductReviewsReader>();
+        services.AddScoped<IPendingReviewsReader, DapperPendingReviewsReader>();
         services.AddScoped<IRatingSummaryReader, DapperRatingSummaryReader>();
         services.AddScoped<IReviewsApi, ReviewsApi>();
 
