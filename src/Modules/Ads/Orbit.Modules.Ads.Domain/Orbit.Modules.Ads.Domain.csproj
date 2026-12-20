@@ -5,8 +5,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.Application" />
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Infrastructure" />
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Domain.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.Application.Tests" />
   </ItemGroup>
 
 </Project>

@@ -55,4 +55,12 @@ internal static class BookingErrors
     public static readonly Error InvalidCreativeUrl = Error.Validation(
         "Ads.Placement.InvalidCreativeUrl",
         "Creative URL exceeds the maximum allowed length.");
+
+    public static readonly Error Forbidden = Error.Forbidden(
+        "Ads.Placement.Forbidden",
+        "You are not authorized to manage this placement booking.");
+
+    public static readonly Error StoreNotActive = Error.Forbidden(
+        "Ads.Placement.StoreNotActive",
+        "Store must be active to book a fixed placement.");
 }

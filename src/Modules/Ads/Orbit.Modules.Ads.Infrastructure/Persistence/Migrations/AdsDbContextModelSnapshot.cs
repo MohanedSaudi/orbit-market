@@ -17,7 +17,36 @@ namespace Orbit.Modules.Ads.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             BuildAdsModel(modelBuilder);
+            AddIdempotencyRecords(modelBuilder);
 #pragma warning restore 612, 618
+        }
+
+        internal static void AddIdempotencyRecords(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.BuildingBlocks.Infrastructure.Idempotency.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<DateTimeOffset?>("CompletedAt").HasColumnType("timestamp with time zone").HasColumnName("completed_at");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<string>("ErrorCode").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("error_code");
+                    b.Property<string>("ErrorDescription").HasColumnType("text").HasColumnName("error_description");
+                    b.Property<int?>("ErrorType").HasColumnType("integer").HasColumnName("error_type");
+                    b.Property<string>("ErrorValidationErrors").HasColumnType("jsonb").HasColumnName("error_validation_errors");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone").HasColumnName("expires_at");
+                    b.Property<string>("IdempotencyKey").IsRequired().HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("idempotency_key");
+                    b.Property<bool?>("IsSuccess").HasColumnType("boolean").HasColumnName("is_success");
+                    b.Property<string>("RequestHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("request_hash");
+                    b.Property<string>("ResponsePayload").HasColumnType("jsonb").HasColumnName("response_payload");
+                    b.Property<string>("Scope").IsRequired().HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("scope");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.HasKey("Id");
+                    b.HasIndex("ExpiresAt").HasDatabaseName("ix_idempotency_records_expires_at");
+                    b.HasIndex("Scope", "IdempotencyKey").IsUnique().HasDatabaseName("ux_idempotency_records_scope_key");
+                    b.ToTable("idempotency_records", "ads", t =>
+                        {
+                            t.HasCheckConstraint("ck_idempotency_records_status", "status IN ('InProgress', 'Completed')");
+                        });
+                });
         }
 
         internal static void BuildAdsModel(ModelBuilder modelBuilder)

@@ -108,6 +108,44 @@ internal sealed class AdWallet : AggregateRoot<AdWalletId>
         return Result.Success(entry);
     }
 
+    public Result<WalletEntry> Refund(
+        Money amount,
+        string reference,
+        WalletEntryKind kind,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(amount);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        Result validation = ValidateMutation(amount, reference);
+        if (validation.IsFailure)
+        {
+            return validation.Error;
+        }
+
+        Result<Money> nextBalance = Balance.Add(amount);
+        if (nextBalance.IsFailure)
+        {
+            return nextBalance.Error;
+        }
+
+        string trimmedRef = reference.Trim();
+        Balance = nextBalance.Value;
+        UpdatedAt = timeProvider.GetUtcNow();
+
+        WalletEntry entry = WalletEntry.Create(
+            Id,
+            WalletEntryDirection.Credit,
+            kind,
+            amount,
+            Balance,
+            trimmedRef,
+            timeProvider);
+        _entries.Add(entry);
+
+        return Result.Success(entry);
+    }
+
     public Result<WalletEntry> Debit(
         Money amount,
         string reference,

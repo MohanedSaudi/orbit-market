@@ -239,4 +239,39 @@ public sealed class PlacementBookingTests
         Assert.Equal(PlacementBookingStatus.Expired, booking.Status);
         Assert.Single(booking.DomainEvents.OfType<PlacementExpiredDomainEvent>());
     }
+
+    [Fact]
+    public void CalculateProRataRefund_BeforeStartMidPeriodAndAfterEnd_ReturnsDeterministicFloorAmounts()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        PlacementSlot slot = CreateHomepageSlot(clock); // 1000 EGP/day => 7000 EGP for 7 days (700_000 minor units)
+        DateRange period = DateRange.Create(BaseTime.AddDays(1), BaseTime.AddDays(8)).Value;
+        PlacementBooking booking = PlacementBooking.Book(
+            slot,
+            Guid.CreateVersion7(),
+            period,
+            null,
+            new SlotCalendar(slot.Id, []),
+            clock).Value;
+
+        // Before start => 100% refund
+        Money beforeStart = booking.CalculateProRataRefund(BaseTime.AddHours(12));
+        Assert.Equal(booking.TotalFee, beforeStart);
+
+        // Exactly at start => 100% refund
+        Money atStart = booking.CalculateProRataRefund(period.Start);
+        Assert.Equal(booking.TotalFee, atStart);
+
+        // 3 days elapsed, 4 days remaining => 4000 EGP
+        Money afterThreeDays = booking.CalculateProRataRefund(period.Start.AddDays(3));
+        Assert.Equal(Money.FromMajorUnits(4000m, Currency.Egp).Value, afterThreeDays);
+
+        // 1/3 of a day elapsed => deterministic floor (6 + 2/3 days = 6666.666... => 666_666 minor units)
+        Money afterEightHours = booking.CalculateProRataRefund(period.Start.AddHours(8));
+        Assert.Equal(Money.FromMinorUnits(666_666L, Currency.Egp).Value, afterEightHours);
+
+        // At or after end => 0 refund
+        Assert.Equal(Money.Zero(Currency.Egp), booking.CalculateProRataRefund(period.End));
+        Assert.Equal(Money.Zero(Currency.Egp), booking.CalculateProRataRefund(period.End.AddHours(1)));
+    }
 }

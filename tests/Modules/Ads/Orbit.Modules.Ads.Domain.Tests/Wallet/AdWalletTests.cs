@@ -152,4 +152,38 @@ public sealed class AdWalletTests
         Assert.True(result.IsSuccess);
         Assert.Equal(nextThreshold, wallet.LowBalanceThreshold);
     }
+
+    [Fact]
+    public void Refund_WithPositiveAmount_CreditsBalanceAppendsEntryWithoutRaisingToppedUpEvent()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        AdWallet wallet = AdWallet.Create(Guid.CreateVersion7(), Currency.Egp, null, clock).Value;
+        wallet.TopUp(Money.FromMajorUnits(500m, Currency.Egp).Value, "topup-1", WalletEntryKind.TopUp, clock);
+        wallet.Debit(Money.FromMajorUnits(350m, Currency.Egp).Value, "booking-1", WalletEntryKind.PlacementBookingFee, clock);
+        wallet.ClearDomainEvents();
+
+        Money refundAmount = Money.FromMajorUnits(200m, Currency.Egp).Value;
+        clock.Advance(TimeSpan.FromHours(1));
+        Result<WalletEntry> result = wallet.Refund(refundAmount, "refund-booking-1", WalletEntryKind.PlacementRefund, clock);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Money.FromMajorUnits(350m, Currency.Egp).Value, wallet.Balance);
+        Assert.Equal(WalletEntryDirection.Credit, result.Value.Direction);
+        Assert.Equal(WalletEntryKind.PlacementRefund, result.Value.Kind);
+        Assert.Equal(Money.FromMajorUnits(350m, Currency.Egp).Value, result.Value.BalanceAfter);
+        Assert.Empty(wallet.DomainEvents);
+    }
+
+    [Fact]
+    public void Refund_WithNonPositiveOrMismatchedCurrency_Rejects()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        AdWallet wallet = AdWallet.Create(Guid.CreateVersion7(), Currency.Egp, null, clock).Value;
+
+        Result<WalletEntry> zero = wallet.Refund(Money.Zero(Currency.Egp), "refund-1", WalletEntryKind.PlacementRefund, clock);
+        Result<WalletEntry> mismatch = wallet.Refund(Money.FromMajorUnits(10m, Currency.Usd).Value, "refund-1", WalletEntryKind.PlacementRefund, clock);
+
+        Assert.Equal(WalletErrors.NonPositiveAmount, zero.Error);
+        Assert.Equal(WalletErrors.CurrencyMismatch, mismatch.Error);
+    }
 }
