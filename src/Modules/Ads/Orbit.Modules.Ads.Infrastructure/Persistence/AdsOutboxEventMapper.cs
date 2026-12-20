@@ -2,6 +2,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ads.Domain.Campaigns.Events;
+using Orbit.Modules.Ads.Domain.Clicks.Events;
 using Orbit.Modules.Ads.Domain.Placements.Events;
 using Orbit.Modules.Ads.Domain.Wallet.Events;
 
@@ -93,6 +94,34 @@ internal sealed class AdsOutboxEventMapper : IOutboxEventMapper
                     e.Balance.MinorUnits,
                     e.Threshold.MinorUnits,
                     e.Balance.Currency.Code),
+                e.Version),
+
+            AdClickChargedDomainEvent e => OutboxEventDescriptor.Create(
+                AdsEventTypes.AdClickCharged,
+                new AdClickChargedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ClickId.Value,
+                    e.AuctionId,
+                    e.CampaignId.Value,
+                    e.StoreId,
+                    e.ProductId,
+                    e.SlotPosition,
+                    e.ChargedAmount.MinorUnits,
+                    e.ChargedAmount.Currency.Code),
+                e.Version),
+
+            InvalidClickDiscardedDomainEvent e => OutboxEventDescriptor.Create(
+                AdsEventTypes.InvalidClickDiscarded,
+                new InvalidClickDiscardedIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.ClickId.Value,
+                    e.AuctionId,
+                    e.CampaignId.Value,
+                    e.StoreId,
+                    e.ProductId,
+                    e.Reason),
                 e.Version),
 
             _ => null,

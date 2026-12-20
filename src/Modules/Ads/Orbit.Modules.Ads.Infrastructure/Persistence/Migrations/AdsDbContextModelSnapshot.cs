@@ -18,6 +18,7 @@ namespace Orbit.Modules.Ads.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             BuildAdsModel(modelBuilder);
             AddIdempotencyRecords(modelBuilder);
+            AddAdClicksAndDedup(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -46,6 +47,53 @@ namespace Orbit.Modules.Ads.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_idempotency_records_status", "status IN ('InProgress', 'Completed')");
                         });
+                });
+        }
+
+        internal static void AddAdClicksAndDedup(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Ads.Domain.Clicks.AdClick", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uuid").HasColumnName("id");
+                    b.Property<Guid>("AuctionId").HasColumnType("uuid").HasColumnName("auction_id");
+                    b.Property<Guid>("CampaignId").HasColumnType("uuid").HasColumnName("campaign_id");
+                    b.Property<string>("InvalidReason").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("invalid_reason");
+                    b.Property<string>("IpHash").HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("ip_hash");
+                    b.Property<DateTimeOffset>("OccurredAt").HasColumnType("timestamp with time zone").HasColumnName("occurred_at");
+                    b.Property<Guid>("ProductId").HasColumnType("uuid").HasColumnName("product_id");
+                    b.Property<string>("SessionId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("session_id");
+                    b.Property<DateTimeOffset?>("SettledAt").HasColumnType("timestamp with time zone").HasColumnName("settled_at");
+                    b.Property<Guid?>("SettlementBatchId").HasColumnType("uuid").HasColumnName("settlement_batch_id");
+                    b.Property<int>("SlotPosition").HasColumnType("integer").HasColumnName("slot_position");
+                    b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                    b.Property<string>("Validity").IsRequired().HasMaxLength(24).HasColumnType("character varying(24)").HasColumnName("validity");
+                    b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+
+                    b.ComplexProperty<Dictionary<string, object>>("ChargedAmount", "Orbit.Modules.Ads.Domain.Clicks.AdClick.ChargedAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("charged_currency");
+                            b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("charged_amount_minor_units");
+                        });
+
+                    b.HasKey("Id");
+                    b.HasIndex(new[] { "CampaignId", "OccurredAt", "Id" }, "ix_ad_clicks_campaign_occurred_at_id");
+                    b.HasIndex(new[] { "CampaignId", "OccurredAt", "Id" }, "ix_ad_clicks_unsettled_valid").HasFilter("validity = 'Valid' AND settlement_batch_id IS NULL");
+                    b.ToTable("ad_clicks", "ads", t =>
+                        {
+                            t.HasCheckConstraint("ck_ad_clicks_slot_position_positive", "slot_position >= 1");
+                            t.HasCheckConstraint("ck_ad_clicks_charged_non_negative", "charged_amount_minor_units >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orbit.Modules.Ads.Infrastructure.Fraud.ClickDedupKey", b =>
+                {
+                    b.Property<string>("DedupKey").HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("dedup_key");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone").HasColumnName("expires_at");
+
+                    b.HasKey("DedupKey");
+                    b.HasIndex("ExpiresAt").HasDatabaseName("ix_click_dedup_keys_expires_at");
+                    b.ToTable("click_dedup_keys", "ads");
                 });
         }
 

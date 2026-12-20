@@ -6,10 +6,13 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ads.Domain.Campaigns;
 using Orbit.Modules.Ads.Domain.Campaigns.Events;
+using Orbit.Modules.Ads.Domain.Clicks;
+using Orbit.Modules.Ads.Domain.Clicks.Events;
 using Orbit.Modules.Ads.Domain.Placements;
 using Orbit.Modules.Ads.Domain.Placements.Events;
 using Orbit.Modules.Ads.Domain.Wallet;
 using Orbit.Modules.Ads.Domain.Wallet.Events;
+using Orbit.Modules.Ads.Infrastructure.Fraud;
 using Orbit.Modules.Ads.Infrastructure.Persistence;
 
 namespace Orbit.Modules.Ads.Domain.Tests.Persistence;
@@ -36,6 +39,7 @@ public sealed class AdsPersistenceModelTests
             typeof(PlacementSlot),
             typeof(PlacementBooking),
             typeof(Campaign),
+            typeof(AdClick),
         ];
 
         foreach (Type aggregateType in aggregateTypes)
@@ -52,6 +56,8 @@ public sealed class AdsPersistenceModelTests
         Assert.Equal("placement_slots", model.FindEntityType(typeof(PlacementSlot))!.GetTableName());
         Assert.Equal("placement_bookings", model.FindEntityType(typeof(PlacementBooking))!.GetTableName());
         Assert.Equal("campaigns", model.FindEntityType(typeof(Campaign))!.GetTableName());
+        Assert.Equal("ad_clicks", model.FindEntityType(typeof(AdClick))!.GetTableName());
+        Assert.Equal("click_dedup_keys", model.FindEntityType(typeof(ClickDedupKey))!.GetTableName());
         Assert.Equal("outbox_messages", model.FindEntityType(typeof(OutboxMessage))!.GetTableName());
         Assert.Equal("inbox_messages", model.FindEntityType(typeof(InboxMessage))!.GetTableName());
         Assert.False(context.Database.HasPendingModelChanges());
@@ -73,6 +79,8 @@ public sealed class AdsPersistenceModelTests
         OutboxEventDescriptor? expired = mapper.Map(new PlacementExpiredDomainEvent(PlacementBookingId.New(clock), PlacementSlotId.New(clock), storeId, clock));
         OutboxEventDescriptor? toppedUp = mapper.Map(new AdWalletToppedUpDomainEvent(AdWalletId.New(clock), storeId, tenEgp, fiftyEgp, "ref", clock));
         OutboxEventDescriptor? walletLow = mapper.Map(new AdWalletLowDomainEvent(AdWalletId.New(clock), storeId, tenEgp, fiftyEgp, clock));
+        OutboxEventDescriptor? clickCharged = mapper.Map(new AdClickChargedDomainEvent(AdClickId.New(clock), Guid.CreateVersion7(BaseTime), CampaignId.New(clock), storeId, Guid.CreateVersion7(BaseTime), 1, tenEgp, clock));
+        OutboxEventDescriptor? invalidClick = mapper.Map(new InvalidClickDiscardedDomainEvent(AdClickId.New(clock), Guid.CreateVersion7(BaseTime), CampaignId.New(clock), storeId, Guid.CreateVersion7(BaseTime), "duplicate_session_within_window", clock));
 
         OutboxEventDescriptor? createdInternal = mapper.Map(new CampaignCreatedDomainEvent(CampaignId.New(clock), storeId, "Draft", clock));
         OutboxEventDescriptor? cancelledInternal = mapper.Map(new PlacementCancelledDomainEvent(PlacementBookingId.New(clock), PlacementSlotId.New(clock), storeId, clock));
@@ -91,6 +99,10 @@ public sealed class AdsPersistenceModelTests
         Assert.IsType<AdWalletToppedUpIntegrationEvent>(toppedUp?.Payload);
         Assert.Equal(AdsEventTypes.AdWalletLow, walletLow?.EventType);
         Assert.IsType<AdWalletLowIntegrationEvent>(walletLow?.Payload);
+        Assert.Equal(AdsEventTypes.AdClickCharged, clickCharged?.EventType);
+        Assert.IsType<AdClickChargedIntegrationEvent>(clickCharged?.Payload);
+        Assert.Equal(AdsEventTypes.InvalidClickDiscarded, invalidClick?.EventType);
+        Assert.IsType<InvalidClickDiscardedIntegrationEvent>(invalidClick?.Payload);
 
         Assert.Null(createdInternal);
         Assert.Null(cancelledInternal);
