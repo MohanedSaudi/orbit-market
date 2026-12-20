@@ -49,6 +49,26 @@ internal static partial class AdsTelemetry
         unit: "{booking}",
         description: "Fixed placement bookings expired by background job.");
 
+    public static readonly Counter<long> ClicksCharged = Meter.CreateCounter<long>(
+        "orbit.ads.clicks.charged",
+        unit: "{click}",
+        description: "Valid sponsored ad clicks atomically billed.");
+
+    public static readonly Counter<long> ClicksDiscarded = Meter.CreateCounter<long>(
+        "orbit.ads.clicks.discarded",
+        unit: "{click}",
+        description: "Invalid sponsored ad clicks discarded without billing.");
+
+    public static readonly Counter<long> DailyBudgetsReset = Meter.CreateCounter<long>(
+        "orbit.ads.budgets.reset",
+        unit: "{campaign}",
+        description: "Campaign daily budgets reset by background job.");
+
+    public static readonly Counter<long> SpendSettlementBatches = Meter.CreateCounter<long>(
+        "orbit.ads.spend.settled_batches",
+        unit: "{batch}",
+        description: "Hourly campaign ad spend rollup batches settled to Payments outbox.");
+
     [LoggerMessage(
         EventId = 10901,
         Level = LogLevel.Information,
@@ -130,4 +150,50 @@ internal static partial class AdsTelemetry
         ILogger logger,
         int totalExpired,
         int batchesExecuted);
+
+    [LoggerMessage(
+        EventId = 10908,
+        Level = LogLevel.Information,
+        Message = "Charged ad click {ClickId} for campaign {CampaignId}, store {StoreId} ({AmountMinorUnits} {CurrencyCode}), walletAfter={WalletBalanceAfterMinorUnits}")]
+    public static partial void ClickCharged(
+        ILogger logger,
+        Guid clickId,
+        Guid campaignId,
+        Guid storeId,
+        long amountMinorUnits,
+        string currencyCode,
+        long walletBalanceAfterMinorUnits);
+
+    [LoggerMessage(
+        EventId = 10909,
+        Level = LogLevel.Warning,
+        Message = "Discarded invalid ad click {ClickId} for campaign {CampaignId}, store {StoreId}: validity={Validity}, reason={Reason}")]
+    public static partial void ClickDiscarded(
+        ILogger logger,
+        Guid clickId,
+        Guid campaignId,
+        Guid storeId,
+        string validity,
+        string reason);
+
+    [LoggerMessage(
+        EventId = 10910,
+        Level = LogLevel.Information,
+        Message = "DailyBudgetResetJob completed for {TargetDate}: totalReset={TotalReset}, reactivated={Reactivated}, batches={BatchesExecuted}")]
+    public static partial void DailyBudgetResetJobCompleted(
+        ILogger logger,
+        DateOnly targetDate,
+        int totalReset,
+        int reactivated,
+        int batchesExecuted);
+
+    [LoggerMessage(
+        EventId = 10911,
+        Level = LogLevel.Information,
+        Message = "AdSpendSettlementJob completed: batchesSettled={BatchesSettled}, clicksSettled={ClicksSettled}, totalMinorUnits={TotalAmountMinorUnits}")]
+    public static partial void AdSpendSettlementJobCompleted(
+        ILogger logger,
+        int batchesSettled,
+        int clicksSettled,
+        long totalAmountMinorUnits);
 }

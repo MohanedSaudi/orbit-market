@@ -4,8 +4,10 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Infrastructure.Idempotency;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Domain.Campaigns;
+using Orbit.Modules.Ads.Domain.Clicks;
 using Orbit.Modules.Ads.Domain.Placements;
 using Orbit.Modules.Ads.Domain.Wallet;
+using Orbit.Modules.Ads.Infrastructure.Fraud;
 
 namespace Orbit.Modules.Ads.Infrastructure.Persistence;
 
@@ -30,6 +32,10 @@ internal sealed class AdsDbContext(
     public DbSet<PlacementBooking> PlacementBookings => Set<PlacementBooking>();
 
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<AdClick> AdClicks => Set<AdClick>();
+
+    public DbSet<ClickDedupKey> ClickDedupKeys => Set<ClickDedupKey>();
 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
