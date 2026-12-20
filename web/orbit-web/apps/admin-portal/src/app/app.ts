@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PortalShell } from '@orbit-web/shared/ui';
+import { ImpersonationBannerComponent } from './support/impersonation-banner.component';
 
 @Component({
-  imports: [PortalShell, RouterOutlet],
+  imports: [ImpersonationBannerComponent, PortalShell, RouterOutlet],
   selector: 'orbit-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
