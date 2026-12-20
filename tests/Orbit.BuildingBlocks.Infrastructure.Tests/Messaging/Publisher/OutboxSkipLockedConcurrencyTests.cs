@@ -12,6 +12,7 @@ using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Worker.Outbox;
 
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace Orbit.BuildingBlocks.Infrastructure.Tests.Messaging.Publisher;
 
@@ -95,32 +96,42 @@ public sealed class OutboxSkipLockedConcurrencyTests(PostgresFixture postgres, R
             new CommandDefinition($"""SELECT COUNT(*) FROM "{schema}".outbox_messages WHERE processed_at IS NOT NULL;""", cancellationToken: ct));
         Assert.Equal(20, processedCount);
 
-        // Verify RabbitMQ received exactly 20 published messages matching all 20 EventIds.
+        // Verify RabbitMQ received exactly 20 published messages matching all 20 EventIds
+        // using a push-based consumer (avoids 40 sequential BasicGet/Ack round-trips on quorum queues).
         await using IConnection verifyConn = await rabbitMq.CreateConnectionAsync(ct);
         await using IChannel verifyCh = await verifyConn.CreateChannelAsync(cancellationToken: ct);
+        await verifyCh.BasicQosAsync(prefetchSize: 0, prefetchCount: 50, global: false, cancellationToken: ct);
 
-        List<Guid> receivedIds = [];
-        DateTimeOffset deadline = TimeProvider.System.GetUtcNow().AddSeconds(5);
-        while (receivedIds.Count < 20 && TimeProvider.System.GetUtcNow() < deadline)
+        ConcurrentQueue<Guid> receivedIds = new();
+        TaskCompletionSource allExpectedReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int receivedCount = 0;
+
+        var consumer = new AsyncEventingBasicConsumer(verifyCh);
+        consumer.ReceivedAsync += async (_, args) =>
         {
-            BasicGetResult? msg = await verifyCh.BasicGetAsync(queueName, autoAck: false, ct);
-            if (msg is null)
+            receivedIds.Enqueue(Guid.Parse(args.BasicProperties.MessageId!));
+            await verifyCh.BasicAckAsync(args.DeliveryTag, multiple: false, ct);
+            if (Interlocked.Increment(ref receivedCount) >= 20)
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), ct);
-                continue;
+                allExpectedReceived.TrySetResult();
             }
+        };
 
-            receivedIds.Add(Guid.Parse(msg.BasicProperties.MessageId!));
-            await verifyCh.BasicAckAsync(msg.DeliveryTag, multiple: false, ct);
-        }
+        string consumerTag = await verifyCh.BasicConsumeAsync(
+            queue: queueName,
+            autoAck: false,
+            consumer: consumer,
+            cancellationToken: ct);
 
-        // Wait briefly and confirm no 21st duplicate exists.
+        await allExpectedReceived.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+
+        // Keep the consumer attached briefly to confirm no 21st duplicate arrives.
         await Task.Delay(TimeSpan.FromMilliseconds(200), ct);
-        BasicGetResult? extra = await verifyCh.BasicGetAsync(queueName, autoAck: false, ct);
-        Assert.Null(extra);
+        await verifyCh.BasicCancelAsync(consumerTag, cancellationToken: ct);
 
-        Assert.Equal(20, receivedIds.Count);
-        Assert.Equal(insertedIds, receivedIds.ToHashSet());
+        Guid[] receivedSnapshot = [.. receivedIds];
+        Assert.Equal(20, receivedSnapshot.Length);
+        Assert.Equal(insertedIds, receivedSnapshot.ToHashSet());
     }
 
     [Fact]
