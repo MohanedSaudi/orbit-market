@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Ads.Contracts\Orbit.Modules.Ads.Contracts.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Ads.Domain\Orbit.Modules.Ads.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.Domain.Tests" />
+  </ItemGroup>
+
+</Project>

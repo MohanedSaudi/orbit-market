@@ -14,6 +14,11 @@
     <Project Path="src/BuildingBlocks/Orbit.BuildingBlocks.Testing/Orbit.BuildingBlocks.Testing.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Ads/">
+    <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Contracts/Orbit.Modules.Ads.Contracts.csproj" />
+    <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Domain/Orbit.Modules.Ads.Domain.csproj" />
+    <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Infrastructure/Orbit.Modules.Ads.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Modules/Catalog/">
     <Project Path="src/Modules/Catalog/Orbit.Modules.Catalog.Application/Orbit.Modules.Catalog.Application.csproj" />
     <Project Path="src/Modules/Catalog/Orbit.Modules.Catalog.Contracts/Orbit.Modules.Catalog.Contracts.csproj" />
@@ -83,6 +88,7 @@
     <Project Path="src/Modules/Vendors/Orbit.Modules.Vendors.Presentation/Orbit.Modules.Vendors.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Modules/Ads/Orbit.Modules.Ads.Domain.Tests/Orbit.Modules.Ads.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Application.Tests/Orbit.Modules.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Domain.Tests/Orbit.Modules.Catalog.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.IntegrationTests/Orbit.Modules.Catalog.IntegrationTests.csproj" />
