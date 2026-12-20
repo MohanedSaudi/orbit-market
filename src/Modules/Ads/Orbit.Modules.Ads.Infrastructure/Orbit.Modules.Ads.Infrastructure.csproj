@@ -5,17 +5,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Dapper" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />
+    <ProjectReference Include="..\Orbit.Modules.Ads.Application\Orbit.Modules.Ads.Application.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Ads.Contracts\Orbit.Modules.Ads.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Ads.Domain\Orbit.Modules.Ads.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Domain.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.Application.Tests" />
   </ItemGroup>
 
 </Project>

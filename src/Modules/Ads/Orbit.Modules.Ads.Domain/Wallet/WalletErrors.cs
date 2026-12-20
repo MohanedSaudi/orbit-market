@@ -31,4 +31,20 @@ internal static class WalletErrors
     public static readonly Error InvalidReference = Error.Validation(
         "Ads.Wallet.InvalidReference",
         "A non-empty reference within length limits is required.");
+
+    public static readonly Error SalesBalanceInsufficient = Error.Conflict(
+        "Ads.Wallet.SalesBalanceInsufficient",
+        "Vendor sales balance is insufficient for the requested transfer.");
+
+    public static readonly Error TopUpInitiationFailed = Error.Failure(
+        "Ads.Wallet.TopUpInitiationFailed",
+        "Unable to initiate payment for the ad wallet top-up.");
+
+    public static readonly Error ConcurrencyConflict = Error.Conflict(
+        "Ads.Wallet.ConcurrencyConflict",
+        "Ad wallet was modified concurrently; please retry.");
+
+    public static readonly Error StoreNotActive = Error.Forbidden(
+        "Ads.Wallet.StoreNotActive",
+        "Store must be active to manage its ad wallet.");
 }

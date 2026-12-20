@@ -187,4 +187,24 @@ internal sealed class PlacementBooking : AggregateRoot<PlacementBookingId>
         RaiseDomainEvent(new PlacementExpiredDomainEvent(Id, SlotId, StoreId, timeProvider));
         return Result.Success();
     }
+
+    public Money CalculateProRataRefund(DateTimeOffset asOfUtc)
+    {
+        if (asOfUtc <= Period.Start)
+        {
+            return TotalFee;
+        }
+
+        if (asOfUtc >= Period.End)
+        {
+            return Money.Zero(TotalFee.Currency);
+        }
+
+        long totalTicks = Period.Duration.Ticks;
+        long remainingTicks = (Period.End - asOfUtc).Ticks;
+        long refundMinorUnits = (long)((Int128)TotalFee.MinorUnits * remainingTicks / totalTicks);
+        return refundMinorUnits <= 0
+            ? Money.Zero(TotalFee.Currency)
+            : Money.FromMinorUnits(refundMinorUnits, TotalFee.Currency).Value;
+    }
 }

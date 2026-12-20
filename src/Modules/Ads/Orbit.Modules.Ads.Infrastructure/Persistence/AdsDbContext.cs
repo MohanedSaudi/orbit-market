@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
+using Orbit.BuildingBlocks.Infrastructure.Idempotency;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Domain.Campaigns;
 using Orbit.Modules.Ads.Domain.Placements;
@@ -30,9 +31,12 @@ internal sealed class AdsDbContext(
 
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration(SchemaName));
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AdsDbContext).Assembly);
     }
 }

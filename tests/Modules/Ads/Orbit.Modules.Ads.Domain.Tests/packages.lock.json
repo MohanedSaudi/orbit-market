@@ -459,6 +459,16 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.ads.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.ads.contracts": {
         "type": "Project"
       },
@@ -471,11 +481,21 @@
       "orbit.modules.ads.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Dapper": "[2.1.100, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Application": "[1.0.0, )",
           "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Ads.Domain": "[1.0.0, )"
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
+      },
+      "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.vendors.contracts": {
+        "type": "Project"
       },
       "Dapper": {
         "type": "CentralTransitive",
