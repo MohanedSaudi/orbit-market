@@ -17,4 +17,5 @@ public static class PaymentsEventTypes
     public const string PayoutBatchApproved = "payments.payout-batch-approved";
     public const string PayoutSent = "payments.payout-sent";
     public const string PayoutFailed = "payments.payout-failed";
+    public const string AdTopUpPaid = "payments.ad-top-up-paid";
 }

@@ -342,4 +342,95 @@ internal sealed class JournalEntry : AggregateRoot<JournalEntryId>
 
         return Result.Success(entry);
     }
+
+    public static Result<JournalEntry> PostAdTopUp(
+        Guid topUpId,
+        Guid storeId,
+        Guid paymentIntentId,
+        LedgerAccountId platformCashAccountId,
+        LedgerAccountId adWalletLiabilityAccountId,
+        Money amount,
+        string idempotencyKey,
+        string description,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(platformCashAccountId);
+        ArgumentNullException.ThrowIfNull(adWalletLiabilityAccountId);
+        ArgumentNullException.ThrowIfNull(amount);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (topUpId == Guid.Empty || paymentIntentId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidReference;
+        }
+
+        if (storeId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidOwnerId;
+        }
+
+        Result<JournalEntry> entryResult = Post(
+            referenceType: "AdTopUp",
+            referenceId: topUpId.ToString("D"),
+            idempotencyKey: idempotencyKey,
+            description: description,
+            lines:
+            [
+                JournalLineInput.Debit(platformCashAccountId, amount, "Ad wallet top-up cash received"),
+                JournalLineInput.Credit(adWalletLiabilityAccountId, amount, "Vendor ad wallet liability credited"),
+            ],
+            timeProvider: timeProvider);
+
+        if (entryResult.IsFailure)
+        {
+            return entryResult.Error;
+        }
+
+        JournalEntry entry = entryResult.Value;
+        entry.RaiseDomainEvent(new AdTopUpPaidDomainEvent(
+            entry.Id,
+            topUpId,
+            storeId,
+            amount,
+            paymentIntentId,
+            timeProvider));
+
+        return Result.Success(entry);
+    }
+
+    public static Result<JournalEntry> PostAdRevenueRecognition(
+        string referenceType,
+        string referenceId,
+        Guid storeId,
+        LedgerAccountId adWalletLiabilityAccountId,
+        LedgerAccountId adRevenueAccountId,
+        Money amount,
+        string idempotencyKey,
+        string description,
+        string debitMemo,
+        string creditMemo,
+        TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(adWalletLiabilityAccountId);
+        ArgumentNullException.ThrowIfNull(adRevenueAccountId);
+        ArgumentNullException.ThrowIfNull(amount);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (storeId == Guid.Empty)
+        {
+            return LedgerErrors.InvalidOwnerId;
+        }
+
+        return Post(
+            referenceType: referenceType,
+            referenceId: referenceId,
+            idempotencyKey: idempotencyKey,
+            description: description,
+            lines:
+            [
+                JournalLineInput.Debit(adWalletLiabilityAccountId, amount, debitMemo),
+                JournalLineInput.Credit(adRevenueAccountId, amount, creditMemo),
+            ],
+            timeProvider: timeProvider);
+    }
 }

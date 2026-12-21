@@ -17,6 +17,19 @@ internal interface ISettlementLedgerAccountProvider
         CancellationToken cancellationToken);
 }
 
+internal sealed record AdLedgerAccounts(
+    LedgerAccountId PlatformCashId,
+    LedgerAccountId AdWalletLiabilityId,
+    LedgerAccountId AdRevenueId);
+
+internal interface IAdLedgerAccountProvider
+{
+    Task<AdLedgerAccounts> GetAdAccountsAsync(
+        Guid storeId,
+        Currency currency,
+        CancellationToken cancellationToken);
+}
+
 internal sealed record AccountStatementLineDto(
     Guid JournalEntryId,
     Guid JournalLineId,

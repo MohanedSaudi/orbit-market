@@ -4,6 +4,46 @@ info:
   version: '1.0.0'
   description: Release 1 RabbitMQ integration event contracts generated from Orbit.Modules.*.Contracts.
 channels:
+  orbit.ads/AdClickChargedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AdClickChargedIntegrationEvent'
+  orbit.ads/AdSpendSettledIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AdSpendSettledIntegrationEvent'
+  orbit.ads/AdWalletLowIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AdWalletLowIntegrationEvent'
+  orbit.ads/AdWalletToppedUpIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AdWalletToppedUpIntegrationEvent'
+  orbit.ads/CampaignActivatedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CampaignActivatedIntegrationEvent'
+  orbit.ads/CampaignBudgetExhaustedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CampaignBudgetExhaustedIntegrationEvent'
+  orbit.ads/CampaignPausedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/CampaignPausedIntegrationEvent'
+  orbit.ads/InvalidClickDiscardedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/InvalidClickDiscardedIntegrationEvent'
+  orbit.ads/PlacementBookedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PlacementBookedIntegrationEvent'
+  orbit.ads/PlacementExpiredIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PlacementExpiredIntegrationEvent'
   orbit.catalog/ProductChangedIntegrationEvent:
     publish:
       message:
@@ -196,6 +236,10 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/ReturnWindowClosedIntegrationEvent'
+  orbit.payments/AdTopUpPaidIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/AdTopUpPaidIntegrationEvent'
   orbit.payments/ChargebackOpenedIntegrationEvent:
     publish:
       message:
@@ -330,6 +374,46 @@ channels:
         $ref: '#/components/messages/VendorTierDowngradeWarningIntegrationEvent'
 components:
   messages:
+    AdClickChargedIntegrationEvent:
+      name: AdClickChargedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AdClickChargedIntegrationEvent'
+    AdSpendSettledIntegrationEvent:
+      name: AdSpendSettledIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AdSpendSettledIntegrationEvent'
+    AdWalletLowIntegrationEvent:
+      name: AdWalletLowIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AdWalletLowIntegrationEvent'
+    AdWalletToppedUpIntegrationEvent:
+      name: AdWalletToppedUpIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AdWalletToppedUpIntegrationEvent'
+    CampaignActivatedIntegrationEvent:
+      name: CampaignActivatedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CampaignActivatedIntegrationEvent'
+    CampaignBudgetExhaustedIntegrationEvent:
+      name: CampaignBudgetExhaustedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CampaignBudgetExhaustedIntegrationEvent'
+    CampaignPausedIntegrationEvent:
+      name: CampaignPausedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/CampaignPausedIntegrationEvent'
+    InvalidClickDiscardedIntegrationEvent:
+      name: InvalidClickDiscardedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/InvalidClickDiscardedIntegrationEvent'
+    PlacementBookedIntegrationEvent:
+      name: PlacementBookedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PlacementBookedIntegrationEvent'
+    PlacementExpiredIntegrationEvent:
+      name: PlacementExpiredIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PlacementExpiredIntegrationEvent'
     ProductChangedIntegrationEvent:
       name: ProductChangedIntegrationEvent
       payload:
@@ -522,6 +606,10 @@ components:
       name: ReturnWindowClosedIntegrationEvent
       payload:
         $ref: '#/components/schemas/ReturnWindowClosedIntegrationEvent'
+    AdTopUpPaidIntegrationEvent:
+      name: AdTopUpPaidIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/AdTopUpPaidIntegrationEvent'
     ChargebackOpenedIntegrationEvent:
       name: ChargebackOpenedIntegrationEvent
       payload:
@@ -667,6 +755,109 @@ components:
         TraceParent: { type: string }
         AggregateId: { type: string }
         AggregateVersion: { type: integer }
+    AdClickChargedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ClickId: { type: string }
+        AuctionId: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+        ProductId: { type: string }
+        SlotPosition: { type: integer }
+        ChargedAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    AdSpendSettledIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        SettlementBatchId: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+        ClickCount: { type: integer }
+        TotalAmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        PeriodStartsAt: { type: string }
+        PeriodEndsAt: { type: string }
+    AdWalletLowIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        WalletId: { type: string }
+        StoreId: { type: string }
+        BalanceMinorUnits: { type: integer }
+        ThresholdMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    AdWalletToppedUpIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        WalletId: { type: string }
+        StoreId: { type: string }
+        AmountMinorUnits: { type: integer }
+        NewBalanceMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        Reference: { type: string }
+    CampaignActivatedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+    CampaignBudgetExhaustedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+        BudgetDate: { type: object }
+        DailyLimitMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    CampaignPausedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+        Reason: { type: string }
+    InvalidClickDiscardedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        ClickId: { type: string }
+        AuctionId: { type: string }
+        CampaignId: { type: string }
+        StoreId: { type: string }
+        ProductId: { type: string }
+        Reason: { type: string }
+    PlacementBookedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        BookingId: { type: string }
+        SlotId: { type: string }
+        StoreId: { type: string }
+        StartsAt: { type: string }
+        EndsAt: { type: string }
+        TotalFeeMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    PlacementExpiredIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        BookingId: { type: string }
+        SlotId: { type: string }
+        StoreId: { type: string }
     ProductChangedIntegrationEvent:
       type: object
       properties:
@@ -1133,6 +1324,16 @@ components:
         StoreId: { type: string }
         TotalMinorUnits: { type: integer }
         CurrencyCode: { type: string }
+    AdTopUpPaidIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        TopUpId: { type: string }
+        StoreId: { type: string }
+        AmountMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+        PaymentIntentId: { type: string }
     ChargebackOpenedIntegrationEvent:
       type: object
       properties:

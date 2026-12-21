@@ -23,7 +23,8 @@ internal sealed class PlatformLedgerAccountProvider(
     : IPlatformLedgerAccountProvider,
       ISettlementLedgerAccountProvider,
       IDisputeLedgerAccountProvider,
-      IPayoutLedgerAccountProvider
+      IPayoutLedgerAccountProvider,
+      IAdLedgerAccountProvider
 {
     private const string InsertIfMissingSql = """
         INSERT INTO payments.ledger_accounts (
@@ -71,6 +72,12 @@ internal sealed class PlatformLedgerAccountProvider(
 
     public static string ProviderClearingCode(string currencyCode) =>
         $"LIABILITY:PROVIDER_CLEARING:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string AdWalletLiabilityCode(Guid storeId, string currencyCode) =>
+        $"LIABILITY:AD_WALLET:{storeId:N}:{currencyCode.Trim()}".ToUpperInvariant();
+
+    public static string AdRevenueCode(string currencyCode) =>
+        $"REVENUE:AD:{currencyCode.Trim()}".ToUpperInvariant();
 
     public async Task<PlatformLedgerAccounts> GetCaptureAndRefundAccountsAsync(
         Currency currency,
@@ -209,6 +216,44 @@ internal sealed class PlatformLedgerAccountProvider(
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new PayoutLedgerAccounts(vendorPayableId, providerClearingId);
+    }
+
+    public async Task<AdLedgerAccounts> GetAdAccountsAsync(
+        Guid storeId,
+        Currency currency,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        if (storeId == Guid.Empty)
+        {
+            throw new ArgumentException("Store identifier cannot be empty.", nameof(storeId));
+        }
+
+        LedgerAccountId platformCashId = await EnsureAccountAsync(
+            code: PlatformCashCode(currency.Code),
+            name: $"Platform Cash ({currency.Code})",
+            accountType: AccountType.Asset,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId adWalletLiabilityId = await EnsureAccountAsync(
+            code: AdWalletLiabilityCode(storeId, currency.Code),
+            name: $"Ad Wallet Liability {storeId:D} ({currency.Code})",
+            accountType: AccountType.Liability,
+            currency: currency,
+            ownerId: storeId,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        LedgerAccountId adRevenueId = await EnsureAccountAsync(
+            code: AdRevenueCode(currency.Code),
+            name: $"Platform Ad Revenue ({currency.Code})",
+            accountType: AccountType.Revenue,
+            currency: currency,
+            ownerId: null,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new AdLedgerAccounts(platformCashId, adWalletLiabilityId, adRevenueId);
     }
 
     private async Task<LedgerAccountId> EnsureAccountAsync(
