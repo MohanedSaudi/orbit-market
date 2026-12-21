@@ -23,6 +23,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Domain.Tests" />
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Application.Tests" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.IntegrationTests" />
   </ItemGroup>
 
 </Project>
