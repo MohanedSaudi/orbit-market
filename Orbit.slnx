@@ -91,6 +91,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Modules/Ads/Orbit.Modules.Ads.Application.Tests/Orbit.Modules.Ads.Application.Tests.csproj" />
     <Project Path="tests/Modules/Ads/Orbit.Modules.Ads.Domain.Tests/Orbit.Modules.Ads.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Ads/Orbit.Modules.Ads.IntegrationTests/Orbit.Modules.Ads.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Application.Tests/Orbit.Modules.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.Domain.Tests/Orbit.Modules.Catalog.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.IntegrationTests/Orbit.Modules.Catalog.IntegrationTests.csproj" />
