@@ -6,4 +6,6 @@ internal sealed record SearchListingsResponse(
     IReadOnlyList<ListingSummaryDto> Items,
     string? NextCursor,
     bool HasMore,
-    string AppliedSort);
+    string AppliedSort,
+    IReadOnlyList<SponsoredSlotItem>? SponsoredSlots = null,
+    IReadOnlyList<SponsoredBannerItem>? SponsoredBanners = null);

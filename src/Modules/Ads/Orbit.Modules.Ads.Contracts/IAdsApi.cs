@@ -12,4 +12,8 @@ public interface IAdsApi
         CancellationToken cancellationToken);
 
     Task<CampaignDto?> GetCampaignAsync(Guid campaignId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SponsoredSlotDto>> GetSponsoredSlotsAsync(
+        SponsoredSlotsRequestDto request,
+        CancellationToken cancellationToken);
 }

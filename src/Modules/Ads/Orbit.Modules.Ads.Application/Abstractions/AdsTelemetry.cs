@@ -69,6 +69,11 @@ internal static partial class AdsTelemetry
         unit: "{batch}",
         description: "Hourly campaign ad spend rollup batches settled to Payments outbox.");
 
+    public static readonly Counter<long> CampaignsAutoPaused = Meter.CreateCounter<long>(
+        "orbit.ads.campaigns.auto_paused",
+        unit: "{campaign}",
+        description: "Campaigns auto-paused by eligibility integration events.");
+
     [LoggerMessage(
         EventId = 10901,
         Level = LogLevel.Information,
@@ -196,4 +201,46 @@ internal static partial class AdsTelemetry
         int batchesSettled,
         int clicksSettled,
         long totalAmountMinorUnits);
+
+    [LoggerMessage(
+        EventId = 10912,
+        Level = LogLevel.Warning,
+        Message = "Skipping stock-out campaign pause for event {EventId}: variant {SkuId} in store {StoreId} was not found in Catalog.")]
+    public static partial void StockOutVariantNotFound(
+        ILogger logger,
+        Guid eventId,
+        Guid skuId,
+        Guid storeId);
+
+    [LoggerMessage(
+        EventId = 10913,
+        Level = LogLevel.Information,
+        Message = "Auto-paused {PausedCount} campaigns for store {StoreId}, product {ProductId} on stock-out event {EventId}.")]
+    public static partial void CampaignsPausedOnStockOut(
+        ILogger logger,
+        int pausedCount,
+        Guid storeId,
+        Guid productId,
+        Guid eventId);
+
+    [LoggerMessage(
+        EventId = 10914,
+        Level = LogLevel.Information,
+        Message = "Auto-paused {PausedCount} campaigns for store {StoreId}, product {ProductId} on unpublish event {EventId}.")]
+    public static partial void CampaignsPausedOnProductUnpublished(
+        ILogger logger,
+        int pausedCount,
+        Guid storeId,
+        Guid productId,
+        Guid eventId);
+
+    [LoggerMessage(
+        EventId = 10915,
+        Level = LogLevel.Information,
+        Message = "Auto-paused {PausedCount} campaigns for suspended store {StoreId} on event {EventId}.")]
+    public static partial void CampaignsPausedOnVendorSuspended(
+        ILogger logger,
+        int pausedCount,
+        Guid storeId,
+        Guid eventId);
 }

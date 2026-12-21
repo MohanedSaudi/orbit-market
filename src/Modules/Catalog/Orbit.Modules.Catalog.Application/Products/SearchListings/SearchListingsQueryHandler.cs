@@ -11,7 +11,8 @@ namespace Orbit.Modules.Catalog.Application.Products.SearchListings;
 
 internal sealed class SearchListingsQueryHandler(
     IListingSearchReadRepository readRepository,
-    ILogger<SearchListingsQueryHandler> logger) : IQueryHandler<SearchListingsQuery, SearchListingsResponse>
+    ILogger<SearchListingsQueryHandler> logger,
+    IAdsSponsoredSlotsGateway? adsGateway = null) : IQueryHandler<SearchListingsQuery, SearchListingsResponse>
 {
     public async Task<Result<SearchListingsResponse>> HandleAsync(
         SearchListingsQuery request,
@@ -69,6 +70,25 @@ internal sealed class SearchListingsQueryHandler(
             .SearchAsync(criteria, cancellationToken)
             .ConfigureAwait(false);
 
+        IReadOnlyList<SponsoredSlotItem>? sponsoredSlots = null;
+        IReadOnlyList<SponsoredBannerItem>? sponsoredBanners = null;
+        if (adsGateway is not null)
+        {
+            SponsoredPlacementResult sponsored = await adsGateway
+                .GetSponsoredContentAsync(
+                    rawQuery,
+                    request.CategoryId,
+                    bannerSlotCode: null,
+                    request.PageSize,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            sponsoredSlots = sponsored.Slots;
+            sponsoredBanners = sponsored.Banners;
+            activity?.SetTag("orbit.catalog.search.sponsored_count", sponsored.Slots.Count);
+            activity?.SetTag("orbit.catalog.search.ads_degraded", sponsored.Degraded);
+        }
+
         bool hasMore = rows.Count > request.PageSize;
         IReadOnlyList<ListingSearchRow> pageRows = hasMore ? [.. rows.Take(request.PageSize)] : rows;
         IReadOnlyList<ListingSummaryDto> items = [.. pageRows.Select(static r => r.Listing)];
@@ -98,7 +118,7 @@ internal sealed class SearchListingsQueryHandler(
             new KeyValuePair<string, object?>("has_query", hasQuery));
         SearchListingsTelemetry.SearchExecuted(logger, canonicalSort, hasQuery, hasFilters, items.Count, durationMs);
 
-        return Result.Success(new SearchListingsResponse(items, nextCursor, hasMore, canonicalSort));
+        return Result.Success(new SearchListingsResponse(items, nextCursor, hasMore, canonicalSort, sponsoredSlots, sponsoredBanners));
     }
 
     private static ListingSearchCursor CreateCursor(ListingSortBy sortBy, ListingSearchRow row) => sortBy switch

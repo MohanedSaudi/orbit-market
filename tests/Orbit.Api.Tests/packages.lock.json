@@ -548,6 +548,7 @@
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Domain": "[1.0.0, )"

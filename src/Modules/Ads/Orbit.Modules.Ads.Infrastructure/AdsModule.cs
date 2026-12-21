@@ -17,6 +17,7 @@ using Orbit.Modules.Ads.Application.Clicks;
 using Orbit.Modules.Ads.Application.IntegrationEventHandlers;
 using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ads.Domain.Auction;
+using Orbit.Modules.Ads.Domain.Campaigns;
 using Orbit.Modules.Ads.Domain.Clicks;
 using Orbit.Modules.Ads.Domain.Placements;
 using Orbit.Modules.Ads.Domain.Wallet;
@@ -24,6 +25,7 @@ using Orbit.Modules.Ads.Infrastructure.Campaigns;
 using Orbit.Modules.Ads.Infrastructure.Clicks;
 using Orbit.Modules.Ads.Infrastructure.Fraud;
 using Orbit.Modules.Ads.Infrastructure.Jobs;
+using Orbit.Modules.Ads.Infrastructure.Messaging;
 using Orbit.Modules.Ads.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Infrastructure.Placements;
 using Orbit.Modules.Ads.Infrastructure.Wallet;
@@ -64,11 +66,13 @@ public static class AdsModule
             static sp => sp.GetRequiredService<AdsIdempotencyConnectionFactory>().Inner);
 
         services.AddScoped<IAdWalletRepository, AdWalletRepository>();
+        services.AddScoped<ICampaignRepository, CampaignRepository>();
         services.AddScoped<IPlacementBookingRepository, PlacementBookingRepository>();
         services.AddScoped<IAdTopUpPaymentGateway, PaymentsAdTopUpGateway>();
         services.AddScoped<ISalesBalanceTransferGateway, PaymentsSalesBalanceTransferGateway>();
         services.AddScoped<IExpiredPlacementBatchClaimer, PostgresExpiredPlacementBatchClaimer>();
         services.AddScoped<IIntegrationEventHandler<AdTopUpPaidMessage>, OnAdTopUpPaidHandler>();
+        services.AddAdsConsumers();
 
         services.TryAddSingleton<BotSignatureStore>();
         services.TryAddSingleton(_ => new ClickDeduplicationPolicy());
@@ -118,6 +122,7 @@ public static class AdsModule
         registry.Register<InvalidClickDiscardedIntegrationEvent>(AdsEventTypes.InvalidClickDiscarded, version: 1);
         registry.Register<AdSpendSettledIntegrationEvent>(AdsEventTypes.AdSpendSettled, version: 1);
         registry.Register<AdTopUpPaidMessage>(OnAdTopUpPaidHandler.EventType, version: 1);
+        registry.RegisterAdsConsumedEvents();
 
         return registry;
     }

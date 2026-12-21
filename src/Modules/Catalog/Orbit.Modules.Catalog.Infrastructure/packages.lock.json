@@ -309,6 +309,9 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.ads.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.catalog.application": {
         "type": "Project",
         "dependencies": {
