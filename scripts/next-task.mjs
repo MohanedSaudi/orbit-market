@@ -8,6 +8,7 @@
  *   node scripts/next-task.mjs
  *   node scripts/next-task.mjs --list
  *   node scripts/next-task.mjs --task ORB-008
+ *   node scripts/next-task.mjs --start-branch
  *   node scripts/next-task.mjs --no-clipboard
  */
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const listMode = args.includes('--list');
 const noClipboard = args.includes('--no-clipboard');
+const startBranch = args.includes('--start-branch');
 const taskArgIdx = args.indexOf('--task');
 const requestedTaskId = taskArgIdx !== -1 ? (args[taskArgIdx + 1] || '').toUpperCase() : null;
 
@@ -175,6 +177,7 @@ const cardPath = path.join(cardsDir, `${t.ID}.md`);
 const slug = t['Task title'].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36).replace(/-$/, '');
 const prefixMap = { Test: 'test', Docs: 'docs', Ops: 'chore', Spike: 'docs' };
 const branchName = `${prefixMap[t.Type] || 'feat'}/${t.ID.toLowerCase()}-${slug}`;
+const safeBranchCmd = `git fetch origin main; git checkout -B main origin/main; git checkout -b ${branchName}`;
 
 console.log('\n================ PRE-FLIGHT TASK BRIEF ================');
 console.log(`Task:           ${t.ID} — ${t['Task title']}`);
@@ -184,8 +187,20 @@ console.log(`Stories / Spec: ${t['Story IDs']}`);
 console.log(`Files to touch: ${t['Expected files or paths']}`);
 console.log(`What it does:   ${t['Acceptance criteria']}`);
 if (t.Notes) console.log(`Notes:          ${t.Notes}`);
-console.log(`Git branch:     git checkout -b ${branchName}`);
+console.log(`Git branch:     ${safeBranchCmd}`);
 console.log('=======================================================');
+
+if (startBranch) {
+  const dirty = execFileSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+  if (dirty) {
+    console.error('\nERROR: Working tree has uncommitted changes. Commit or stash before using --start-branch.');
+    process.exit(1);
+  }
+  console.log(`\nSyncing main with origin/main and creating ${branchName}...`);
+  execFileSync('git', ['fetch', 'origin', 'main'], { cwd: repoRoot, stdio: 'inherit' });
+  execFileSync('git', ['checkout', '-B', 'main', 'origin/main'], { cwd: repoRoot, stdio: 'inherit' });
+  execFileSync('git', ['checkout', '-b', branchName], { cwd: repoRoot, stdio: 'inherit' });
+}
 
 const rawPrompt = fs.readFileSync(promptPath, 'utf8');
 const fenceMatch = rawPrompt.match(/```\s*\r?\n(You are the implementer[\s\S]*?)```/);
@@ -234,8 +249,13 @@ if (!noClipboard) {
       execFileSync('xclip', ['-selection', 'clipboard'], { input: payload, encoding: 'utf8' });
     }
     console.log('\nCopied Implementer Prompt + Task Card to clipboard!');
-    console.log('Next steps:');
-    console.log(`  1. git checkout -b ${branchName}`);
+    console.log('Next steps (after merging the previous PR on GitHub):');
+    if (startBranch) {
+      console.log(`  1. Already on fresh branch ${branchName} (based on origin/main).`);
+    } else {
+      console.log(`  1. ${safeBranchCmd}`);
+      console.log('     (or run: node scripts/next-task.mjs --start-branch)');
+    }
     console.log(`  2. Open a FRESH chat using a [${t['Model tier']}] model.`);
     console.log('  3. Paste (Ctrl+V), confirm the 5-line Pre-Flight Brief, and let it execute.');
   } catch (err) {

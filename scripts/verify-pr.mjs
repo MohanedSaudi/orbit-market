@@ -74,7 +74,22 @@ if (fs.existsSync(webDir) && (forceWeb || webChanged)) {
 }
 
 console.log(`\n[5/5] Checking PR size (<=300 LOC) & protected paths vs ${baseBranch}...`);
-const numstat = capture('git', ['diff', '--numstat', baseBranch]).split(/\r?\n/).filter(Boolean);
+const originMainSha = capture('git', ['rev-parse', '--verify', 'origin/main']).trim();
+const localMainSha = capture('git', ['rev-parse', '--verify', baseBranch]).trim();
+const effectiveBase = baseIdx === -1 && originMainSha ? 'origin/main' : baseBranch;
+if (originMainSha && localMainSha && originMainSha !== localMainSha && baseBranch === 'main') {
+  console.warn('WARNING: Local "main" is out of sync with "origin/main". Run: git fetch origin main; git branch -f main origin/main');
+}
+const branchCommits = capture('git', ['log', '--oneline', `${effectiveBase}..HEAD`]).split(/\r?\n/).filter(Boolean);
+const distinctOrbIds = [...new Set(branchCommits.flatMap((line) => line.match(/ORB-\d{3}/g) || []))];
+if (distinctOrbIds.length > 1) {
+  console.warn(
+    `WARNING: This branch contains commits from multiple tasks (${distinctOrbIds.join(', ')}) relative to ${effectiveBase}. ` +
+    'If the earlier task was squash-merged on GitHub, this will cause merge conflicts. ' +
+    'Always branch from fresh origin/main (node scripts/next-task.mjs --start-branch).'
+  );
+}
+const numstat = capture('git', ['diff', '--numstat', effectiveBase]).split(/\r?\n/).filter(Boolean);
 let loc = 0;
 for (const line of numstat) {
   const [added, deleted, file] = line.split('\t');
