@@ -1,0 +1,609 @@
+<section class="ads-page" aria-labelledby="ads-heading">
+  <header class="ads-header">
+    <div>
+      <h2 id="ads-heading">{{ t('ads.title') }}</h2>
+      <p class="muted">{{ t('ads.subtitle') }}</p>
+    </div>
+    <form class="store-bar" (submit)="$event.preventDefault(); submitLoad()">
+      <label for="ads-store-id" class="sr-only">{{
+        t('ads.storeIdLabel')
+      }}</label>
+      <input
+        id="ads-store-id"
+        type="text"
+        [value]="storeIdInput()"
+        (input)="onStoreIdInput($event)"
+        [placeholder]="t('ads.storeIdLabel')"
+        data-testid="store-id-input"
+      />
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        {{ t('ads.loadAction') }}
+      </button>
+      @if (activeStoreId()) {
+        <button type="button" class="btn-secondary" (click)="refresh()">
+          {{ t('ads.refreshAction') }}
+        </button>
+      }
+    </form>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="banner error" role="alert" data-testid="error-banner">
+      {{ errorMessage() }}
+    </div>
+  }
+  @if (statusMessage()) {
+    <div class="banner success" aria-live="polite" data-testid="status-banner">
+      {{ statusMessage() }}
+    </div>
+  }
+  @if (loading()) {
+    <p class="muted" aria-live="polite">{{ t('ads.loading') }}</p>
+  }
+
+  @if (wallet(); as w) {
+    <div class="kpi-strip">
+      <article class="card">
+        <span class="label">{{ t('ads.walletBalanceLabel') }}</span>
+        <strong class="kpi-value" data-testid="wallet-balance">
+          {{ money(w.balanceMinorUnits, w.currencyCode) }}
+        </strong>
+        @if (walletLow()) {
+          <span
+            class="badge danger"
+            role="status"
+            data-testid="wallet-low-badge"
+          >
+            {{ t('ads.walletLowBadge') }}
+          </span>
+        }
+      </article>
+      <article class="card">
+        <span class="label">{{ t('ads.walletThresholdLabel') }}</span>
+        <strong class="kpi-sub">
+          {{ money(w.lowBalanceThresholdMinorUnits, w.currencyCode) }}
+        </strong>
+        <span class="muted small">
+          {{ t('ads.walletUpdatedLabel') }}: {{ timestamp(w.updatedAt) }}
+        </span>
+      </article>
+      <article class="card">
+        <span class="label">{{ t('ads.exhaustedSummaryLabel') }}</span>
+        <strong class="kpi-value" data-testid="exhausted-count">
+          {{ exhaustedCampaignCount() }}
+        </strong>
+        @if (exhaustedCampaignCount() > 0) {
+          <span class="badge warn">{{ t('ads.budgetExhaustedBadge') }}</span>
+        }
+      </article>
+    </div>
+
+    <nav class="tabs" role="tablist" [attr.aria-label]="t('ads.title')">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'wallet'"
+        [class.active]="activeTab() === 'wallet'"
+        (click)="selectTab('wallet')"
+        data-testid="tab-wallet"
+      >
+        {{ t('ads.tabWallet') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'placements'"
+        [class.active]="activeTab() === 'placements'"
+        (click)="selectTab('placements')"
+        data-testid="tab-placements"
+      >
+        {{ t('ads.tabPlacements') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'campaigns'"
+        [class.active]="activeTab() === 'campaigns'"
+        (click)="selectTab('campaigns')"
+        data-testid="tab-campaigns"
+      >
+        {{ t('ads.tabCampaigns') }}
+      </button>
+    </nav>
+
+    @if (activeTab() === 'wallet') {
+      <div class="grid-2">
+        <form
+          class="card form-stack"
+          (submit)="$event.preventDefault(); submitTopUp()"
+        >
+          <h3>{{ t('ads.topUpTitle') }}</h3>
+          <label for="topup-amount"
+            >{{ t('ads.topUpAmountLabel') }} ({{ w.currencyCode }})</label
+          >
+          <input
+            id="topup-amount"
+            type="text"
+            inputmode="decimal"
+            [value]="topUpAmount()"
+            (input)="setValue($event, topUpAmount)"
+            data-testid="topup-amount-input"
+          />
+          <label for="topup-method">{{ t('ads.paymentMethodLabel') }}</label>
+          <select
+            id="topup-method"
+            [value]="topUpMethod()"
+            (change)="setPaymentMethod($event)"
+            data-testid="topup-method-select"
+          >
+            @for (method of paymentMethods; track method) {
+              <option [value]="method">{{ paymentMethodLabel(method) }}</option>
+            }
+          </select>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="busy()"
+            data-testid="topup-submit"
+          >
+            {{ t('ads.topUpAction') }}
+          </button>
+        </form>
+
+        <form
+          class="card form-stack"
+          (submit)="$event.preventDefault(); submitTransfer()"
+        >
+          <h3>{{ t('ads.transferTitle') }}</h3>
+          <label for="transfer-amount"
+            >{{ t('ads.transferAmountLabel') }} ({{ w.currencyCode }})</label
+          >
+          <input
+            id="transfer-amount"
+            type="text"
+            inputmode="decimal"
+            [value]="transferAmount()"
+            (input)="setValue($event, transferAmount)"
+            data-testid="transfer-amount-input"
+          />
+          <button
+            type="submit"
+            class="btn-secondary"
+            [disabled]="busy()"
+            data-testid="transfer-submit"
+          >
+            {{ t('ads.transferAction') }}
+          </button>
+        </form>
+      </div>
+
+      <article class="card">
+        <h3>{{ t('ads.ledgerTitle') }}</h3>
+        @if (ledgerEntries().length === 0) {
+          <p class="muted">{{ t('ads.ledgerEmpty') }}</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ t('ads.colDirection') }}</th>
+                  <th>{{ t('ads.colKind') }}</th>
+                  <th>{{ t('ads.colAmount') }}</th>
+                  <th>{{ t('ads.colBalanceAfter') }}</th>
+                  <th>{{ t('ads.colReference') }}</th>
+                  <th>{{ t('ads.colOccurredAt') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of ledgerEntries(); track entry.entryId) {
+                  <tr>
+                    <td>{{ entry.direction }}</td>
+                    <td>{{ entry.kind }}</td>
+                    <td>
+                      {{ money(entry.amountMinorUnits, entry.currencyCode) }}
+                    </td>
+                    <td>
+                      {{
+                        money(entry.balanceAfterMinorUnits, entry.currencyCode)
+                      }}
+                    </td>
+                    <td>{{ entry.reference }}</td>
+                    <td>{{ timestamp(entry.occurredAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+    }
+
+    @if (activeTab() === 'placements') {
+      <div class="grid-2">
+        <article class="card">
+          <h3>{{ t('ads.placementsTitle') }}</h3>
+          <label for="slot-select">{{ t('ads.slotLabel') }}</label>
+          <select
+            id="slot-select"
+            [value]="selectedSlotId()"
+            (change)="onSlotChange($event)"
+            data-testid="slot-select"
+          >
+            @for (slot of slots(); track slot.slotId) {
+              <option [value]="slot.slotId">{{ slotName(slot) }}</option>
+            }
+          </select>
+          @if (selectedSlot(); as slot) {
+            <p class="muted small">
+              {{ t('ads.slotRateLabel') }}:
+              {{ money(slot.dailyRateMinorUnits, slot.currencyCode) }} ·
+              {{ t('ads.slotDurationLabel') }}: {{ slot.minDurationDays }}–{{
+                slot.maxDurationDays
+              }}
+              {{ t('ads.daysUnit') }}
+            </p>
+          }
+
+          <div class="calendar-head">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="shiftMonth(-1)"
+            >
+              {{ t('ads.prevMonth') }}
+            </button>
+            <strong>{{ calendarMonthLabel() }}</strong>
+            <button type="button" class="btn-secondary" (click)="shiftMonth(1)">
+              {{ t('ads.nextMonth') }}
+            </button>
+          </div>
+          <div
+            class="calendar-grid"
+            role="grid"
+            [attr.aria-label]="calendarMonthLabel()"
+          >
+            @for (day of calendarDays(); track day.isoDate) {
+              <button
+                type="button"
+                class="cal-day"
+                [class.booked]="day.state === 'booked'"
+                [class.selected]="day.state === 'selected'"
+                [class.past]="day.state === 'past'"
+                [disabled]="day.disabled"
+                [attr.aria-label]="day.isoDate"
+                [attr.data-testid]="'cal-day-' + day.isoDate"
+                (click)="pickCalendarDay(day)"
+              >
+                {{ day.dayNumber }}
+              </button>
+            }
+          </div>
+          <p class="legend muted small">
+            <span class="dot available"></span>{{ t('ads.legendAvailable') }}
+            <span class="dot booked"></span>{{ t('ads.legendBooked') }}
+            <span class="dot selected"></span>{{ t('ads.legendSelected') }}
+          </p>
+        </article>
+
+        <form
+          class="card form-stack"
+          (submit)="$event.preventDefault(); submitBooking()"
+        >
+          <label for="booking-start">{{ t('ads.startDateLabel') }}</label>
+          <input
+            id="booking-start"
+            type="date"
+            [value]="bookingStart()"
+            (input)="setValue($event, bookingStart)"
+            data-testid="booking-start-input"
+          />
+          <label for="booking-end">{{ t('ads.endDateLabel') }}</label>
+          <input
+            id="booking-end"
+            type="date"
+            [value]="bookingEnd()"
+            (input)="setValue($event, bookingEnd)"
+            data-testid="booking-end-input"
+          />
+          <label for="creative-url">{{ t('ads.creativeUrlLabel') }}</label>
+          <input
+            id="creative-url"
+            type="url"
+            [value]="creativeUrl()"
+            (input)="setValue($event, creativeUrl)"
+            data-testid="creative-url-input"
+          />
+          @if (bookingEstimate(); as est) {
+            <p class="muted" data-testid="booking-estimate">
+              {{ t('ads.estimatedFeeLabel') }}:
+              <strong>{{
+                money(est.totalFeeMinorUnits, selectedSlot()?.currencyCode)
+              }}</strong>
+              ({{ est.days }} {{ t('ads.daysUnit') }})
+            </p>
+            @if (!est.valid) {
+              <p class="error-text">{{ estimateErrorText() }}</p>
+            }
+          }
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="busy() || !bookingEstimate()?.valid"
+            data-testid="book-slot-btn"
+          >
+            {{ t('ads.bookAction') }}
+          </button>
+        </form>
+      </div>
+
+      <article class="card">
+        <h3>{{ t('ads.bookingsTitle') }}</h3>
+        @if (bookings().length === 0) {
+          <p class="muted">{{ t('ads.bookingsEmpty') }}</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ t('ads.colPeriod') }}</th>
+                  <th>{{ t('ads.colFee') }}</th>
+                  <th>{{ t('ads.colStatus') }}</th>
+                  <th>{{ t('ads.colActions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (booking of bookings(); track booking.bookingId) {
+                  <tr>
+                    <td>
+                      {{ timestamp(booking.startsAt) }} –
+                      {{ timestamp(booking.endsAt) }}
+                    </td>
+                    <td>
+                      {{
+                        money(booking.totalFeeMinorUnits, booking.currencyCode)
+                      }}
+                    </td>
+                    <td>
+                      <span class="badge">{{
+                        bookingStatusLabel(booking.status)
+                      }}</span>
+                    </td>
+                    <td>
+                      @if (
+                        booking.status === 'Booked' ||
+                        booking.status === 'Active'
+                      ) {
+                        <button
+                          type="button"
+                          class="btn-secondary"
+                          [disabled]="busy()"
+                          [attr.data-testid]="
+                            'cancel-booking-' + booking.bookingId
+                          "
+                          (click)="cancelBooking(booking.bookingId)"
+                        >
+                          {{ t('ads.cancelAction') }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+    }
+
+    @if (activeTab() === 'campaigns') {
+      <form
+        class="card form-grid"
+        (submit)="$event.preventDefault(); submitCreateCampaign()"
+      >
+        <h3>{{ t('ads.createCampaignTitle') }}</h3>
+        <div>
+          <label for="campaign-name">{{ t('ads.campaignNameLabel') }}</label>
+          <input
+            id="campaign-name"
+            type="text"
+            maxlength="120"
+            [value]="newCampaignName()"
+            (input)="setValue($event, newCampaignName)"
+            data-testid="campaign-name-input"
+          />
+        </div>
+        <div>
+          <label for="campaign-cpc"
+            >{{ t('ads.maxCpcLabel') }} ({{ w.currencyCode }})</label
+          >
+          <input
+            id="campaign-cpc"
+            type="text"
+            inputmode="decimal"
+            [value]="newCampaignCpc()"
+            (input)="setValue($event, newCampaignCpc)"
+            data-testid="campaign-cpc-input"
+          />
+        </div>
+        <div>
+          <label for="campaign-budget"
+            >{{ t('ads.dailyBudgetLabel') }} ({{ w.currencyCode }})</label
+          >
+          <input
+            id="campaign-budget"
+            type="text"
+            inputmode="decimal"
+            [value]="newCampaignBudget()"
+            (input)="setValue($event, newCampaignBudget)"
+            data-testid="campaign-budget-input"
+          />
+        </div>
+        <div>
+          <label for="campaign-product">{{
+            t('ads.targetProductLabel')
+          }}</label>
+          <input
+            id="campaign-product"
+            type="text"
+            [value]="newCampaignProductId()"
+            (input)="setValue($event, newCampaignProductId)"
+            data-testid="campaign-product-input"
+          />
+        </div>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="busy()"
+          data-testid="create-campaign-btn"
+        >
+          {{ t('ads.createCampaignAction') }}
+        </button>
+      </form>
+
+      <article class="card">
+        <h3>{{ t('ads.campaignsTitle') }}</h3>
+        @if (campaigns().length === 0) {
+          <p class="muted">{{ t('ads.campaignsEmpty') }}</p>
+        } @else {
+          <div class="table-wrap">
+            <table data-testid="campaigns-table">
+              <thead>
+                <tr>
+                  <th>{{ t('ads.colCampaign') }}</th>
+                  <th>{{ t('ads.colStatus') }}</th>
+                  <th>{{ t('ads.colMaxCpc') }}</th>
+                  <th>{{ t('ads.colDailyBudget') }}</th>
+                  <th>{{ t('ads.colPerformance') }}</th>
+                  <th>{{ t('ads.colCtrRoas') }}</th>
+                  <th>{{ t('ads.colActions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (campaign of campaigns(); track campaign.campaignId) {
+                  <tr>
+                    <td>{{ campaign.name }}</td>
+                    <td>
+                      <span
+                        class="badge"
+                        [class.warn]="campaign.status === 'BudgetExhausted'"
+                        [attr.data-testid]="
+                          campaign.status === 'BudgetExhausted'
+                            ? 'budget-exhausted-badge'
+                            : null
+                        "
+                      >
+                        {{ campaignStatusLabel(campaign.status) }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (editingCampaignId() === campaign.campaignId) {
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          class="compact-input"
+                          [value]="editCpc()"
+                          (input)="setValue($event, editCpc)"
+                          data-testid="edit-cpc-input"
+                        />
+                      } @else {
+                        {{
+                          money(
+                            campaign.maxCpcMinorUnits,
+                            campaign.currencyCode
+                          )
+                        }}
+                      }
+                    </td>
+                    <td>
+                      @if (editingCampaignId() === campaign.campaignId) {
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          class="compact-input"
+                          [value]="editBudget()"
+                          (input)="setValue($event, editBudget)"
+                          data-testid="edit-budget-input"
+                        />
+                      } @else {
+                        {{
+                          money(
+                            campaign.dailyBudgetSpentMinorUnits,
+                            campaign.currencyCode
+                          )
+                        }}
+                        /
+                        {{
+                          money(
+                            campaign.dailyBudgetLimitMinorUnits,
+                            campaign.currencyCode
+                          )
+                        }}
+                        <progress
+                          max="100"
+                          [value]="budgetProgressPct(campaign)"
+                        ></progress>
+                      }
+                    </td>
+                    <td class="small">
+                      {{ campaign.impressions ?? '—' }}
+                      {{ t('ads.impressionsLabel') }} ·
+                      {{ campaign.clicks ?? '—' }} {{ t('ads.clicksLabel') }} ·
+                      {{ campaign.conversions ?? '—' }}
+                      {{ t('ads.conversionsLabel') }}
+                    </td>
+                    <td>
+                      {{ ctrDisplay(campaign) }} / {{ roasDisplay(campaign) }}
+                    </td>
+                    <td class="row-actions">
+                      @if (editingCampaignId() === campaign.campaignId) {
+                        <button
+                          type="button"
+                          class="btn-primary"
+                          [disabled]="busy()"
+                          [attr.data-testid]="
+                            'save-controls-' + campaign.campaignId
+                          "
+                          (click)="saveControls(campaign)"
+                        >
+                          {{ t('ads.saveControlsAction') }}
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn-secondary"
+                          [attr.data-testid]="
+                            'edit-controls-' + campaign.campaignId
+                          "
+                          (click)="startEditControls(campaign)"
+                        >
+                          {{ t('ads.editControlsAction') }}
+                        </button>
+                      }
+                      @if (campaign.status !== 'Ended') {
+                        <button
+                          type="button"
+                          class="btn-secondary"
+                          [disabled]="busy()"
+                          [attr.data-testid]="
+                            'toggle-status-' + campaign.campaignId
+                          "
+                          (click)="toggleCampaignStatus(campaign)"
+                        >
+                          {{
+                            campaign.status === 'Active'
+                              ? t('ads.pauseAction')
+                              : t('ads.activateAction')
+                          }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+    }
+  }
+</section>

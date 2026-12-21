@@ -55,6 +55,10 @@ export const appRoutes: Route[] = [
       import('./tier-plan/tier-plan.routes').then((m) => m.TIER_PLAN_ROUTES),
   },
   {
+    path: 'ads',
+    loadChildren: () => import('./ads/ads.routes').then((m) => m.ADS_ROUTES),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'onboarding',
