@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Ads\Orbit.Modules.Ads.Contracts\Orbit.Modules.Ads.Contracts.csproj" />
     <ProjectReference Include="..\..\Fulfillment\Orbit.Modules.Fulfillment.Contracts\Orbit.Modules.Fulfillment.Contracts.csproj" />
     <ProjectReference Include="..\..\Ordering\Orbit.Modules.Ordering.Contracts\Orbit.Modules.Ordering.Contracts.csproj" />
     <ProjectReference Include="..\..\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />

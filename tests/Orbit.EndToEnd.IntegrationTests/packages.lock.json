@@ -492,6 +492,9 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
+      "orbit.modules.ads.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.catalog.contracts": {
         "type": "Project"
       },
@@ -675,6 +678,7 @@
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
@@ -696,6 +700,7 @@
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Application": "[1.0.0, )",

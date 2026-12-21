@@ -109,6 +109,7 @@ public static class PaymentsModule
         services.AddScoped<ISettlementLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<IDisputeLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<IPayoutLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
+        services.AddScoped<IAdLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
         services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
         services.AddScoped<IDisputeReadRepository, DapperDisputeReadRepository>();
@@ -189,6 +190,7 @@ public static class PaymentsModule
         registry.Register<PayoutBatchApprovedIntegrationEvent>(PaymentsEventTypes.PayoutBatchApproved, version: 1);
         registry.Register<PayoutSentIntegrationEvent>(PaymentsEventTypes.PayoutSent, version: 1);
         registry.Register<PayoutFailedIntegrationEvent>(PaymentsEventTypes.PayoutFailed, version: 1);
+        registry.Register<AdTopUpPaidIntegrationEvent>(PaymentsEventTypes.AdTopUpPaid, version: 1);
         registry.RegisterPaymentsConsumedEvents();
 
         return registry;

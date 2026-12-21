@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.Dtos;
@@ -51,6 +52,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<ISettlementLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<IDisputeLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPayoutLedgerAccountProvider>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IAdLedgerAccountProvider>());
         Assert.NotNull(scope.ServiceProvider.GetService<IPayoutBatchRepository>());
         Assert.NotNull(scope.ServiceProvider.GetService<IBankTransferGateway>());
         Assert.NotNull(scope.ServiceProvider.GetService<BuildPayoutBatchJob>());
@@ -69,6 +71,8 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<VendorTierChangedIntegrationEvent>>());
         Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<VendorPlanChangedIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<PlacementBookedIntegrationEvent>>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IIntegrationEventHandler<AdSpendSettledIntegrationEvent>>());
         Assert.Null(scope.ServiceProvider.GetService<IIntegrationEventHandler<ReturnReceivedIntegrationEvent>>());
 
         IntegrationEventTypeRegistry registry = new();
@@ -86,6 +90,7 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutBatchApproved));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutSent));
         Assert.True(registry.IsKnownEventType(PaymentsEventTypes.PayoutFailed));
+        Assert.True(registry.IsKnownEventType(PaymentsEventTypes.AdTopUpPaid));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.OrderCancelled));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.LineCancelled));
         Assert.True(registry.IsKnownEventType(OrderingEventTypes.ReturnCompleted));
@@ -93,6 +98,8 @@ public sealed class PaymentsModuleRegistrationSanityTests
         Assert.True(registry.IsKnownEventType(FulfillmentEventTypes.ShipmentCreated));
         Assert.True(registry.IsKnownEventType(VendorEventTypes.VendorTierChanged));
         Assert.True(registry.IsKnownEventType(VendorEventTypes.VendorPlanChanged));
+        Assert.True(registry.IsKnownEventType(AdsEventTypes.PlacementBooked));
+        Assert.True(registry.IsKnownEventType(AdsEventTypes.AdSpendSettled));
         Assert.False(registry.IsKnownEventType(FulfillmentEventTypes.ReturnReceived));
 
         string triggerSql = BalanceCheckTriggerSql.LoadUpSql();

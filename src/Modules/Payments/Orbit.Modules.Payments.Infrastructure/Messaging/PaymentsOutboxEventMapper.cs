@@ -221,6 +221,18 @@ internal sealed class PaymentsOutboxEventMapper : IOutboxEventMapper
                     e.FailureReason),
                 e.Version),
 
+            AdTopUpPaidDomainEvent e => OutboxEventDescriptor.Create(
+                PaymentsEventTypes.AdTopUpPaid,
+                new AdTopUpPaidIntegrationEvent(
+                    e.EventId,
+                    e.OccurredAt,
+                    e.TopUpId,
+                    e.StoreId,
+                    e.Amount.MinorUnits,
+                    e.Amount.Currency.Code,
+                    e.PaymentIntentId),
+                e.Version),
+
             _ => null,
         };
     }

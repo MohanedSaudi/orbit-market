@@ -77,6 +77,11 @@ internal static partial class PaymentsApplicationTelemetry
         unit: "{line}",
         description: "Vendor payout line outcomes (sent, failed, restored).");
 
+    public static readonly Counter<long> AdLedgerOperations = Meter.CreateCounter<long>(
+        "orbit.payments.ads.operations",
+        unit: "{operation}",
+        description: "Ad wallet top-up and ad revenue recognition ledger operations.");
+
     [LoggerMessage(
         EventId = 4601,
         Level = LogLevel.Information,
@@ -513,4 +518,40 @@ internal static partial class PaymentsApplicationTelemetry
         int batchesCreated,
         int batchesReused,
         int currenciesSkippedNoEligibleVendors);
+
+    [LoggerMessage(
+        EventId = 4637,
+        Level = LogLevel.Information,
+        Message = "Posted ad wallet top-up. TopUpId={TopUpId} StoreId={StoreId} PaymentIntentId={PaymentIntentId} JournalEntryId={JournalEntryId} AmountMinorUnits={AmountMinorUnits} Currency={CurrencyCode}")]
+    public static partial void AdTopUpPosted(
+        ILogger logger,
+        Guid topUpId,
+        Guid storeId,
+        Guid paymentIntentId,
+        Guid journalEntryId,
+        long amountMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4638,
+        Level = LogLevel.Information,
+        Message = "Recognized ad revenue. ReferenceType={ReferenceType} ReferenceId={ReferenceId} StoreId={StoreId} JournalEntryId={JournalEntryId} AmountMinorUnits={AmountMinorUnits} Currency={CurrencyCode}")]
+    public static partial void AdRevenueRecognized(
+        ILogger logger,
+        string referenceType,
+        string referenceId,
+        Guid storeId,
+        Guid journalEntryId,
+        long amountMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 4639,
+        Level = LogLevel.Information,
+        Message = "Skipped duplicate ad ledger event. ReferenceType={ReferenceType} ReferenceId={ReferenceId} IdempotencyKey={IdempotencyKey}")]
+    public static partial void AdLedgerEventSkipped(
+        ILogger logger,
+        string referenceType,
+        string referenceId,
+        string idempotencyKey);
 }
