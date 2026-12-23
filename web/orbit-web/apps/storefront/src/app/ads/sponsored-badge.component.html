@@ -1,0 +1,10 @@
+@if (isVisible()) {
+  <span
+    class="orbit-sponsored-badge"
+    data-testid="sponsored-badge"
+    role="note"
+    [attr.aria-label]="copy().sponsoredAriaLabel"
+  >
+    {{ copy().sponsoredLabel }}
+  </span>
+}

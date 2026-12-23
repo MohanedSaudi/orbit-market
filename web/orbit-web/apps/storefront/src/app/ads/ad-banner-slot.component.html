@@ -1,0 +1,23 @@
+@if (banners().length > 0) {
+  <section
+    class="orbit-ad-banner-slot"
+    data-testid="ad-banner-slot"
+    role="region"
+    [attr.aria-label]="copy().bannerSectionLabel"
+  >
+    @for (banner of banners(); track banner.bookingId) {
+      <article class="orbit-ad-banner-item" data-testid="ad-banner-item">
+        <div class="orbit-ad-banner-badge">
+          <orbit-sponsored-badge [isSponsored]="true" />
+        </div>
+        <img
+          class="orbit-ad-banner-image"
+          data-testid="ad-banner-image"
+          [src]="banner.creativeUrl"
+          [alt]="copy().bannerAriaLabel"
+          loading="lazy"
+        />
+      </article>
+    }
+  </section>
+}

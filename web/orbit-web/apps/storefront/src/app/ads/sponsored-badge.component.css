@@ -1,0 +1,14 @@
+.orbit-sponsored-badge {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.125rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid #8a5a00;
+  background-color: #fff6e0;
+  color: #5c3b00;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
