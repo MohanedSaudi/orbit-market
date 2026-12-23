@@ -51,5 +51,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+    <!-- Transitive pin (via Aspire.Hosting): fixes GHSA-r5w3-c3gf-w53h, patched in 18.1.2. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
