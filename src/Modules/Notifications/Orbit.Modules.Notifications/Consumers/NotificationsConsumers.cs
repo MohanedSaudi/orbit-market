@@ -2,11 +2,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Identity.Contracts.IntegrationEvents;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Notifications.Persistence;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
@@ -22,6 +24,8 @@ public static class NotificationsConsumers
     public const string PaymentsQueueName = "notifications.on-payments";
     public const string InventoryQueueName = "notifications.on-inventory";
     public const string ReviewsQueueName = "notifications.on-reviews";
+    public const string AdsQueueName = "notifications.on-ads";
+    public const string PricingQueueName = "notifications.on-pricing";
 
     public static IServiceCollection AddNotificationsConsumers(this IServiceCollection services)
     {
@@ -58,6 +62,10 @@ public static class NotificationsConsumers
 
         services.AddScoped<IIntegrationEventHandler<ReviewSubmittedIntegrationEvent>, OnReviewSubmittedHandler>();
         services.AddScoped<IIntegrationEventHandler<ReviewRejectedIntegrationEvent>, OnReviewRejectedHandler>();
+
+        services.AddScoped<IIntegrationEventHandler<AdWalletLowIntegrationEvent>, OnAdWalletLowHandler>();
+        services.AddScoped<IIntegrationEventHandler<CampaignBudgetExhaustedIntegrationEvent>, OnCampaignBudgetExhaustedHandler>();
+        services.AddScoped<IIntegrationEventHandler<CouponExhaustedIntegrationEvent>, OnCouponExhaustedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
             queueName: IdentityQueueName,
@@ -139,6 +147,27 @@ public static class NotificationsConsumers
                 ReviewEventTypes.ReviewRejected,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
+            queueName: AdsQueueName,
+            consumerModule: ModuleName,
+            schema: NotificationsDbContext.SchemaName,
+            publisherModule: "ads",
+            routingKeys:
+            [
+                AdsEventTypes.AdWalletLow,
+                AdsEventTypes.CampaignBudgetExhausted,
+            ]));
+
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<NotificationsDbContext>(
+            queueName: PricingQueueName,
+            consumerModule: ModuleName,
+            schema: NotificationsDbContext.SchemaName,
+            publisherModule: "pricing",
+            routingKeys:
+            [
+                PricingEventTypes.CouponExhausted,
+            ]));
+
         return services;
     }
 
@@ -178,6 +207,10 @@ public static class NotificationsConsumers
 
         registry.Register<ReviewSubmittedIntegrationEvent>(ReviewEventTypes.ReviewSubmitted, version: 1);
         registry.Register<ReviewRejectedIntegrationEvent>(ReviewEventTypes.ReviewRejected, version: 1);
+
+        registry.Register<AdWalletLowIntegrationEvent>(AdsEventTypes.AdWalletLow, version: 1);
+        registry.Register<CampaignBudgetExhaustedIntegrationEvent>(AdsEventTypes.CampaignBudgetExhausted, version: 1);
+        registry.Register<CouponExhaustedIntegrationEvent>(PricingEventTypes.CouponExhausted, version: 1);
 
         return registry;
     }

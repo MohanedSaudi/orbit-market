@@ -156,6 +156,9 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
+      "orbit.modules.ads.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.ordering.contracts": {
         "type": "Project"
       },

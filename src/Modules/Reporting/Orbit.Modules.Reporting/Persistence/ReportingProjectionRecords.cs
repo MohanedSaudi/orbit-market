@@ -70,6 +70,33 @@ internal sealed class DailyReviewSummaryRecord
     public DateTimeOffset LastProjectedAt { get; set; }
 }
 
+internal sealed class DailyAdCampaignMetricsRecord
+{
+    public DateOnly MetricDate { get; set; }
+    public Guid StoreId { get; set; }
+    public Guid CampaignId { get; set; }
+    public string CurrencyCode { get; set; } = string.Empty;
+    public int ChargedClickCount { get; set; }
+    public int InvalidClickCount { get; set; }
+    public long SpendMinorUnits { get; set; }
+    public long AttributedRevenueMinorUnits { get; set; }
+    public int ActivationCount { get; set; }
+    public int PauseCount { get; set; }
+    public int BudgetExhaustedCount { get; set; }
+    public string? LastStatus { get; set; }
+    public string? LastPauseReason { get; set; }
+    public string? LastInvalidReason { get; set; }
+    public DateTimeOffset LastProjectedAt { get; set; }
+}
+
+internal sealed class DailyAdPlacementExpiryRecord
+{
+    public DateOnly MetricDate { get; set; }
+    public Guid StoreId { get; set; }
+    public int ExpiredCount { get; set; }
+    public DateTimeOffset LastProjectedAt { get; set; }
+}
+
 internal sealed class DailyVendorSalesRecordConfiguration : IEntityTypeConfiguration<DailyVendorSalesRecord>
 {
     public void Configure(EntityTypeBuilder<DailyVendorSalesRecord> builder)
@@ -172,6 +199,45 @@ internal sealed class DailyReviewSummaryRecordConfiguration : IEntityTypeConfigu
         builder.Property(x => x.StoreId).HasColumnName("store_id");
         builder.Property(x => x.PublishedCount).HasColumnName("published_count").HasDefaultValue(0);
         builder.Property(x => x.RatingSum).HasColumnName("rating_sum").HasDefaultValue(0);
+        builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
+    }
+}
+
+internal sealed class DailyAdCampaignMetricsRecordConfiguration : IEntityTypeConfiguration<DailyAdCampaignMetricsRecord>
+{
+    public void Configure(EntityTypeBuilder<DailyAdCampaignMetricsRecord> builder)
+    {
+        builder.ToTable("daily_ad_campaign_metrics", ReportingDbContext.SchemaName);
+        builder.HasKey(x => new { x.MetricDate, x.StoreId, x.CampaignId });
+
+        builder.Property(x => x.MetricDate).HasColumnName("metric_date").HasColumnType("date");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.CampaignId).HasColumnName("campaign_id");
+        builder.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired().HasDefaultValue(string.Empty);
+        builder.Property(x => x.ChargedClickCount).HasColumnName("charged_click_count").HasDefaultValue(0);
+        builder.Property(x => x.InvalidClickCount).HasColumnName("invalid_click_count").HasDefaultValue(0);
+        builder.Property(x => x.SpendMinorUnits).HasColumnName("spend_minor_units").HasDefaultValue(0L);
+        builder.Property(x => x.AttributedRevenueMinorUnits).HasColumnName("attributed_revenue_minor_units").HasDefaultValue(0L);
+        builder.Property(x => x.ActivationCount).HasColumnName("activation_count").HasDefaultValue(0);
+        builder.Property(x => x.PauseCount).HasColumnName("pause_count").HasDefaultValue(0);
+        builder.Property(x => x.BudgetExhaustedCount).HasColumnName("budget_exhausted_count").HasDefaultValue(0);
+        builder.Property(x => x.LastStatus).HasColumnName("last_status").HasMaxLength(32);
+        builder.Property(x => x.LastPauseReason).HasColumnName("last_pause_reason").HasMaxLength(256);
+        builder.Property(x => x.LastInvalidReason).HasColumnName("last_invalid_reason").HasMaxLength(256);
+        builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
+    }
+}
+
+internal sealed class DailyAdPlacementExpiryRecordConfiguration : IEntityTypeConfiguration<DailyAdPlacementExpiryRecord>
+{
+    public void Configure(EntityTypeBuilder<DailyAdPlacementExpiryRecord> builder)
+    {
+        builder.ToTable("daily_ad_placement_expiries", ReportingDbContext.SchemaName);
+        builder.HasKey(x => new { x.MetricDate, x.StoreId });
+
+        builder.Property(x => x.MetricDate).HasColumnName("metric_date").HasColumnType("date");
+        builder.Property(x => x.StoreId).HasColumnName("store_id");
+        builder.Property(x => x.ExpiredCount).HasColumnName("expired_count").HasDefaultValue(0);
         builder.Property(x => x.LastProjectedAt).HasColumnName("last_projected_at").HasColumnType("timestamp with time zone");
     }
 }

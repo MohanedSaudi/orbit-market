@@ -29,6 +29,10 @@ internal sealed class ReportingDbContext(
 
     public DbSet<DailyReviewSummaryRecord> DailyReviewSummaries => Set<DailyReviewSummaryRecord>();
 
+    public DbSet<DailyAdCampaignMetricsRecord> DailyAdCampaignMetrics => Set<DailyAdCampaignMetricsRecord>();
+
+    public DbSet<DailyAdPlacementExpiryRecord> DailyAdPlacementExpiries => Set<DailyAdPlacementExpiryRecord>();
+
     protected override void ConfigureModuleModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
