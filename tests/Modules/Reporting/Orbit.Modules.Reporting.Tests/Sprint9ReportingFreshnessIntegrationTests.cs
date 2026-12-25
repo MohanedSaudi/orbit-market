@@ -22,6 +22,7 @@ using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
 using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
