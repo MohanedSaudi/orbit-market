@@ -9,6 +9,7 @@ using Npgsql;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Publisher;
+using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
@@ -61,7 +62,7 @@ public sealed class ReportingRabbitMqIntegrationTests
 
         RabbitMqTopologyInitializer topology = sp.GetRequiredService<RabbitMqTopologyInitializer>();
         await topology.InitializeAsync(
-            publisherModules: ["ordering", "payments", "pricing", "reviews"],
+            publisherModules: ["ordering", "payments", "pricing", "reviews", "ads"],
             consumerQueues:
             [
                 new ConsumerQueueTopology(
@@ -93,6 +94,17 @@ public sealed class ReportingRabbitMqIntegrationTests
                     ReportingConsumers.ReviewsQueueName,
                     [
                         ReviewEventTypes.ReviewPublished,
+                    ]),
+                new ConsumerQueueTopology(
+                    "ads",
+                    ReportingConsumers.AdsQueueName,
+                    [
+                        AdsEventTypes.AdClickCharged,
+                        AdsEventTypes.InvalidClickDiscarded,
+                        AdsEventTypes.CampaignActivated,
+                        AdsEventTypes.CampaignPaused,
+                        AdsEventTypes.CampaignBudgetExhausted,
+                        AdsEventTypes.PlacementExpired,
                     ]),
             ],
             ct);
