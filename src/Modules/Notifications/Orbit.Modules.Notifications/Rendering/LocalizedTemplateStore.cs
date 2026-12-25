@@ -33,6 +33,9 @@ internal static class TemplateKeys
     public const string ReviewRejected = "review.rejected";
     public const string PayoutSent = "payments.payout_sent";
     public const string PayoutFailed = "payments.payout_failed";
+    public const string AdWalletLow = "ads.wallet_low";
+    public const string CampaignBudgetExhausted = "ads.campaign_budget_exhausted";
+    public const string CouponExhausted = "pricing.coupon_exhausted";
 }
 
 internal sealed record NotificationTemplateDefinition(
@@ -294,6 +297,36 @@ internal sealed class LocalizedTemplateStore(NotificationsDbContext? dbContext =
                 "ar",
                 "فشل تحويل مستحقات {{storeName}}",
                 "<p>فشل تحويل مبلغ <strong>{{amount}} {{currency}}</strong> لمتجر <strong>{{storeName}}</strong>: {{reason}}.</p>"),
+            [(TemplateKeys.AdWalletLow, "en")] = new(
+                TemplateKeys.AdWalletLow,
+                "en",
+                "Low ad wallet balance for {{storeName}}",
+                "<p>Ad wallet <strong>{{walletId}}</strong> for <strong>{{storeName}}</strong> is at <strong>{{balance}} {{currency}}</strong> (threshold: {{threshold}} {{currency}}). Top up soon to keep campaigns running.</p>"),
+            [(TemplateKeys.AdWalletLow, "ar")] = new(
+                TemplateKeys.AdWalletLow,
+                "ar",
+                "تنبيه انخفاض رصيد محفظة الإعلانات لمتجر {{storeName}}",
+                "<p>انخفض رصيد محفظة الإعلانات <strong>{{walletId}}</strong> لمتجر <strong>{{storeName}}</strong> إلى <strong>{{balance}} {{currency}}</strong> (الحد الأدنى: {{threshold}} {{currency}}). يرجى الشحن لاستمرار الحملات.</p>"),
+            [(TemplateKeys.CampaignBudgetExhausted, "en")] = new(
+                TemplateKeys.CampaignBudgetExhausted,
+                "en",
+                "Daily budget exhausted for campaign {{campaignId}}",
+                "<p>Campaign <strong>{{campaignId}}</strong> for <strong>{{storeName}}</strong> reached its daily budget of <strong>{{dailyLimit}} {{currency}}</strong> on {{budgetDate}} and stopped serving until reset.</p>"),
+            [(TemplateKeys.CampaignBudgetExhausted, "ar")] = new(
+                TemplateKeys.CampaignBudgetExhausted,
+                "ar",
+                "نفاد الميزانية اليومية للحملة {{campaignId}}",
+                "<p>وصلت الحملة <strong>{{campaignId}}</strong> لمتجر <strong>{{storeName}}</strong> إلى حد الميزانية اليومية <strong>{{dailyLimit}} {{currency}}</strong> بتاريخ {{budgetDate}} وتوقفت مؤقتاً حتى التحديث.</p>"),
+            [(TemplateKeys.CouponExhausted, "en")] = new(
+                TemplateKeys.CouponExhausted,
+                "en",
+                "Coupon {{couponCode}} reached its usage limit",
+                "<p>Coupon <strong>{{couponCode}}</strong> for <strong>{{storeName}}</strong> reached its cap ({{usedCount}}/{{globalCap}} redemptions).</p>"),
+            [(TemplateKeys.CouponExhausted, "ar")] = new(
+                TemplateKeys.CouponExhausted,
+                "ar",
+                "نفاد الحد الأقصى لاستخدام الكوبون {{couponCode}}",
+                "<p>وصل الكوبون <strong>{{couponCode}}</strong> لمتجر <strong>{{storeName}}</strong> إلى حده الأقصى ({{usedCount}}/{{globalCap}} استخدام).</p>"),
         }.ToFrozenDictionary();
 
     public async Task<Result<NotificationTemplateDefinition>> ResolveAsync(

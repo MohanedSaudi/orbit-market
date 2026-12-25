@@ -422,6 +422,9 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
+      "orbit.modules.ads.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.ordering.contracts": {
         "type": "Project"
       },
@@ -440,6 +443,7 @@
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
           "Orbit.BuildingBlocks.Presentation": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
           "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
           "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",

@@ -70,6 +70,10 @@ public static class ReportingModule
         services.AddScoped<IDailyPromoRedemptionReader>(sp => sp.GetRequiredService<DailyPromoRedemptionProjection>());
         services.AddScoped<DailyReviewSummaryProjection>();
         services.AddScoped<IDailyReviewSummaryReader>(sp => sp.GetRequiredService<DailyReviewSummaryProjection>());
+        services.AddScoped<DailyAdCampaignMetricsProjection>();
+        services.AddScoped<IDailyAdCampaignMetricsReader>(sp => sp.GetRequiredService<DailyAdCampaignMetricsProjection>());
+        services.AddScoped<DailyAdPlacementExpiryProjection>();
+        services.AddScoped<IDailyAdPlacementExpiryReader>(sp => sp.GetRequiredService<DailyAdPlacementExpiryProjection>());
 
         services.AddSingleton<CsvExporter>();
         services.AddSingleton<XlsxExporter>();
