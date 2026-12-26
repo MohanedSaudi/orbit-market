@@ -146,6 +146,37 @@ namespace Orbit.Modules.Reporting.Persistence.Migrations
                 b.HasKey("MetricDate", "StoreId");
                 b.ToTable("daily_review_summaries", "reporting");
             });
+
+            modelBuilder.Entity("Orbit.Modules.Reporting.Persistence.DailyAdCampaignMetricsRecord", b =>
+            {
+                b.Property<DateOnly>("MetricDate").HasColumnType("date").HasColumnName("metric_date");
+                b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                b.Property<Guid>("CampaignId").HasColumnType("uuid").HasColumnName("campaign_id");
+                b.Property<int>("ActivationCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("activation_count");
+                b.Property<long>("AttributedRevenueMinorUnits").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("attributed_revenue_minor_units");
+                b.Property<int>("BudgetExhaustedCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("budget_exhausted_count");
+                b.Property<int>("ChargedClickCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("charged_click_count");
+                b.Property<string>("CurrencyCode").IsRequired().ValueGeneratedOnAdd().HasMaxLength(3).HasColumnType("character varying(3)").HasDefaultValue("").HasColumnName("currency_code");
+                b.Property<int>("InvalidClickCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("invalid_click_count");
+                b.Property<string>("LastInvalidReason").HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("last_invalid_reason");
+                b.Property<string>("LastPauseReason").HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("last_pause_reason");
+                b.Property<DateTimeOffset>("LastProjectedAt").HasColumnType("timestamp with time zone").HasColumnName("last_projected_at");
+                b.Property<string>("LastStatus").HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("last_status");
+                b.Property<int>("PauseCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("pause_count");
+                b.Property<long>("SpendMinorUnits").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("spend_minor_units");
+                b.HasKey("MetricDate", "StoreId", "CampaignId");
+                b.ToTable("daily_ad_campaign_metrics", "reporting");
+            });
+
+            modelBuilder.Entity("Orbit.Modules.Reporting.Persistence.DailyAdPlacementExpiryRecord", b =>
+            {
+                b.Property<DateOnly>("MetricDate").HasColumnType("date").HasColumnName("metric_date");
+                b.Property<Guid>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
+                b.Property<int>("ExpiredCount").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(0).HasColumnName("expired_count");
+                b.Property<DateTimeOffset>("LastProjectedAt").HasColumnType("timestamp with time zone").HasColumnName("last_projected_at");
+                b.HasKey("MetricDate", "StoreId");
+                b.ToTable("daily_ad_placement_expiries", "reporting");
+            });
 #pragma warning restore 612, 618
         }
     }

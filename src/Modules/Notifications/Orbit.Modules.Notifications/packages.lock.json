@@ -315,6 +315,9 @@
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
+      "orbit.modules.ads.contracts": {
+        "type": "Project"
+      },
       "orbit.modules.identity.contracts": {
         "type": "Project"
       },
@@ -328,6 +331,9 @@
         "type": "Project"
       },
       "orbit.modules.payments.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.pricing.contracts": {
         "type": "Project"
       },
       "orbit.modules.reviews.contracts": {

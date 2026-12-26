@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
@@ -18,6 +19,7 @@ public static class ReportingConsumers
     public const string PaymentsQueueName = "reporting.on-payments";
     public const string PricingQueueName = "reporting.on-pricing";
     public const string ReviewsQueueName = "reporting.on-reviews";
+    public const string AdsQueueName = "reporting.on-ads";
 
     public static IServiceCollection AddReportingConsumers(this IServiceCollection services)
     {
@@ -35,6 +37,13 @@ public static class ReportingConsumers
 
         services.AddScoped<IIntegrationEventHandler<CouponRedeemedIntegrationEvent>, OnCouponRedeemedHandler>();
         services.AddScoped<IIntegrationEventHandler<ReviewPublishedIntegrationEvent>, OnReviewPublishedHandler>();
+
+        services.AddScoped<IIntegrationEventHandler<AdClickChargedIntegrationEvent>, OnAdClickChargedHandler>();
+        services.AddScoped<IIntegrationEventHandler<InvalidClickDiscardedIntegrationEvent>, OnInvalidClickDiscardedHandler>();
+        services.AddScoped<IIntegrationEventHandler<CampaignActivatedIntegrationEvent>, OnCampaignActivatedHandler>();
+        services.AddScoped<IIntegrationEventHandler<CampaignPausedIntegrationEvent>, OnCampaignPausedHandler>();
+        services.AddScoped<IIntegrationEventHandler<CampaignBudgetExhaustedIntegrationEvent>, OnCampaignBudgetExhaustedHandler>();
+        services.AddScoped<IIntegrationEventHandler<PlacementExpiredIntegrationEvent>, OnPlacementExpiredHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
             queueName: OrderingQueueName,
@@ -82,6 +91,21 @@ public static class ReportingConsumers
                 ReviewEventTypes.ReviewPublished,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForDapper(
+            queueName: AdsQueueName,
+            consumerModule: ModuleName,
+            schema: ReportingDbContext.SchemaName,
+            publisherModule: "ads",
+            routingKeys:
+            [
+                AdsEventTypes.AdClickCharged,
+                AdsEventTypes.InvalidClickDiscarded,
+                AdsEventTypes.CampaignActivated,
+                AdsEventTypes.CampaignPaused,
+                AdsEventTypes.CampaignBudgetExhausted,
+                AdsEventTypes.PlacementExpired,
+            ]));
+
         return services;
     }
 
@@ -102,6 +126,13 @@ public static class ReportingConsumers
 
         registry.Register<CouponRedeemedIntegrationEvent>(PricingEventTypes.CouponRedeemed, version: 1);
         registry.Register<ReviewPublishedIntegrationEvent>(ReviewEventTypes.ReviewPublished, version: 1);
+
+        registry.Register<AdClickChargedIntegrationEvent>(AdsEventTypes.AdClickCharged, version: 1);
+        registry.Register<InvalidClickDiscardedIntegrationEvent>(AdsEventTypes.InvalidClickDiscarded, version: 1);
+        registry.Register<CampaignActivatedIntegrationEvent>(AdsEventTypes.CampaignActivated, version: 1);
+        registry.Register<CampaignPausedIntegrationEvent>(AdsEventTypes.CampaignPaused, version: 1);
+        registry.Register<CampaignBudgetExhaustedIntegrationEvent>(AdsEventTypes.CampaignBudgetExhausted, version: 1);
+        registry.Register<PlacementExpiredIntegrationEvent>(AdsEventTypes.PlacementExpired, version: 1);
 
         return registry;
     }
