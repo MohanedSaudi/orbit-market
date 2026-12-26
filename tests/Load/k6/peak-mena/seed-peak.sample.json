@@ -1,0 +1,17 @@
+{
+  "datasetVersion": "r2-peak-mena-v1",
+  "categoryIds": ["01960000-0000-7000-8000-000000000101", "01960000-0000-7000-8000-000000000102"],
+  "listingIds": ["01960000-0000-7000-8000-000000001001", "01960000-0000-7000-8000-000000001002"],
+  "arabicQueries": ["هاتف ذكي", "أحمد", "مكتبة", "قهوة عربية"],
+  "englishQueries": ["smartphone", "headphones", "coffee"],
+  "flashSale": { "skuId": "01960000-0000-7000-8000-000000002099", "storeId": "01960000-0000-7000-8000-000000003001" },
+  "adStores": [{ "storeId": "01960000-0000-7000-8000-000000003001", "bearerToken": null }],
+  "multiVendorSkus": [
+    { "skuId": "01960000-0000-7000-8000-000000002001", "storeId": "01960000-0000-7000-8000-000000003001" },
+    { "skuId": "01960000-0000-7000-8000-000000002002", "storeId": "01960000-0000-7000-8000-000000003002" }
+  ],
+  "buyers": [
+    { "displayName": "Cairo Peak Buyer 1", "phone": "+201001234501", "bearerToken": null },
+    { "displayName": "Giza Peak Buyer 2", "phone": "+201001234502", "bearerToken": null }
+  ]
+}
