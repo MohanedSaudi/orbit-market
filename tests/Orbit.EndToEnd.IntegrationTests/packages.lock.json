@@ -492,11 +492,74 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
+      "orbit.modules.ads.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.ads.contracts": {
         "type": "Project"
       },
+      "orbit.modules.ads.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.ads.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Dapper": "[2.1.100, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.catalog.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.catalog.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.catalog.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.catalog.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Application": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )"
+        }
       },
       "orbit.modules.fulfillment.application": {
         "type": "Project",
@@ -541,7 +604,8 @@
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.identity.contracts": {
@@ -562,6 +626,7 @@
           "Orbit.Modules.Identity.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
@@ -809,6 +874,7 @@
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
         }
@@ -827,6 +893,7 @@
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Application": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
@@ -853,7 +920,11 @@
           "Hangfire.Core": "[1.8.25, )",
           "Hangfire.PostgreSql": "[1.20.13, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Notifications": "[1.0.0, )",
           "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Payments.Infrastructure": "[1.0.0, )",
