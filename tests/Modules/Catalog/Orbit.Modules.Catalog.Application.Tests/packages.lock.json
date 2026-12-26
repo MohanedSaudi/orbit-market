@@ -332,6 +332,7 @@
           "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
@@ -352,7 +353,8 @@
           "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Catalog.Domain": "[1.0.0, )"
+          "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.catalog.presentation": {
@@ -368,6 +370,9 @@
         "type": "Project"
       },
       "orbit.modules.pricing.contracts": {
+        "type": "Project"
+      },
+      "orbit.modules.reviews.contracts": {
         "type": "Project"
       },
       "orbit.modules.vendors.contracts": {

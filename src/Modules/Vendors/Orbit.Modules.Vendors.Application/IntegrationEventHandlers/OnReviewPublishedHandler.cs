@@ -3,32 +3,23 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Application.Observability;
 using Orbit.Modules.Vendors.Application.Tiers;
 using Orbit.Modules.Vendors.Domain.Stores;
 
 namespace Orbit.Modules.Vendors.Application.IntegrationEventHandlers;
 
-/// <summary>
-/// Vendors-local deserialization contract for <c>reviews.review-published</c> until <c>Orbit.Modules.Reviews.Contracts</c> ships.
-/// </summary>
-internal sealed record ReviewPublishedEventPayload(
-    Guid EventId,
-    DateTimeOffset OccurredAt,
-    Guid ReviewId,
-    Guid StoreId,
-    int Rating);
-
 internal sealed class OnReviewPublishedHandler(
     IVendorMetricEventStore metricStore,
-    ILogger<OnReviewPublishedHandler> logger) : IIntegrationEventHandler<ReviewPublishedEventPayload>
+    ILogger<OnReviewPublishedHandler> logger) : IIntegrationEventHandler<ReviewPublishedIntegrationEvent>
 {
-    public const string EventType = "reviews.review-published";
+    public const string EventType = ReviewEventTypes.ReviewPublished;
 
-    public async Task HandleAsync(ConsumeContext<ReviewPublishedEventPayload> context, CancellationToken cancellationToken)
+    public async Task HandleAsync(ConsumeContext<ReviewPublishedIntegrationEvent> context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ReviewPublishedEventPayload msg = context.Message;
+        ReviewPublishedIntegrationEvent msg = context.Message;
         using Activity? activity = VendorsTelemetry.ActivitySource.StartActivity("vendors.on_review_published");
         activity?.SetTag("orbit.vendors.store_id", msg.StoreId);
 

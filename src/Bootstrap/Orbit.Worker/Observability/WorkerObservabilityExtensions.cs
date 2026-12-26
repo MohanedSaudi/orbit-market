@@ -90,7 +90,7 @@ internal sealed class OutboxLagMonitor(
         }
     }
 
-    private async Task SampleAllAsync(CancellationToken cancellationToken)
+    internal async Task SampleAllAsync(CancellationToken cancellationToken)
     {
         DateTimeOffset now = timeProvider.GetUtcNow();
         foreach (OutboxSchemaRegistration registration in _registrations)
@@ -105,7 +105,8 @@ internal sealed class OutboxLagMonitor(
                     SELECT COUNT(*)::bigint AS PendingCount,
                            MIN(occurred_at) AS OldestOccurredAt
                     FROM "{registration.Schema}".outbox_messages
-                    WHERE processed_at IS NULL;
+                    WHERE processed_at IS NULL
+                      AND quarantined_at IS NULL;
                     """;
 
                 OutboxLagRow row = await connection.QuerySingleAsync<OutboxLagRow>(

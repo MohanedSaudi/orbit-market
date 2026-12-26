@@ -1,14 +1,17 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
+  InjectionToken,
   OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { BrowserNavigationService } from '@orbit-web/shared/auth';
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { finalize } from 'rxjs';
@@ -44,6 +47,36 @@ import {
 } from './ads.models';
 import { AdsTranslationKey, translateAds } from './ads.translations';
 
+export const ORBIT_WINDOW_NAVIGATOR = new InjectionToken<(url: string) => void>(
+  'ORBIT_WINDOW_NAVIGATOR',
+  {
+    providedIn: 'root',
+    factory: () => {
+      const navigation = inject(BrowserNavigationService);
+      const doc = inject(DOCUMENT);
+      return (url: string) => {
+        const userAgent = doc.defaultView?.navigator?.userAgent ?? '';
+        if (userAgent.toLowerCase().includes('jsdom')) {
+          return;
+        }
+        navigation.navigateExternal(url);
+      };
+    },
+  },
+);
+
+function isSafeRedirectUrl(raw: string | null | undefined): raw is string {
+  if (!raw) {
+    return false;
+  }
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'orbit-ads-manager',
   standalone: true,
@@ -60,6 +93,7 @@ export class AdsManagerComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly localeService = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly windowNavigator = inject(ORBIT_WINDOW_NAVIGATOR);
 
   readonly locale = this.localeService.locale;
   readonly isRtl = this.localeService.isRtl;
@@ -72,6 +106,7 @@ export class AdsManagerComponent implements OnInit {
   readonly busy = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly statusMessage = signal<string | null>(null);
+  readonly pendingRedirectUrl = signal<string | null>(null);
 
   readonly wallet = signal<AdWalletDto | null>(null);
   readonly ledgerEntries = signal<readonly WalletEntryDto[]>([]);
@@ -286,9 +321,14 @@ export class AdsManagerComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.topUpAmount.set('');
           this.statusMessage.set(this.t('ads.topUpSuccess'));
+          if (isSafeRedirectUrl(res.redirectUrl)) {
+            const safeUrl = res.redirectUrl.trim();
+            this.pendingRedirectUrl.set(safeUrl);
+            this.windowNavigator(safeUrl);
+          }
         },
         error: (err: unknown) => this.handleError(err),
       });
@@ -685,6 +725,7 @@ export class AdsManagerComponent implements OnInit {
   private clearFeedback(): void {
     this.errorMessage.set(null);
     this.statusMessage.set(null);
+    this.pendingRedirectUrl.set(null);
   }
 
   private handleError(err: unknown): void {

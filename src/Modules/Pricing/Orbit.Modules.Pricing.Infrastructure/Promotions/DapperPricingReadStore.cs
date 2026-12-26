@@ -127,23 +127,25 @@ internal sealed class DapperPricingReadStore(IDbConnectionFactory connectionFact
             """;
 
         await using DbConnection connection = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
-        IEnumerable<PlatformCampaignDto> rows = await connection.QueryAsync<PlatformCampaignDto>(
+        IEnumerable<PlatformCampaignRow> rows = await connection.QueryAsync<PlatformCampaignRow>(
             new CommandDefinition(
                 sql,
                 new { ActiveOnly = activeOnly, Limit = limit },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-        return [.. rows];
+        return [.. rows.Select(static r => r.ToDto())];
     }
 
     public async Task<CouponDto?> GetCouponByIdAsync(Guid couponId, CancellationToken cancellationToken)
     {
         await using DbConnection connection = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return await connection.QuerySingleOrDefaultAsync<CouponDto>(
+        CouponRow? row = await connection.QuerySingleOrDefaultAsync<CouponRow>(
             new CommandDefinition(
                 $"{SelectCouponColumns} WHERE id = @CouponId;",
                 new { CouponId = couponId },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        return row?.ToDto();
     }
 
     public async Task<IReadOnlyList<CouponDto>> ListCouponsAsync(
@@ -160,13 +162,13 @@ internal sealed class DapperPricingReadStore(IDbConnectionFactory connectionFact
             """;
 
         await using DbConnection connection = await connectionFactory.OpenReadConnectionAsync(cancellationToken).ConfigureAwait(false);
-        IEnumerable<CouponDto> rows = await connection.QueryAsync<CouponDto>(
+        IEnumerable<CouponRow> rows = await connection.QueryAsync<CouponRow>(
             new CommandDefinition(
                 sql,
                 new { StoreId = storeId, ActiveOnly = activeOnly, Limit = limit },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-        return [.. rows];
+        return [.. rows.Select(static r => r.ToDto())];
     }
 
     private static PromotionDto MapPromotion(PromotionRow row)
@@ -235,5 +237,73 @@ internal sealed class DapperPricingReadStore(IDbConnectionFactory connectionFact
         public string? RuleTargetSkuIdsJson { get; init; }
         public DateTimeOffset CreatedAt { get; init; }
         public DateTimeOffset UpdatedAt { get; init; }
+    }
+
+    private sealed class PlatformCampaignRow
+    {
+        public Guid CampaignId { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public string? Description { get; init; }
+        public DateTimeOffset StartsAt { get; init; }
+        public DateTimeOffset EndsAt { get; init; }
+        public bool IsActive { get; init; }
+        public string Funding { get; init; } = string.Empty;
+        public DateTimeOffset CreatedAt { get; init; }
+        public DateTimeOffset UpdatedAt { get; init; }
+
+        public PlatformCampaignDto ToDto() => new(
+            CampaignId,
+            Name,
+            Description,
+            StartsAt,
+            EndsAt,
+            IsActive,
+            Funding,
+            CreatedAt,
+            UpdatedAt);
+    }
+
+    private sealed class CouponRow
+    {
+        public Guid CouponId { get; init; }
+        public Guid StoreId { get; init; }
+        public string Code { get; init; } = string.Empty;
+        public string DiscountKind { get; init; } = string.Empty;
+        public decimal Percentage { get; init; }
+        public long? FixedAmountMinorUnits { get; init; }
+        public long? MaxDiscountMinorUnits { get; init; }
+        public long? MinimumBasketMinorUnits { get; init; }
+        public string CurrencyCode { get; init; } = string.Empty;
+        public int? GlobalCap { get; init; }
+        public int PerUserLimit { get; init; }
+        public int UsedCount { get; init; }
+        public DateTimeOffset StartsAt { get; init; }
+        public DateTimeOffset EndsAt { get; init; }
+        public bool IsStackable { get; init; }
+        public bool AllowFlashSaleItems { get; init; }
+        public bool IsActive { get; init; }
+        public DateTimeOffset CreatedAt { get; init; }
+        public DateTimeOffset UpdatedAt { get; init; }
+
+        public CouponDto ToDto() => new(
+            CouponId,
+            StoreId,
+            Code,
+            DiscountKind,
+            Percentage,
+            FixedAmountMinorUnits,
+            MaxDiscountMinorUnits,
+            MinimumBasketMinorUnits,
+            CurrencyCode,
+            GlobalCap,
+            PerUserLimit,
+            UsedCount,
+            StartsAt,
+            EndsAt,
+            IsStackable,
+            AllowFlashSaleItems,
+            IsActive,
+            CreatedAt,
+            UpdatedAt);
     }
 }

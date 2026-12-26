@@ -6,36 +6,25 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ads.Application.Abstractions;
 using Orbit.Modules.Ads.Domain.Wallet;
+using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Ads.Application.IntegrationEventHandlers;
-
-/// <summary>
-/// Ads-owned consumer contract matching the <c>payments.ad-top-up-paid</c> integration event schema.
-/// </summary>
-internal sealed record AdTopUpPaidMessage(
-    Guid EventId,
-    DateTimeOffset OccurredAt,
-    Guid TopUpId,
-    Guid StoreId,
-    long AmountMinorUnits,
-    string CurrencyCode,
-    Guid PaymentIntentId);
 
 internal sealed class OnAdTopUpPaidHandler(
     IAdWalletRepository walletRepository,
     TimeProvider timeProvider,
     ILogger<OnAdTopUpPaidHandler> logger)
-    : IIntegrationEventHandler<AdTopUpPaidMessage>
+    : IIntegrationEventHandler<AdTopUpPaidIntegrationEvent>
 {
-    public const string EventType = "payments.ad-top-up-paid";
+    public const string EventType = PaymentsEventTypes.AdTopUpPaid;
 
     public async Task HandleAsync(
-        ConsumeContext<AdTopUpPaidMessage> context,
+        ConsumeContext<AdTopUpPaidIntegrationEvent> context,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        AdTopUpPaidMessage message = context.Message;
+        AdTopUpPaidIntegrationEvent message = context.Message;
         using Activity? activity = AdsTelemetry.ActivitySource.StartActivity("ads.wallet.on_ad_top_up_paid");
         activity?.SetTag("orbit.ads.event_id", context.EventId);
         activity?.SetTag("orbit.ads.store_id", message.StoreId);

@@ -61,6 +61,33 @@ public sealed class CourierGatewayTests
         Assert.NotEqual(first.Value.TrackingNumber, second.Value.TrackingNumber);
     }
 
+    [Theory]
+    [InlineData("BOSTA", "BST-", "BST-RET-")]
+    [InlineData("ARAMEX", "ARX-", "ARX-RET-")]
+    public async Task CreateShipmentAsync_StubMode_OutboundAndReturnForSameSubOrder_ProduceDistinctTrackingNumbersAndExternalIds(
+        string carrierCode,
+        string expectedOutboundPrefix,
+        string expectedReturnPrefix)
+    {
+        CourierGatewayFactory factory = CreateFactory(new FulfillmentOptions { Mode = CourierGatewayMode.Stub });
+
+        Result<CourierBookingResult> outbound = await factory.CreateShipmentAsync(
+            BuildRequest(carrierCode: carrierCode, idempotencyKey: "idem-outbound", isReturn: false),
+            CancellationToken.None);
+        Result<CourierBookingResult> returnShipment = await factory.CreateShipmentAsync(
+            BuildRequest(carrierCode: carrierCode, idempotencyKey: "idem-return", isReturn: true),
+            CancellationToken.None);
+
+        Assert.True(outbound.IsSuccess);
+        Assert.True(returnShipment.IsSuccess);
+        Assert.StartsWith(expectedOutboundPrefix, outbound.Value.TrackingNumber, StringComparison.Ordinal);
+        Assert.StartsWith(expectedReturnPrefix, returnShipment.Value.TrackingNumber, StringComparison.Ordinal);
+        Assert.NotEqual(outbound.Value.TrackingNumber, returnShipment.Value.TrackingNumber);
+        Assert.NotEqual(outbound.Value.ExternalShipmentId, returnShipment.Value.ExternalShipmentId);
+        Assert.True(TrackingNumber.Create(outbound.Value.CarrierCode, outbound.Value.TrackingNumber).IsSuccess);
+        Assert.True(TrackingNumber.Create(returnShipment.Value.CarrierCode, returnShipment.Value.TrackingNumber).IsSuccess);
+    }
+
     [Fact]
     public async Task CreateShipmentAsync_BostaSandbox_SendsAuthAndIdempotencyKeyAndMapsResponse()
     {
@@ -230,14 +257,16 @@ public sealed class CourierGatewayTests
         string? carrierCode = "BOSTA",
         string? manualTrackingNumber = null,
         string idempotencyKey = "idem-suborder-1",
-        Guid? subOrderId = null) =>
+        Guid? subOrderId = null,
+        bool isReturn = false) =>
         new(
             subOrderId ?? SubOrderId,
             StoreId,
             carrierCode,
             new CourierAddress("Mona Hassan", "+201001234567", "15 Tahrir St", null, "Cairo", "EG-C", "11511", "EG"),
             idempotencyKey,
-            manualTrackingNumber);
+            manualTrackingNumber,
+            isReturn);
 
     private static CourierGatewayFactory CreateFactory(
         FulfillmentOptions options,

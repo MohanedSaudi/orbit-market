@@ -44,13 +44,43 @@ internal sealed class DapperDamagedStockReadRepository(
             .OpenReadConnectionAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        IEnumerable<DamagedStockItemDto> rows = await connection
-            .QueryAsync<DamagedStockItemDto>(new CommandDefinition(
+        IEnumerable<DamagedStockRow> rows = await connection
+            .QueryAsync<DamagedStockRow>(new CommandDefinition(
                 ListByStoreSql,
                 new { StoreId = storeId, Limit = limit },
                 cancellationToken: cancellationToken))
             .ConfigureAwait(false);
 
-        return [.. rows];
+        return [.. rows.Select(static r => r.ToDto())];
+    }
+
+    private sealed class DamagedStockRow
+    {
+        public Guid DamagedStockEntryId { get; init; }
+        public Guid InspectionResultId { get; init; }
+        public Guid StockItemId { get; init; }
+        public Guid StoreId { get; init; }
+        public Guid SkuId { get; init; }
+        public Guid WarehouseId { get; init; }
+        public Guid SubOrderId { get; init; }
+        public Guid ShipmentId { get; init; }
+        public int Quantity { get; init; }
+        public string? Notes { get; init; }
+        public Guid RecordedByUserId { get; init; }
+        public DateTimeOffset RecordedAt { get; init; }
+
+        public DamagedStockItemDto ToDto() => new(
+            DamagedStockEntryId,
+            InspectionResultId,
+            StockItemId,
+            StoreId,
+            SkuId,
+            WarehouseId,
+            SubOrderId,
+            ShipmentId,
+            Quantity,
+            Notes,
+            RecordedByUserId,
+            RecordedAt);
     }
 }

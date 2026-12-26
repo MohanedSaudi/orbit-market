@@ -148,7 +148,7 @@ describe('Promotions, Coupons & Campaigns Builders', () => {
       expect(emittedId).toBe('promo-100');
     });
 
-    it('renders ProblemDetails inline errors for PlatformSubsidyNotPermitted and UnauthorizedSkuScope', () => {
+    it('renders ProblemDetails inline errors for Pricing.Promotion.PlatformSubsidyNotPermitted and Pricing.Promotion.UnauthorizedSkuScope', () => {
       localeService.setLocale('en');
       component.name.set('Summer Sale');
       component.discountKind.set('Percentage');
@@ -163,7 +163,7 @@ describe('Promotions, Coupons & Campaigns Builders', () => {
         {
           title: 'Forbidden',
           status: 403,
-          code: 'UnauthorizedSkuScope',
+          code: 'Pricing.Promotion.UnauthorizedSkuScope',
           detail: 'SKU does not belong to store',
         },
         { status: 403, statusText: 'Forbidden' },
@@ -183,7 +183,7 @@ describe('Promotions, Coupons & Campaigns Builders', () => {
         {
           title: 'Forbidden',
           status: 403,
-          code: 'PlatformSubsidyNotPermitted',
+          code: 'Pricing.Promotion.PlatformSubsidyNotPermitted',
         },
         { status: 403, statusText: 'Forbidden' },
       );
@@ -274,7 +274,7 @@ describe('Promotions, Coupons & Campaigns Builders', () => {
       fixture.detectChanges();
     });
 
-    it('loads active campaigns, opts in via POST /opt-in, and handles CampaignWindowExceeded', () => {
+    it('loads active campaigns, opts in via POST /opt-in, and handles Pricing.Campaign.WindowExceeded', () => {
       localeService.setLocale('en');
       const listReq = httpTesting.expectOne(
         (r) =>
@@ -324,7 +324,7 @@ describe('Promotions, Coupons & Campaigns Builders', () => {
         {
           title: 'Bad Request',
           status: 400,
-          code: 'CampaignWindowExceeded',
+          code: 'Pricing.Campaign.WindowExceeded',
         },
         { status: 400, statusText: 'Bad Request' },
       );

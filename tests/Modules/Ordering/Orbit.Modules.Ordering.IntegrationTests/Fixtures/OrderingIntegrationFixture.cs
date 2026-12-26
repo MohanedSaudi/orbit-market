@@ -357,6 +357,8 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
 
     public ControllableVendorsApi VendorsApi { get; } = new();
 
+    public string ConnectionString { get; private set; } = string.Empty;
+
     public IServiceProvider Services => _serviceProvider!;
 
     public async ValueTask InitializeAsync()
@@ -369,6 +371,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
             MaxPoolSize = 50,
             Timeout = 30,
         }.ConnectionString;
+        ConnectionString = cs;
         _dataSource = NpgsqlDataSource.Create(cs);
 
         ServiceCollection services = new();

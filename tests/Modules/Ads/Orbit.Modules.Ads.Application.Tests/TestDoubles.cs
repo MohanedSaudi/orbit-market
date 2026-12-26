@@ -1,6 +1,8 @@
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ads.Application.Abstractions;
+using Orbit.Modules.Ads.Contracts.Dtos;
+using Orbit.Modules.Ads.Domain.Campaigns;
 using Orbit.Modules.Ads.Domain.Placements;
 using Orbit.Modules.Ads.Domain.Wallet;
 using Orbit.Modules.Vendors.Contracts;
@@ -169,4 +171,114 @@ internal sealed class FakeExpiredPlacementBatchClaimer(IReadOnlyList<PlacementBo
         ];
         return Task.FromResult(eligible);
     }
+}
+
+internal sealed class InMemoryCampaignRepository : ICampaignRepository
+{
+    private readonly List<Campaign> _campaigns = [];
+
+    public IReadOnlyList<Campaign> Campaigns => _campaigns;
+
+    public Task<Campaign?> GetByIdAsync(CampaignId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_campaigns.FirstOrDefault(c => c.Id == id));
+
+    public Task<IReadOnlyList<Campaign>> GetActiveByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Campaign>>(
+        [
+            .. _campaigns.Where(c => c.StoreId == storeId
+                && (c.Status == CampaignStatus.Active || c.Status == CampaignStatus.BudgetExhausted)),
+        ]);
+
+    public Task<IReadOnlyList<Campaign>> GetActiveTargetingProductAsync(
+        Guid storeId,
+        Guid productId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Campaign>>(
+        [
+            .. _campaigns.Where(c => c.StoreId == storeId
+                && (c.Status == CampaignStatus.Active || c.Status == CampaignStatus.BudgetExhausted)
+                && c.Targeting.ProductIds.Contains(productId)),
+        ]);
+
+    public Task AddAsync(Campaign campaign, CancellationToken cancellationToken)
+    {
+        _campaigns.Add(campaign);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeAdsReadStore : IAdsReadStore
+{
+    public IReadOnlyList<AuctionCandidateRecord> AuctionCandidates { get; set; } = [];
+
+    public IReadOnlyList<PlacementBookingDto> ActivePlacements { get; set; } = [];
+
+    public IReadOnlyList<PlacementSlotDto> PlacementSlots { get; set; } = [];
+
+    public IReadOnlyList<PlacementBookingDto> CalendarBookings { get; set; } = [];
+
+    public AdWalletDto? Wallet { get; set; }
+
+    public IReadOnlyList<WalletEntryDto> WalletEntries { get; set; } = [];
+
+    public CampaignDto? Campaign { get; set; }
+
+    public IReadOnlyList<CampaignPerformanceDto> StoreCampaigns { get; set; } = [];
+
+    public int AuctionQueries { get; private set; }
+
+    public string? LastSlotCode { get; private set; }
+
+    public bool? LastActiveOnly { get; private set; }
+
+    public Task<IReadOnlyList<AuctionCandidateRecord>> GetActiveAuctionCandidatesAsync(
+        string? query,
+        Guid? categoryId,
+        DateTimeOffset asOf,
+        CancellationToken cancellationToken)
+    {
+        AuctionQueries++;
+        return Task.FromResult(AuctionCandidates);
+    }
+
+    public Task<IReadOnlyList<PlacementBookingDto>> GetActivePlacementsAsync(
+        string slotCode,
+        DateTimeOffset asOf,
+        CancellationToken cancellationToken)
+    {
+        LastSlotCode = slotCode;
+        return Task.FromResult(ActivePlacements);
+    }
+
+    public Task<IReadOnlyList<PlacementSlotDto>> GetPlacementSlotsAsync(
+        bool activeOnly,
+        CancellationToken cancellationToken)
+    {
+        LastActiveOnly = activeOnly;
+        return Task.FromResult(PlacementSlots);
+    }
+
+    public Task<IReadOnlyList<PlacementBookingDto>> GetPlacementCalendarAsync(
+        Guid slotId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(CalendarBookings);
+
+    public Task<AdWalletDto?> GetWalletByStoreIdAsync(Guid storeId, CancellationToken cancellationToken) =>
+        Task.FromResult(Wallet);
+
+    public Task<IReadOnlyList<WalletEntryDto>> GetRecentWalletEntriesAsync(
+        Guid walletId,
+        int limit,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<WalletEntryDto>>([.. WalletEntries.Take(limit)]);
+
+    public Task<CampaignDto?> GetCampaignByIdAsync(Guid campaignId, CancellationToken cancellationToken) =>
+        Task.FromResult(Campaign);
+
+    public Task<IReadOnlyList<CampaignPerformanceDto>> GetStoreCampaignsAsync(
+        Guid storeId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(StoreCampaigns);
 }

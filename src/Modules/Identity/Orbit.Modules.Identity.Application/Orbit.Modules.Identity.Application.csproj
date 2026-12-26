@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Orbit.BuildingBlocks.Application\Orbit.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Identity.Contracts\Orbit.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\Orbit.Modules.Identity.Domain\Orbit.Modules.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

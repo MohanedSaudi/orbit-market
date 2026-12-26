@@ -6,6 +6,8 @@
     <p class="catalog-home__subtitle">{{ t('home.subtitle') }}</p>
   </header>
 
+  <orbit-ad-banner-slot [slotCode]="activeBannerSlot()" />
+
   <form
     class="catalog-search-form"
     role="search"
@@ -218,14 +220,23 @@
       <div class="listing-grid">
         @for (item of items(); track item.productId) {
           <article class="listing-card" data-testid="listing-card">
-            <orbit-listing-promo-badge
-              [promotion]="promotionForStore(item.storeId)"
-            />
+            <div class="listing-card__badges">
+              <orbit-listing-promo-badge
+                [promotion]="promotionForStore(item.storeId)"
+              />
+              @if (sponsoredSlotForProduct(item.productId); as sponsoredSlot) {
+                <orbit-sponsored-badge
+                  [slot]="sponsoredSlot"
+                  [isSponsored]="true"
+                />
+              }
+            </div>
             <h3 class="listing-card__title">
               <a
                 class="listing-card__link"
                 [routerLink]="['/listings', item.productId]"
                 [attr.data-testid]="'listing-link-' + item.productId"
+                (click)="onListingCardClick(item.productId)"
               >
                 {{ localizedTitle(item) }}
               </a>
@@ -259,6 +270,7 @@
             <a
               class="catalog-btn catalog-btn--secondary"
               [routerLink]="['/listings', item.productId]"
+              (click)="onListingCardClick(item.productId)"
             >
               {{ t('results.viewDetails') }}
             </a>

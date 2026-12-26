@@ -39,6 +39,7 @@ public static class VendorsEndpoints
         group.MapRemoveStaff();
         group.MapSuspendStore();
         group.MapReinstateStore();
+        group.MapGetVendorTierPlan();
         group.MapSubscribeProPlan();
 
         return group;

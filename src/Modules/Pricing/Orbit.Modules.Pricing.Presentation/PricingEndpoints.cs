@@ -11,6 +11,7 @@ namespace Orbit.Modules.Pricing.Presentation;
 public static class PricingPolicies
 {
     public const string Authenticated = "Pricing.Authenticated";
+    public const string PublicRead = "Pricing.PublicRead";
     public const string StoreMember = "Vendors.StoreMember";
     public const string AdminOnly = "Admin";
 }

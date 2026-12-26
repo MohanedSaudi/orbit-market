@@ -3,6 +3,9 @@ import { SupportedLocale } from '@orbit-web/shared/i18n';
 export type CatalogTranslationKey =
   | 'catalog.editorTitle'
   | 'catalog.editorSubtitle'
+  | 'catalog.storeIdLabel'
+  | 'catalog.storeIdPlaceholder'
+  | 'catalog.storeIdRequired'
   | 'catalog.statusLabel'
   | 'catalog.status.Draft'
   | 'catalog.status.Submitted'
@@ -46,6 +49,10 @@ const CATALOG_TRANSLATIONS: Record<
     'catalog.editorTitle': 'Product Draft & Variant Editor',
     'catalog.editorSubtitle':
       'Author bilingual product details, category attributes, and variants for moderation.',
+    'catalog.storeIdLabel': 'Store ID',
+    'catalog.storeIdPlaceholder': 'Enter your store ID (UUID)',
+    'catalog.storeIdRequired':
+      'Store ID is required before saving or submitting a new product.',
     'catalog.statusLabel': 'Status',
     'catalog.status.Draft': 'Draft',
     'catalog.status.Submitted': 'Submitted',
@@ -87,6 +94,9 @@ const CATALOG_TRANSLATIONS: Record<
     'catalog.editorTitle': 'محرر مسودة المنتج والمتغيرات',
     'catalog.editorSubtitle':
       'أدخل بيانات المنتج ثنائية اللغة وسمات الفئة والمتغيرات لإرسالها للمراجعة.',
+    'catalog.storeIdLabel': 'معرّف المتجر',
+    'catalog.storeIdPlaceholder': 'أدخل معرّف المتجر (UUID)',
+    'catalog.storeIdRequired': 'معرّف المتجر مطلوب قبل حفظ أو إرسال منتج جديد.',
     'catalog.statusLabel': 'الحالة',
     'catalog.status.Draft': 'مسودة',
     'catalog.status.Submitted': 'قيد المراجعة',

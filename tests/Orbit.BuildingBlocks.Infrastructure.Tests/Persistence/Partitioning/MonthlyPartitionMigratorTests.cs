@@ -136,6 +136,104 @@ public sealed class MonthlyPartitionMigratorTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ExpandCutoverContract_AcceptsAndRebindsCompositeInboundAndSelfReferencingForeignKeys()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string schema = $"part_cfk_{Guid.NewGuid():N}"[..17];
+
+        await using NpgsqlConnection conn = await postgres.OpenAdminConnectionAsync(ct);
+        await conn.ExecuteAsync(new CommandDefinition(
+            $"""
+            CREATE SCHEMA "{schema}";
+            CREATE TABLE "{schema}".journal_entries (
+                id uuid PRIMARY KEY,
+                posted_at timestamptz NOT NULL,
+                reversed_entry_id uuid NULL,
+                reversed_entry_posted_at timestamptz NULL,
+                CONSTRAINT ak_je_posted_at_id UNIQUE (posted_at, id),
+                CONSTRAINT ck_je_rev_pair CHECK ((reversed_entry_id IS NULL) = (reversed_entry_posted_at IS NULL)),
+                CONSTRAINT fk_je_rev FOREIGN KEY (reversed_entry_posted_at, reversed_entry_id)
+                    REFERENCES "{schema}".journal_entries (posted_at, id) ON DELETE RESTRICT
+            );
+            CREATE TABLE "{schema}".journal_lines (
+                id uuid PRIMARY KEY,
+                journal_entry_id uuid NOT NULL,
+                journal_entry_posted_at timestamptz NOT NULL,
+                CONSTRAINT fk_jl_entry FOREIGN KEY (journal_entry_posted_at, journal_entry_id)
+                    REFERENCES "{schema}".journal_entries (posted_at, id) ON DELETE RESTRICT
+            );
+            """,
+            cancellationToken: ct));
+
+        Guid origId = Guid.CreateVersion7();
+        Guid revId = Guid.CreateVersion7();
+        DateTimeOffset origPostedAt = new(2026, 10, 10, 9, 0, 0, TimeSpan.Zero);
+        DateTimeOffset revPostedAt = new(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            $"""
+            INSERT INTO "{schema}".journal_entries (id, posted_at) VALUES (@OrigId, @OrigAt);
+            INSERT INTO "{schema}".journal_entries (id, posted_at, reversed_entry_id, reversed_entry_posted_at)
+            VALUES (@RevId, @RevAt, @OrigId, @OrigAt);
+            INSERT INTO "{schema}".journal_lines (id, journal_entry_id, journal_entry_posted_at)
+            VALUES (@LineId, @OrigId, @OrigAt);
+            """,
+            new { OrigId = origId, OrigAt = origPostedAt, RevId = revId, RevAt = revPostedAt, LineId = Guid.CreateVersion7() },
+            cancellationToken: ct));
+
+        var migrator = new MonthlyPartitionMigrator(
+            new TestTimeProvider(new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero)),
+            NullLogger<MonthlyPartitionMigrator>.Instance);
+        var spec = new PartitionedTableSpec(schema, "journal_entries", "posted_at", "id");
+
+        PartitionExpandResult expand = await migrator.ExpandAndBackfillAsync(conn, spec, new PartitionExpandOptions(MonthsAhead: 2), ct);
+        Assert.False(expand.AlreadyPartitioned);
+        Assert.Equal(2, expand.RowsBackfilled);
+
+        PartitionCutoverResult cutover = await migrator.CutoverAsync(conn, spec, TimeSpan.FromSeconds(5), ct);
+        Assert.Equal(2, cutover.VerifiedRowCount);
+        Assert.Equal("p", await GetRelKindAsync(conn, schema, "journal_entries", ct));
+
+        // Verify both FKs now target the new partitioned journal_entries table (not journal_entries_legacy).
+        string[] boundTargets = [.. await conn.QueryAsync<string>(new CommandDefinition(
+            """
+            SELECT con.conname || '->' || target.relname
+            FROM pg_constraint con
+            JOIN pg_class target ON target.oid = con.confrelid
+            JOIN pg_namespace target_ns ON target_ns.oid = target.relnamespace
+            WHERE con.contype = 'f' AND con.conparentid = 0 AND target_ns.nspname = @Schema
+            ORDER BY con.conname;
+            """,
+            new { Schema = schema },
+            cancellationToken: ct))];
+        Assert.Equal(["fk_je_rev->journal_entries", "fk_jl_entry->journal_entries"], boundTargets);
+
+        // Post-cutover valid insert succeeds and mismatched partition key is rejected.
+        Guid newEntryId = Guid.CreateVersion7();
+        DateTimeOffset newPostedAt = new(2026, 11, 16, 10, 0, 0, TimeSpan.Zero);
+        await conn.ExecuteAsync(new CommandDefinition(
+            $"""
+            INSERT INTO "{schema}".journal_entries (id, posted_at) VALUES (@EntryId, @PostedAt);
+            INSERT INTO "{schema}".journal_lines (id, journal_entry_id, journal_entry_posted_at)
+            VALUES (@LineId, @EntryId, @PostedAt);
+            """,
+            new { EntryId = newEntryId, PostedAt = newPostedAt, LineId = Guid.CreateVersion7() },
+            cancellationToken: ct));
+
+        PostgresException fkEx = await Assert.ThrowsAsync<PostgresException>(() =>
+            conn.ExecuteAsync(new CommandDefinition(
+                $"""
+                INSERT INTO "{schema}".journal_lines (id, journal_entry_id, journal_entry_posted_at)
+                VALUES (@LineId, @EntryId, @WrongAt);
+                """,
+                new { LineId = Guid.CreateVersion7(), EntryId = newEntryId, WrongAt = newPostedAt.AddDays(1) },
+                cancellationToken: ct)));
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, fkEx.SqlState);
+
+        Assert.True(await migrator.ContractAsync(conn, spec, ct));
+    }
+
+    [Fact]
     public async Task PartitionPreCreationJob_PreCreatesThreeMonthsAheadIdempotentlyAndAdvancesWithTimeProvider()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;

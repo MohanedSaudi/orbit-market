@@ -105,10 +105,10 @@ internal sealed class DapperDisputeReadRepository(IDbConnectionFactory connectio
             return null;
         }
 
-        IReadOnlyList<ChargebackEvidenceDto> evidences =
-        [
-            .. await reader.ReadAsync<ChargebackEvidenceDto>().ConfigureAwait(false),
-        ];
+        IEnumerable<ChargebackEvidenceRow> evidenceRows = await reader
+            .ReadAsync<ChargebackEvidenceRow>()
+            .ConfigureAwait(false);
+        IReadOnlyList<ChargebackEvidenceDto> evidences = [.. evidenceRows.Select(static r => r.ToDto())];
 
         return new ChargebackDto(
             row.ChargebackId,
@@ -151,10 +151,10 @@ internal sealed class DapperDisputeReadRepository(IDbConnectionFactory connectio
             return null;
         }
 
-        IReadOnlyList<SupportRefundAuditEntryDto> auditEntries =
-        [
-            .. await reader.ReadAsync<SupportRefundAuditEntryDto>().ConfigureAwait(false),
-        ];
+        IEnumerable<SupportRefundAuditEntryRow> auditRows = await reader
+            .ReadAsync<SupportRefundAuditEntryRow>()
+            .ConfigureAwait(false);
+        IReadOnlyList<SupportRefundAuditEntryDto> auditEntries = [.. auditRows.Select(static r => r.ToDto())];
 
         return new SupportRefundRequestDto(
             row.SupportRefundRequestId,
@@ -226,5 +226,47 @@ internal sealed class DapperDisputeReadRepository(IDbConnectionFactory connectio
         public DateTimeOffset? RejectedAt { get; init; }
         public Guid? RefundJournalEntryId { get; init; }
         public DateTimeOffset CreatedAt { get; init; }
+    }
+
+    private sealed class ChargebackEvidenceRow
+    {
+        public Guid EvidenceId { get; init; }
+        public string EvidenceType { get; init; } = string.Empty;
+        public string Summary { get; init; } = string.Empty;
+        public string? DocumentUri { get; init; }
+        public Guid SubmittedBy { get; init; }
+        public DateTimeOffset SubmittedAt { get; init; }
+
+        public ChargebackEvidenceDto ToDto() => new(
+            EvidenceId,
+            EvidenceType,
+            Summary,
+            DocumentUri,
+            SubmittedBy,
+            SubmittedAt);
+    }
+
+    private sealed class SupportRefundAuditEntryRow
+    {
+        public Guid AuditEntryId { get; init; }
+        public string Action { get; init; } = string.Empty;
+        public Guid ActorId { get; init; }
+        public string ActorRole { get; init; } = string.Empty;
+        public string Note { get; init; } = string.Empty;
+        public long AmountMinorUnits { get; init; }
+        public string CurrencyCode { get; init; } = string.Empty;
+        public string FundingSource { get; init; } = string.Empty;
+        public DateTimeOffset OccurredAt { get; init; }
+
+        public SupportRefundAuditEntryDto ToDto() => new(
+            AuditEntryId,
+            Action,
+            ActorId,
+            ActorRole,
+            Note,
+            AmountMinorUnits,
+            CurrencyCode,
+            FundingSource,
+            OccurredAt);
     }
 }

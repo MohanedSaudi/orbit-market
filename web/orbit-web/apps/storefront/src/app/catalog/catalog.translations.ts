@@ -58,7 +58,12 @@ export type CatalogTranslationKey =
   | 'pdp.stockOutOfStock'
   | 'pdp.availableUnits'
   | 'pdp.traceIdLabel'
-  | 'pdp.mediaAltFallback';
+  | 'pdp.mediaAltFallback'
+  | 'pdp.addToCart'
+  | 'pdp.addingToCart'
+  | 'pdp.addedToCart'
+  | 'pdp.addToCartError'
+  | 'pdp.viewCart';
 
 export const CATALOG_TRANSLATIONS: Record<
   SupportedLocale,
@@ -127,6 +132,11 @@ export const CATALOG_TRANSLATIONS: Record<
     'pdp.availableUnits': 'قطعة متوفرة',
     'pdp.traceIdLabel': 'معرّف التتبع',
     'pdp.mediaAltFallback': 'صورة المنتج',
+    'pdp.addToCart': 'أضف إلى السلة',
+    'pdp.addingToCart': 'جاري الإضافة...',
+    'pdp.addedToCart': 'تمت الإضافة إلى السلة بنجاح.',
+    'pdp.addToCartError': 'تعذر إضافة المنتج إلى السلة حالياً.',
+    'pdp.viewCart': 'عرض السلة',
   },
   en: {
     'home.title': 'Explore Orbit Market',
@@ -191,6 +201,11 @@ export const CATALOG_TRANSLATIONS: Record<
     'pdp.availableUnits': 'units available',
     'pdp.traceIdLabel': 'Trace ID',
     'pdp.mediaAltFallback': 'Product image',
+    'pdp.addToCart': 'Add to Cart',
+    'pdp.addingToCart': 'Adding...',
+    'pdp.addedToCart': 'Added to cart.',
+    'pdp.addToCartError': 'Could not add item to cart right now.',
+    'pdp.viewCart': 'View Cart',
   },
 };
 

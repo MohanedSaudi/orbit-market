@@ -138,6 +138,13 @@
   background-color: #ffffff;
 }
 
+.listing-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .listing-card__title {
   margin-block: 0;
   font-size: 1.0625rem;

@@ -6,11 +6,17 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
+  provideRouter,
+  Router,
+  withComponentInputBinding,
+} from '@angular/router';
+import {
   csrfAndStepUpInterceptor,
   provideOrbitAuth,
 } from '@orbit-web/shared/auth';
 import { GetCategoryTreeResponse } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
+import { CATALOG_ROUTES } from './catalog.routes';
 import { ProductEditorComponent } from './product-editor.component';
 
 const MOCK_CATEGORY_TREE: GetCategoryTreeResponse = {
@@ -344,5 +350,71 @@ describe('ProductEditorComponent', () => {
     expect(
       el.querySelector('[data-testid="product-status-badge"]')?.textContent,
     ).toContain('Submitted');
+  });
+
+  it('(e) blocks draft creation when storeId is missing (never fires /stores//products) and binds route params when routed', async () => {
+    const fixture = createComponent('');
+    const el: HTMLElement = fixture.nativeElement;
+
+    (
+      el.querySelector('[data-testid="save-draft-btn"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    httpTesting.expectNone('/bff/api/v1/catalog/stores//products');
+    expect(
+      el.querySelector('[data-testid="product-form-error"]')?.textContent,
+    ).toContain('Store ID is required');
+
+    // Entering Store ID manually allows creating draft
+    const storeInput = el.querySelector(
+      '[data-testid="store-id-input"]',
+    ) as HTMLInputElement;
+    expect(storeInput).not.toBeNull();
+    setInputValue(storeInput, 'store-manual-9');
+    fixture.detectChanges();
+
+    (
+      el.querySelector('[data-testid="save-draft-btn"]') as HTMLButtonElement
+    ).click();
+    const manualReq = httpTesting.expectOne(
+      '/bff/api/v1/catalog/stores/store-manual-9/products',
+    );
+    manualReq.flush(
+      {
+        productId: 'prod-manual',
+        storeId: 'store-manual-9',
+        categoryId: '',
+        title: { ar: '', en: '' },
+        description: null,
+        slug: '',
+        brand: null,
+        status: 'Draft',
+        attributes: {},
+        variants: [],
+        media: [],
+      },
+      { status: 201, statusText: 'Created' },
+    );
+
+    // Verify route param binding via CATALOG_ROUTES + withComponentInputBinding()
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ path: 'catalog', children: CATALOG_ROUTES }],
+          withComponentInputBinding(),
+        ),
+        provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
+        provideHttpClientTesting(),
+        provideOrbitAuth(),
+      ],
+    }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    const routedHttp = TestBed.inject(HttpTestingController);
+    await router.navigateByUrl('/catalog/stores/store-routed-7/products/new');
+    expect(router.url).toBe('/catalog/stores/store-routed-7/products/new');
+    routedHttp.verify();
   });
 });

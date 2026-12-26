@@ -55,4 +55,8 @@ internal static class CampaignErrors
     public static readonly Error InvalidSpendAmount = Error.Validation(
         "Ads.Campaign.InvalidSpendAmount",
         "Click spend amount must be strictly positive.");
+
+    public static readonly Error StoreNotActive = Error.Forbidden(
+        "Ads.Campaign.StoreNotActive",
+        "Only active stores may create or manage advertising campaigns.");
 }

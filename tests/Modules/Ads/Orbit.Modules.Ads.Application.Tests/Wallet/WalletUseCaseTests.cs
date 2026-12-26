@@ -1,12 +1,21 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Ads.Application.Abstractions;
 using Orbit.Modules.Ads.Application.IntegrationEventHandlers;
 using Orbit.Modules.Ads.Application.Wallet.TopUpAdWallet;
 using Orbit.Modules.Ads.Application.Wallet.TransferFromSalesBalance;
 using Orbit.Modules.Ads.Domain.Wallet;
 using Orbit.Modules.Ads.Domain.Wallet.Events;
+using Orbit.Modules.Ads.Infrastructure;
+using Orbit.Modules.Ads.Infrastructure.Messaging;
+using Orbit.Modules.Ads.Infrastructure.Wallet;
+using Orbit.Modules.Payments.Contracts;
+using Orbit.Modules.Payments.Contracts.Dtos;
+using Orbit.Modules.Payments.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Ads.Application.Tests.Wallet;
 
@@ -89,7 +98,7 @@ public sealed class WalletUseCaseTests
         Guid storeId = Guid.CreateVersion7();
         Guid topUpId = Guid.CreateVersion7();
         Guid paymentIntentId = Guid.CreateVersion7();
-        AdTopUpPaidMessage message = new(
+        AdTopUpPaidIntegrationEvent message = new(
             Guid.CreateVersion7(),
             BaseTime,
             topUpId,
@@ -98,10 +107,10 @@ public sealed class WalletUseCaseTests
             "EGP",
             paymentIntentId);
 
-        ConsumeContext<AdTopUpPaidMessage> context = new(
+        ConsumeContext<AdTopUpPaidIntegrationEvent> context = new(
             message,
             message.EventId,
-            OnAdTopUpPaidHandler.EventType,
+            PaymentsEventTypes.AdTopUpPaid,
             Version: 1,
             BaseTime,
             AggregateId: paymentIntentId.ToString("D"),
@@ -130,7 +139,7 @@ public sealed class WalletUseCaseTests
         InMemoryAdWalletRepository repository = new();
         OnAdTopUpPaidHandler handler = new(repository, clock, NullLogger<OnAdTopUpPaidHandler>.Instance);
 
-        AdTopUpPaidMessage invalid = new(
+        AdTopUpPaidIntegrationEvent invalid = new(
             Guid.CreateVersion7(),
             BaseTime,
             Guid.CreateVersion7(),
@@ -139,10 +148,10 @@ public sealed class WalletUseCaseTests
             "EGP",
             Guid.CreateVersion7());
 
-        ConsumeContext<AdTopUpPaidMessage> context = new(
+        ConsumeContext<AdTopUpPaidIntegrationEvent> context = new(
             invalid,
             invalid.EventId,
-            OnAdTopUpPaidHandler.EventType,
+            PaymentsEventTypes.AdTopUpPaid,
             Version: 1,
             BaseTime,
             AggregateId: Guid.CreateVersion7().ToString("D"),
@@ -154,6 +163,71 @@ public sealed class WalletUseCaseTests
             RetryCount: 0);
 
         await Assert.ThrowsAsync<NonRetryableIntegrationEventException>(() => handler.HandleAsync(context, ct));
+    }
+
+    [Fact]
+    public async Task PaymentsAdTopUpGateway_InitiatesAdTopUpWithPurposeAndStoreId_AndHandlesMissingPaymentsApi()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CapturingPaymentsApi paymentsApi = new();
+        PaymentsAdTopUpGateway gateway = new(paymentsApi);
+        Guid topUpId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+        Money amount = Money.FromMinorUnits(50_000L, Currency.Egp).Value;
+
+        Result<AdTopUpInitiationResult> ok = await gateway.InitiateTopUpAsync(
+            topUpId,
+            storeId,
+            amount,
+            "Card",
+            "idem-gw-1",
+            ct);
+
+        Assert.True(ok.IsSuccess);
+        Assert.NotNull(paymentsApi.LastRequest);
+        Assert.Equal("AdTopUp", paymentsApi.LastRequest.Purpose);
+        Assert.Equal(storeId, paymentsApi.LastRequest.StoreId);
+        Assert.Equal(topUpId, paymentsApi.LastRequest.OrderGroupId);
+        Assert.Equal(storeId, paymentsApi.LastRequest.BuyerId);
+        Assert.Equal(50_000L, paymentsApi.LastRequest.AmountMinorUnits);
+
+        PaymentsAdTopUpGateway withoutPayments = new();
+        Result<AdTopUpInitiationResult> unavailable = await withoutPayments.InitiateTopUpAsync(
+            topUpId,
+            storeId,
+            amount,
+            "Card",
+            "idem-gw-2",
+            ct);
+
+        Assert.True(unavailable.IsFailure);
+        Assert.Equal(WalletErrors.TopUpInitiationFailed, unavailable.Error);
+    }
+
+    [Fact]
+    public void AdsConsumers_RegistersAdsOnPaymentsQueueAndOfficialAdTopUpPaidEventIdempotently()
+    {
+        ServiceCollection services = [];
+        services.AddLogging();
+        services.AddAdsConsumers();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        ConsumerQueueRegistration? queue = provider
+            .GetServices<ConsumerQueueRegistration>()
+            .FirstOrDefault(r => string.Equals(r.QueueName, AdsConsumers.PaymentsQueueName, StringComparison.Ordinal));
+
+        Assert.NotNull(queue);
+        Assert.Equal("ads.on-payments", queue.QueueName);
+        Assert.Equal("payments", queue.PublisherModule);
+        Assert.Contains(PaymentsEventTypes.AdTopUpPaid, queue.RoutingKeys);
+
+        // Idempotent when Payments already registered the same official CLR event type.
+        IntegrationEventTypeRegistry registry = new();
+        registry.Register<AdTopUpPaidIntegrationEvent>(PaymentsEventTypes.AdTopUpPaid, version: 1);
+        registry.RegisterAdsIntegrationEvents();
+
+        Assert.True(registry.TryResolve(PaymentsEventTypes.AdTopUpPaid, 1, out Type? resolved));
+        Assert.Equal(typeof(AdTopUpPaidIntegrationEvent), resolved);
     }
 
     [Fact]
@@ -221,5 +295,57 @@ public sealed class WalletUseCaseTests
         Assert.True(result.IsFailure);
         Assert.Equal(WalletErrors.SalesBalanceInsufficient, result.Error);
         Assert.Empty(repository.Wallets);
+    }
+
+    private sealed class CapturingPaymentsApi : IPaymentsApi
+    {
+        public InitiatePaymentRequestDto? LastRequest { get; private set; }
+
+        public Task<InitiatePaymentResultDto> InitiatePaymentAsync(
+            InitiatePaymentRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            LastRequest = request;
+            return Task.FromResult(new InitiatePaymentResultDto(
+                Succeeded: true,
+                PaymentIntentId: Guid.CreateVersion7(),
+                CaptureMode: "CaptureAtCheckout",
+                ClientToken: "client-token",
+                RedirectUrl: "https://pay.orbit.test/checkout",
+                ErrorCode: null,
+                ErrorDescription: null));
+        }
+
+        public Task<PaymentOperationResultDto> CapturePaymentAsync(
+            CapturePaymentRequestDto request,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PaymentOperationResultDto> VoidAuthorizationAsync(
+            VoidAuthorizationRequestDto request,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PaymentOperationResultDto> RefundPaymentAsync(
+            RefundPaymentRequestDto request,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<PaymentIntentDto?> GetPaymentIntentAsync(
+            Guid paymentIntentId,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<VendorBalanceDto?> GetVendorBalanceAsync(
+            Guid vendorId,
+            string currencyCode,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<TrialBalanceDto> GetTrialBalanceAsync(
+            DateTimeOffset asOfUtc,
+            string currencyCode,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -23,6 +27,7 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Ads\Orbit.Modules.Ads.Contracts\Orbit.Modules.Ads.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Ads\Orbit.Modules.Ads.Domain\Orbit.Modules.Ads.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Ads\Orbit.Modules.Ads.Infrastructure\Orbit.Modules.Ads.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ads\Orbit.Modules.Ads.Presentation\Orbit.Modules.Ads.Presentation.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Catalog\Orbit.Modules.Catalog.Contracts\Orbit.Modules.Catalog.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Inventory\Orbit.Modules.Inventory.Contracts\Orbit.Modules.Inventory.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Payments\Orbit.Modules.Payments.Contracts\Orbit.Modules.Payments.Contracts.csproj" />

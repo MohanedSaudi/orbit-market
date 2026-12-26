@@ -1,3 +1,16 @@
 <orbit-portal-shell titleKey="vendor.title" subtitleKey="vendor.subtitle">
+  <nav class="vendor-nav" [attr.aria-label]="t('nav.label')">
+    @for (item of navItems; track item.path) {
+    <a
+      class="vendor-nav__link"
+      [routerLink]="item.path"
+      routerLinkActive="vendor-nav__link--active"
+      [attr.data-testid]="item.testId"
+    >
+      {{ t(item.labelKey) }}
+    </a>
+    }
+  </nav>
+
   <router-outlet />
 </orbit-portal-shell>

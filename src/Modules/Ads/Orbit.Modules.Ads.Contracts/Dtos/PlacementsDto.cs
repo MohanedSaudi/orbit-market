@@ -21,3 +21,6 @@ public sealed record PlacementBookingDto(
     string CurrencyCode,
     string? CreativeUrl,
     string Status);
+
+public sealed record PlacementCalendarDto(
+    IReadOnlyList<PlacementBookingDto> Bookings);

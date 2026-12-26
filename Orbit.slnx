@@ -19,6 +19,7 @@
     <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Contracts/Orbit.Modules.Ads.Contracts.csproj" />
     <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Domain/Orbit.Modules.Ads.Domain.csproj" />
     <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Infrastructure/Orbit.Modules.Ads.Infrastructure.csproj" />
+    <Project Path="src/Modules/Ads/Orbit.Modules.Ads.Presentation/Orbit.Modules.Ads.Presentation.csproj" />
   </Folder>
   <Folder Name="/Modules/Catalog/">
     <Project Path="src/Modules/Catalog/Orbit.Modules.Catalog.Application/Orbit.Modules.Catalog.Application.csproj" />

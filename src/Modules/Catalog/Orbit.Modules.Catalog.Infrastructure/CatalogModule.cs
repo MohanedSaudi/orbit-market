@@ -15,6 +15,7 @@ using Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 using Orbit.Modules.Catalog.Application.Products.GetListingDetails;
 using Orbit.Modules.Catalog.Application.Products.SearchListings;
 using Orbit.Modules.Catalog.Application.StoreCopies;
+using Orbit.Modules.Catalog.Contracts;
 using Orbit.Modules.Catalog.Contracts.IntegrationEvents;
 using Orbit.Modules.Catalog.Domain.Categories;
 using Orbit.Modules.Catalog.Domain.Products;
@@ -25,6 +26,7 @@ using Orbit.Modules.Catalog.Infrastructure.Gateways;
 using Orbit.Modules.Catalog.Infrastructure.Messaging;
 using Orbit.Modules.Catalog.Infrastructure.Persistence;
 using Orbit.Modules.Catalog.Infrastructure.Products;
+using Orbit.Modules.Catalog.Infrastructure.PublicApi;
 using Orbit.Modules.Catalog.Infrastructure.StoreCopies;
 
 using StackExchange.Redis;
@@ -73,6 +75,7 @@ public static class CatalogModule
         services.AddScoped<IStoreSummaryRepository, StoreSummaryRepository>();
         services.AddScoped<IStoreSummaryReadRepository, DapperStoreSummaryReadRepository>();
         services.AddScoped<ICatalogOutbox, CatalogOutbox>();
+        services.AddScoped<ICatalogApi, CatalogApi>();
 
         string? redisConnectionString = configuration?.GetConnectionString("redis");
         if (!string.IsNullOrWhiteSpace(redisConnectionString))

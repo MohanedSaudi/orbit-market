@@ -17,6 +17,12 @@ import {
   PromotionDto,
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
+import { catchError, of, take } from 'rxjs';
+import { AdBannerSlotComponent } from '../ads/ad-banner-slot.component';
+import { StorefrontAdsApiClient } from '../ads/ads.api';
+import { AdsClickTrackerService } from '../ads/ads-click-tracker.service';
+import { AdSlotCode, SponsoredSlotDto } from '../ads/ads.models';
+import { SponsoredBadgeComponent } from '../ads/sponsored-badge.component';
 import { CatalogStorefrontApiClient } from './catalog.api';
 import { ListingPromoBadgeComponent } from './listing-promo-badge.component';
 import {
@@ -40,7 +46,12 @@ const RATING_STEPS: readonly string[] = ['4.5', '4', '3', '2', '1'];
 
 @Component({
   selector: 'orbit-catalog-search',
-  imports: [RouterLink, ListingPromoBadgeComponent],
+  imports: [
+    RouterLink,
+    ListingPromoBadgeComponent,
+    AdBannerSlotComponent,
+    SponsoredBadgeComponent,
+  ],
   templateUrl: './catalog-search.component.html',
   styleUrl: './catalog-search.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +59,8 @@ const RATING_STEPS: readonly string[] = ['4.5', '4', '3', '2', '1'];
 export class CatalogSearchComponent implements OnInit {
   private readonly catalogApi = inject(CatalogStorefrontApiClient);
   private readonly pricingService = inject(PricingService);
+  private readonly adsApi = inject(StorefrontAdsApiClient);
+  private readonly clickTracker = inject(AdsClickTrackerService);
   private readonly localeService = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -68,6 +81,19 @@ export class CatalogSearchComponent implements OnInit {
 
   protected readonly items = signal<readonly ListingSummaryDto[]>([]);
   protected readonly activePromotions = signal<readonly PromotionDto[]>([]);
+  protected readonly sponsoredSlots = signal<readonly SponsoredSlotDto[]>([]);
+  protected readonly activeBannerSlot = computed<AdSlotCode>(() =>
+    this.categoryId().trim() ? 'CATEGORY_TOP' : 'HOMEPAGE_HERO',
+  );
+  private readonly sponsoredSlotByProductId = computed(() => {
+    const map = new Map<string, SponsoredSlotDto>();
+    for (const slot of this.sponsoredSlots()) {
+      if (!map.has(slot.productId)) {
+        map.set(slot.productId, slot);
+      }
+    }
+    return map;
+  });
   protected readonly loading = signal(true);
   protected readonly problem = signal<ProblemDetailsResponse | null>(null);
   protected readonly hasLoadError = signal(false);
@@ -103,6 +129,19 @@ export class CatalogSearchComponent implements OnInit {
     return (
       this.activePromotions().find((promo) => promo.storeId === storeId) ?? null
     );
+  }
+
+  protected sponsoredSlotForProduct(
+    productId: string,
+  ): SponsoredSlotDto | null {
+    return this.sponsoredSlotByProductId().get(productId) ?? null;
+  }
+
+  protected onListingCardClick(productId: string): void {
+    const slot = this.sponsoredSlotForProduct(productId);
+    if (slot) {
+      this.clickTracker.trackClick(slot.clickToken, slot.tokenExpiresAt);
+    }
   }
 
   private loadActivePromotions(): void {
@@ -241,6 +280,8 @@ export class CatalogSearchComponent implements OnInit {
     this.problem.set(null);
     this.validationErrorKey.set(null);
 
+    this.loadSponsoredSlots(params);
+
     this.catalogApi
       .searchListings(params)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -256,6 +297,22 @@ export class CatalogSearchComponent implements OnInit {
           this.hasLoadError.set(true);
           this.loading.set(false);
         },
+      });
+  }
+
+  private loadSponsoredSlots(params: SearchListingsParams): void {
+    this.adsApi
+      .getSponsoredSlots({
+        q: params.q,
+        categoryId: params.categoryId,
+      })
+      .pipe(
+        take(1),
+        catchError(() => of([] as readonly SponsoredSlotDto[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((slots) => {
+        this.sponsoredSlots.set(slots);
       });
   }
 

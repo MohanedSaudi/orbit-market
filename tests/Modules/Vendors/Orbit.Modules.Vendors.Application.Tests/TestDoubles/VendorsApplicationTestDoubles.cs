@@ -279,6 +279,46 @@ internal sealed class InMemoryPlanSubscriptionRepository : IPlanSubscriptionRepo
     }
 }
 
+internal sealed class InMemoryVendorTierPlanReadRepository(
+    InMemoryStoreRepository stores,
+    InMemoryVendorMetricsRepository metricsRepository,
+    InMemoryPlanSubscriptionRepository planRepository) : IVendorTierPlanReadRepository
+{
+    public async Task<VendorTierPlanState?> GetByStoreIdAsync(Guid storeId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Store? store = await stores.GetByIdAsync(StoreId.From(storeId), cancellationToken).ConfigureAwait(false);
+        if (store is null)
+        {
+            return null;
+        }
+
+        VendorMetrics? metrics = await metricsRepository.GetByStoreIdAsync(store.Id, cancellationToken).ConfigureAwait(false);
+        PlanSubscription? plan = await planRepository.GetByStoreIdAsync(store.Id, cancellationToken).ConfigureAwait(false);
+        RollingMetricsSnapshot? snap = metrics?.LatestMetrics;
+
+        return new VendorTierPlanState(
+            store.Id.Value,
+            metrics?.CurrentTier.ToString(),
+            metrics?.PendingDowngradeTier?.ToString(),
+            metrics?.GraceWarningIssuedAt,
+            metrics?.GraceEndsAt,
+            snap?.WindowEnd,
+            snap?.WindowDays,
+            snap?.CompletedOrders,
+            snap?.CancelledOrders,
+            snap?.LateShipments,
+            snap?.FaultyReturns,
+            snap?.AverageRating,
+            plan?.Plan.ToString(),
+            plan?.MonthlyFee?.MinorUnits,
+            plan?.MonthlyFee?.Currency.Code,
+            plan?.CommissionReductionRate,
+            plan?.StartedAt,
+            plan?.CurrentPeriodEndsAt);
+    }
+}
+
 internal sealed class InMemoryVendorMetricEventStore(
     InMemoryStoreRepository stores,
     InMemoryVendorMetricsRepository metricsRepository) : IVendorMetricEventStore
@@ -518,6 +558,8 @@ internal sealed class VendorsEndpointTestHost : IAsyncDisposable
         builder.Services.AddSingleton<IVendorMetricsRepository>(vendorMetrics);
         builder.Services.AddSingleton(planSubscriptions);
         builder.Services.AddSingleton<IPlanSubscriptionRepository>(planSubscriptions);
+        builder.Services.AddSingleton<IVendorTierPlanReadRepository>(
+            new InMemoryVendorTierPlanReadRepository(stores, vendorMetrics, planSubscriptions));
         builder.Services.AddSingleton(metricEvents);
         builder.Services.AddSingleton<IVendorMetricEventStore>(metricEvents);
         builder.Services.AddSingleton<IVendorsOutbox>(outbox);

@@ -4,6 +4,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Identity.Application.IntegrationEventHandlers;
 using Orbit.Modules.Identity.Infrastructure.Persistence;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Identity.Infrastructure.Messaging;
 

@@ -9,4 +9,6 @@ internal sealed record AuthorizePaymentCommand(
     long AmountMinorUnits,
     string CurrencyCode,
     string PaymentMethod,
-    string IdempotencyKey) : ICommand<InitiatePaymentResultDto>;
+    string IdempotencyKey,
+    string? Purpose = null,
+    Guid? StoreId = null) : ICommand<InitiatePaymentResultDto>;

@@ -41,6 +41,22 @@ internal sealed class AuthorizePaymentCommandHandler(
             return Error.Validation("Payments.UnsupportedPaymentMethod", $"Payment method '{request.PaymentMethod}' is not supported.");
         }
 
+        PaymentPurpose purpose = PaymentPurpose.OrderCheckout;
+        if (!string.IsNullOrWhiteSpace(request.Purpose))
+        {
+            if (!Enum.TryParse(request.Purpose.Trim(), ignoreCase: true, out purpose)
+                || !Enum.IsDefined(purpose))
+            {
+                return PaymentErrors.UnsupportedPaymentPurpose;
+            }
+        }
+
+        Guid? normalizedStoreId = purpose == PaymentPurpose.AdTopUp ? request.StoreId : null;
+        if (purpose == PaymentPurpose.AdTopUp && (!normalizedStoreId.HasValue || normalizedStoreId.Value == Guid.Empty))
+        {
+            return PaymentErrors.InvalidStoreId;
+        }
+
         string normalizedKey = request.IdempotencyKey.Trim();
         PaymentIntent? existing = await paymentIntentRepository
             .GetByIdempotencyKeyAsync(normalizedKey, cancellationToken)
@@ -51,7 +67,9 @@ internal sealed class AuthorizePaymentCommandHandler(
             if (existing.OrderGroupId != request.OrderGroupId
                 || existing.BuyerId != request.BuyerId
                 || existing.Amount != moneyResult.Value
-                || existing.PaymentMethod != paymentMethod)
+                || existing.PaymentMethod != paymentMethod
+                || existing.Purpose != purpose
+                || existing.StoreId != normalizedStoreId)
             {
                 return Error.Conflict(
                     "Payments.IdempotencyKeyConflict",
@@ -83,7 +101,9 @@ internal sealed class AuthorizePaymentCommandHandler(
                 ErrorDescription: null));
         }
 
-        CaptureMode captureMode = providerGateway.ResolveCaptureMode(paymentMethod);
+        CaptureMode captureMode = purpose == PaymentPurpose.AdTopUp
+            ? CaptureMode.CaptureAtCheckout
+            : providerGateway.ResolveCaptureMode(paymentMethod);
         Result<PaymentIntent> createResult = PaymentIntent.Create(
             request.OrderGroupId,
             request.BuyerId,
@@ -91,7 +111,9 @@ internal sealed class AuthorizePaymentCommandHandler(
             paymentMethod,
             captureMode,
             normalizedKey,
-            timeProvider);
+            timeProvider,
+            purpose,
+            normalizedStoreId);
 
         if (createResult.IsFailure)
         {

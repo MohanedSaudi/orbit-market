@@ -4,34 +4,24 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.Modules.Catalog.Application.Products.SearchListings;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
-
-/// <summary>
-/// Catalog-local deserialization contract for <c>reviews.review-published</c>.
-/// </summary>
-internal sealed record ReviewPublishedEventPayload(
-    Guid EventId,
-    DateTimeOffset OccurredAt,
-    Guid ReviewId,
-    Guid ProductId,
-    Guid StoreId,
-    int Rating);
 
 internal sealed class OnReviewPublishedHandler(
     IListingCacheInvalidator cacheInvalidator,
     ILogger<OnReviewPublishedHandler> logger,
-    IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<ReviewPublishedEventPayload>
+    IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<ReviewPublishedIntegrationEvent>
 {
-    public const string EventType = "reviews.review-published";
+    public const string EventType = ReviewEventTypes.ReviewPublished;
 
     public async Task HandleAsync(
-        ConsumeContext<ReviewPublishedEventPayload> context,
+        ConsumeContext<ReviewPublishedIntegrationEvent> context,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        ReviewPublishedEventPayload message = context.Message;
+        ReviewPublishedIntegrationEvent message = context.Message;
         using Activity? activity = ListingReadCopyTelemetry.ActivitySource.StartActivity("catalog.on_review_published");
         activity?.SetTag("orbit.catalog.event_id", context.EventId);
         activity?.SetTag("orbit.catalog.product_id", message.ProductId);

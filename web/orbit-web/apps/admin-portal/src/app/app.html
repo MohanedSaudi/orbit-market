@@ -1,4 +1,17 @@
 <orbit-impersonation-banner />
 <orbit-portal-shell titleKey="admin.title" subtitleKey="admin.subtitle">
+  <nav class="admin-nav" [attr.aria-label]="t('nav.label')">
+    @for (item of navItems; track item.path) {
+    <a
+      class="admin-nav__link"
+      [routerLink]="item.path"
+      routerLinkActive="admin-nav__link--active"
+      [attr.data-testid]="item.testId"
+    >
+      {{ t(item.labelKey) }}
+    </a>
+    }
+  </nav>
+
   <router-outlet />
 </orbit-portal-shell>

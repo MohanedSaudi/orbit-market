@@ -124,6 +124,18 @@
         "description": "Customer support agent"
       },
       {
+        "name": "SupportAgent",
+        "description": "Tier-1 customer support agent"
+      },
+      {
+        "name": "SeniorSupport",
+        "description": "Tier-2 senior support agent"
+      },
+      {
+        "name": "Moderator",
+        "description": "Content and review moderator"
+      },
+      {
         "name": "Finance",
         "description": "Finance officer for payouts and reconciliation"
       }
@@ -375,12 +387,72 @@
         "access.token.lifespan": "300",
         "acr.loa.map": "{\"1\":1,\"2\":2}",
         "default.acr.values": "1",
-        "backchannel.logout.url": "http://localhost:5000/bff/backchannel-logout",
+        "backchannel.logout.url": "http://host.docker.internal:5000/bff/backchannel-logout",
         "backchannel.logout.session.required": "true",
         "backchannel.logout.revoke.offline.tokens": "true",
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false",
         "post.logout.redirect.uris": "http://localhost:5000/signout-callback-oidc##https://localhost:5001/signout-callback-oidc"
+      },
+      "protocolMappers": [
+        {
+          "name": "orbit-realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "orbit-auth-time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "auth_time",
+            "jsonType.label": "long"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "orbit-admin-api",
+      "name": "Orbit Admin API",
+      "description": "Confidential service-account client used by Orbit.Api for Keycloak Admin API operations",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${env.ORBIT_ADMIN_API_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "frontchannelLogout": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-orbit-admin-api",
+      "enabled": true,
+      "emailVerified": false,
+      "serviceAccountClientId": "orbit-admin-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "manage-realm"
+        ]
       }
     }
   ]

@@ -32,7 +32,7 @@ internal static class PromotionEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/promotions", ListPromotionsAsync)
-            .RequireAuthorization(PricingPolicies.Authenticated)
+            .RequireAuthorization(PricingPolicies.PublicRead)
             .WithName("ListPromotions")
             .Produces<IReadOnlyList<PromotionDto>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -153,13 +153,20 @@ internal static class PromotionEndpoints
         Guid? storeId,
         bool? activeOnly,
         int? limit,
+        ClaimsPrincipal user,
         IDispatcher dispatcher,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
+        bool effectiveActiveOnly = activeOnly ?? true;
+        if (!effectiveActiveOnly && user.Identity?.IsAuthenticated != true)
+        {
+            return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+        }
+
         Result<IReadOnlyList<PromotionDto>> result = await dispatcher
             .SendAsync(
-                new ListActivePromotionsQuery(storeId, activeOnly ?? true, limit ?? 50),
+                new ListActivePromotionsQuery(storeId, effectiveActiveOnly, limit ?? 50),
                 cancellationToken)
             .ConfigureAwait(false);
 

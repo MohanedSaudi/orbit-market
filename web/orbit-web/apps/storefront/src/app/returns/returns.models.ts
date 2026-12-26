@@ -21,7 +21,7 @@ export const RETURN_REASONS: readonly ReturnReason[] = [
 export const MAX_RETURN_PHOTOS = 5;
 export const MAX_PHOTO_URL_LENGTH = 500;
 export const MAX_DETAILS_LENGTH = 1000;
-export const RETURN_WINDOW_CLOSED_CODE = 'Return.WindowClosed';
+export const RETURN_WINDOW_CLOSED_CODE = 'Return.ReturnWindowClosed';
 
 export interface RequestReturnRequest {
   readonly reason: ReturnReason;

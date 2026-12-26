@@ -46,6 +46,36 @@
       </div>
     }
 
+    @if (!storeId().trim() && !savedProductId()) {
+      <div class="orbit-product-editor__field-group">
+        <label class="orbit-product-editor__label" for="product-store-id">
+          {{ t('catalog.storeIdLabel') }} *
+        </label>
+        <input
+          id="product-store-id"
+          type="text"
+          dir="ltr"
+          class="orbit-product-editor__input"
+          data-testid="store-id-input"
+          [placeholder]="t('catalog.storeIdPlaceholder')"
+          [value]="manualStoreId()"
+          [attr.aria-invalid]="errorsFor('storeId').length > 0"
+          (input)="onTextSignalInput(manualStoreId, 'storeId', $event)"
+        />
+        @if (errorsFor('storeId').length > 0) {
+          <div
+            class="orbit-product-editor__field-error"
+            role="alert"
+            data-testid="store-id-error"
+          >
+            @for (msg of errorsFor('storeId'); track msg) {
+              <p class="orbit-product-editor__error-line">{{ msg }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+
     <div class="orbit-product-editor__field-group">
       <label class="orbit-product-editor__label" for="product-category">
         {{ t('catalog.categoryLabel') }} *

@@ -16,11 +16,15 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
         PaymentMethod paymentMethod,
         CaptureMode captureMode,
         string idempotencyKey,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        PaymentPurpose purpose,
+        Guid? storeId)
         : base(id)
     {
         OrderGroupId = orderGroupId;
         BuyerId = buyerId;
+        Purpose = purpose;
+        StoreId = storeId;
         Amount = amount;
         AuthorizedAmount = Money.Zero(amount.Currency);
         CapturedAmount = Money.Zero(amount.Currency);
@@ -45,6 +49,10 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
     public Guid OrderGroupId { get; private set; }
 
     public Guid BuyerId { get; private set; }
+
+    public PaymentPurpose Purpose { get; private set; } = PaymentPurpose.OrderCheckout;
+
+    public Guid? StoreId { get; private set; }
 
     public string IdempotencyKey { get; private set; }
 
@@ -106,7 +114,9 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
         PaymentMethod paymentMethod,
         CaptureMode captureMode,
         string idempotencyKey,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        PaymentPurpose purpose = PaymentPurpose.OrderCheckout,
+        Guid? storeId = null)
     {
         ArgumentNullException.ThrowIfNull(amount);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -119,6 +129,22 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
         if (buyerId == Guid.Empty)
         {
             return PaymentErrors.InvalidBuyerId;
+        }
+
+        if (!Enum.IsDefined(purpose))
+        {
+            return PaymentErrors.UnsupportedPaymentPurpose;
+        }
+
+        Guid? normalizedStoreId = null;
+        if (purpose == PaymentPurpose.AdTopUp)
+        {
+            if (!storeId.HasValue || storeId.Value == Guid.Empty)
+            {
+                return PaymentErrors.InvalidStoreId;
+            }
+
+            normalizedStoreId = storeId.Value;
         }
 
         if (amount.MinorUnits <= 0)
@@ -141,7 +167,9 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
             paymentMethod,
             captureMode,
             normalizedKey,
-            now);
+            now,
+            purpose,
+            normalizedStoreId);
 
         return Result.Success(intent);
     }
@@ -229,14 +257,30 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
         CapturedAt ??= now;
         UpdatedAt = now;
 
-        RaiseDomainEvent(new PaymentCapturedDomainEvent(
-            Id,
-            OrderGroupId,
-            BuyerId,
-            amount,
-            CapturedAmount,
-            providerReference,
-            timeProvider));
+        if (Purpose == PaymentPurpose.AdTopUp)
+        {
+            if (Status == PaymentStatus.Captured && StoreId.HasValue)
+            {
+                RaiseDomainEvent(new AdTopUpPaymentCapturedDomainEvent(
+                    Id,
+                    OrderGroupId,
+                    StoreId.Value,
+                    CapturedAmount,
+                    providerReference,
+                    timeProvider));
+            }
+        }
+        else
+        {
+            RaiseDomainEvent(new PaymentCapturedDomainEvent(
+                Id,
+                OrderGroupId,
+                BuyerId,
+                amount,
+                CapturedAmount,
+                providerReference,
+                timeProvider));
+        }
 
         return Result.Success();
     }

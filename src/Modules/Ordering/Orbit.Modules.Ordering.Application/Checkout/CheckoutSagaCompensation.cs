@@ -20,16 +20,15 @@ internal sealed class CheckoutSagaCompensation(
 
     private static readonly HashSet<string> IdempotentReservationErrorCodes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Inventory.ReservationNotFound",
-        "Inventory.ReservationAlreadyReleased",
-        "Inventory.ReservationAlreadyExpired",
-        "Inventory.InvalidReservationStatus",
+        "Inventory.Reservation.NotFound",
+        "Inventory.Reservation.AlreadyReleased",
+        "Inventory.Reservation.AlreadyExpired",
     };
 
     private static readonly HashSet<string> IdempotentVoidErrorCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         "Payments.PaymentIntentNotFound",
-        "Payment.InvalidStatusTransition",
+        "Payments.InvalidStatusTransition",
     };
 
     public async Task CompensateAsync(

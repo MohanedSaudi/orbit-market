@@ -6,7 +6,9 @@ public sealed record InitiatePaymentRequestDto(
     long AmountMinorUnits,
     string CurrencyCode,
     string PaymentMethod,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    string? Purpose = null,
+    Guid? StoreId = null);
 
 public sealed record InitiatePaymentResultDto(
     bool Succeeded,

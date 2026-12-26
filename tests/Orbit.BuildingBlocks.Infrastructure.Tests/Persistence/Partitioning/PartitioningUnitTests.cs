@@ -115,4 +115,25 @@ public sealed class PartitioningUnitTests
             "CREATE UNIQUE INDEX ux_journal_entries_idempotency_key ON payments.journal_entries USING btree (idempotency_key)");
         Assert.Null(incompatibleUnique);
     }
+
+    [Fact]
+    public void IsPartitionCompatibleForeignKey_AcceptsCompositeKeyWithPartitionKeyAndPrimaryKeyOnly()
+    {
+        Assert.True(MonthlyPartitionMigrator.IsPartitionCompatibleForeignKey(
+            ["placed_at", "id"],
+            OrbitPartitionedTables.SubOrders));
+        Assert.True(MonthlyPartitionMigrator.IsPartitionCompatibleForeignKey(
+            ["id", "posted_at"],
+            OrbitPartitionedTables.JournalEntries));
+
+        Assert.False(MonthlyPartitionMigrator.IsPartitionCompatibleForeignKey(
+            ["id"],
+            OrbitPartitionedTables.SubOrders));
+        Assert.False(MonthlyPartitionMigrator.IsPartitionCompatibleForeignKey(
+            ["posted_at"],
+            OrbitPartitionedTables.JournalEntries));
+        Assert.False(MonthlyPartitionMigrator.IsPartitionCompatibleForeignKey(
+            ["placed_at", "id", "store_id"],
+            OrbitPartitionedTables.SubOrders));
+    }
 }
