@@ -231,10 +231,80 @@
           "Microsoft.EntityFrameworkCore": "10.0.15"
         }
       },
+      "Microsoft.Extensions.Configuration.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "oyBSWnEsEi9SZTiwAfuKIdVIiEZ7TvNOtdFaGqyzF9WtomNV+uZHCqhQbnz/ipjtM50BYJ4s0MWbYafolq2mAg==",
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0"
+        }
+      },
       "Microsoft.Extensions.DependencyModel": {
         "type": "Transitive",
         "resolved": "10.0.15",
         "contentHash": "087ome/PndkacsUGmB6OoTyhQ3UwoSRqv9odKbvdD4h3o6TqSIVIK/v1WaNKZ/oiMUVuMcV0l2yXdt55RHRxGw=="
+      },
+      "Microsoft.Extensions.Diagnostics.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "o188Hh1AqAI91K+R8eY3REW5HzofGastQk8OPLIy4uS8FnJo4Niok/X+HH/nHRO1ApsxW7q1yYFoHDpAZC36fA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.FileProviders.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "e3NvNYCuKZ42qlNCryuSmo+xxlhBZeS2Sh5sIPCn+wRSHc0F9N8oAC+r0ki1Yh/KMfw4H6KLh4p9u4TGWye7fw==",
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Hosting.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "n8YORzstMpX1d+Ey1IgXWKqxqGai7YVn18nHiSY19AGlpIXnNxErbtBuUbaMRuUMu1QlplQoB2QHYHRYR7s1Aw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "11.0.0",
+          "Microsoft.Extensions.FileProviders.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "zsse8MOgo0bj2KAEsSkg9WtNAfZbHbTlGeqfhy5PGozomM3zQM0XzumSQzQ0451IWNSJWLqYaSIQEpCi2j1sCA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Options": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "AaNswJ3NqdNCNqQVlU7iTkvrrrzqrSSxkOC3bLlrwv/CPN7YRz3HoJk7o4ey5v6U8bOHocHsyYoJ7ihK1KUWyQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Primitives": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "HH2akbW2HeY/xeZJA5UceuQQX+1Pv/Kxrz/x4XPoH6wYDtgPIlBeOTZlQXlT+b50b1Ym/xfP+WJCX9FW4uLBXQ=="
       },
       "Microsoft.IdentityModel.Abstractions": {
         "type": "Transitive",
@@ -359,10 +429,11 @@
       },
       "Serilog.Extensions.Logging": {
         "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "vx0kABKl2dWbBhhqAfTOk53/i8aV/5VaT3a6il9gn72Wqs2pM7EK2OB6No6xdqK2IaY6Zf9gdjLuK9BVa2rT+Q==",
+        "resolved": "11.0.1",
+        "contentHash": "yOHX3lLRqGeajJAGxP4/fYXhRAvKt3nLY8L5LX6GXIvTdn0vJExDuK0XKRBI5gvfPUphNLKCCeq7XGYL32f6/Q==",
         "dependencies": {
-          "Serilog": "4.2.0"
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Serilog": "4.4.2"
         }
       },
       "SharpZipLib": {
@@ -377,6 +448,11 @@
         "dependencies": {
           "BouncyCastle.Cryptography": "2.7.0"
         }
+      },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       },
       "System.IdentityModel.Tokens.Jwt": {
         "type": "Transitive",
@@ -501,8 +577,8 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.BuildingBlocks.Domain": "[1.0.0, )",
           "RabbitMQ.Client": "[7.3.0, )",
-          "Serilog": "[4.3.0, )",
-          "Serilog.Extensions.Hosting": "[10.0.0, )",
+          "Serilog": "[4.4.2, )",
+          "Serilog.Extensions.Hosting": "[11.0.1, )",
           "Serilog.Formatting.Compact": "[3.0.0, )",
           "Serilog.Settings.Configuration": "[10.0.0, )",
           "Serilog.Sinks.Console": "[6.1.1, )",
@@ -516,8 +592,41 @@
           "Orbit.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
+      "orbit.modules.ads.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.ads.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.ads.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.ads.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Dapper": "[2.1.100, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Application": "[1.0.0, )",
+          "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Ads.Domain": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Payments.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
       },
       "orbit.modules.catalog.application": {
         "type": "Project",
@@ -527,6 +636,7 @@
           "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Pricing.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
@@ -547,7 +657,8 @@
           "Orbit.Modules.Ads.Contracts": "[1.0.0, )",
           "Orbit.Modules.Catalog.Application": "[1.0.0, )",
           "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Catalog.Domain": "[1.0.0, )"
+          "Orbit.Modules.Catalog.Domain": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.catalog.presentation": {
@@ -559,15 +670,43 @@
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
+      "orbit.modules.fulfillment.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Domain": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )"
+        }
+      },
       "orbit.modules.fulfillment.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.fulfillment.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.fulfillment.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Application": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Domain": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
+        }
       },
       "orbit.modules.identity.application": {
         "type": "Project",
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.identity.contracts": {
@@ -588,11 +727,43 @@
           "Orbit.Modules.Identity.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "StackExchange.Redis": "[3.4.35, )"
+        }
+      },
+      "orbit.modules.inventory.application": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Application": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Domain": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.inventory.contracts": {
         "type": "Project"
+      },
+      "orbit.modules.inventory.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Orbit.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "orbit.modules.inventory.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Application": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Domain": "[1.0.0, )",
+          "Orbit.Modules.Ordering.Contracts": "[1.0.0, )"
+        }
       },
       "orbit.modules.notifications": {
         "type": "Project",
@@ -771,6 +942,7 @@
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Inventory.Contracts": "[1.0.0, )",
           "Orbit.Modules.Ordering.Contracts": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
         }
@@ -789,6 +961,7 @@
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Reviews.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Application": "[1.0.0, )",
           "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "Orbit.Modules.Vendors.Domain": "[1.0.0, )"
@@ -815,7 +988,11 @@
           "Hangfire.Core": "[1.8.25, )",
           "Hangfire.PostgreSql": "[1.20.13, )",
           "Orbit.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Ads.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Catalog.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Fulfillment.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Identity.Infrastructure": "[1.0.0, )",
+          "Orbit.Modules.Inventory.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Notifications": "[1.0.0, )",
           "Orbit.Modules.Ordering.Infrastructure": "[1.0.0, )",
           "Orbit.Modules.Payments.Infrastructure": "[1.0.0, )",
@@ -875,6 +1052,18 @@
         "requested": "[10.0.16, )",
         "resolved": "10.0.16",
         "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.15, )",
+        "resolved": "10.0.15",
+        "contentHash": "KczR2nV7ooeimtZxAawPht/FJUHnX+uoWy7y4pba+iaRQBwUM2NwtiqZg+/FpZDHUf2RkkzveGkhMTWDNzmDUA=="
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.15, )",
+        "resolved": "10.0.15",
+        "contentHash": "s5xzXGWqqlmmThMnQ1rnmL7QLwbluB2JqX9NaK8C9HPuHzN7kfmiddTRbwts5rQssATkh2B18RrofjeUD8g14A=="
       },
       "Newtonsoft.Json": {
         "type": "CentralTransitive",
@@ -950,18 +1139,21 @@
       },
       "Serilog": {
         "type": "CentralTransitive",
-        "requested": "[4.3.0, )",
-        "resolved": "4.3.0",
-        "contentHash": "+cDryFR0GRhsGOnZSKwaDzRRl4MupvJ42FhCE4zhQRVanX0Jpg6WuCBk59OVhVDPmab1bB+nRykAnykYELA9qQ=="
+        "requested": "[4.4.2, )",
+        "resolved": "4.4.2",
+        "contentHash": "EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng=="
       },
       "Serilog.Extensions.Hosting": {
         "type": "CentralTransitive",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "E7juuIc+gzoGxgzFooFgAV8g9BfiSXNKsUok9NmEpyAXg2odkcPsMa/Yo4axkJRlh0se7mkYQ1GXDaBemR+b6w==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "eaujW9NF3vVNcarouq0FbwjOpAVtEMj9tzBKJxFspgLtXej+oJLoI9GfsCrmyGWzzDwjUXBf7iq+QNEJOw+APw==",
         "dependencies": {
-          "Serilog": "4.3.0",
-          "Serilog.Extensions.Logging": "10.0.0"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Hosting.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Logging": "11.0.1"
         }
       },
       "Serilog.Formatting.Compact": {
