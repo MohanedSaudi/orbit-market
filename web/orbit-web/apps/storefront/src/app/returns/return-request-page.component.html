@@ -20,7 +20,11 @@
     <p class="returns-empty">{{ t('returns.emptyOrders') }}</p>
   } @else {
     <div class="returns-layout">
-      <div class="returns-list" role="list">
+      <div
+        class="returns-list"
+        role="group"
+        [attr.aria-label]="t('returns.title')"
+      >
         @for (order of orders(); track order.subOrderId) {
           <button
             type="button"
