@@ -33,6 +33,7 @@ using Orbit.Modules.Inventory.Contracts;
 using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Infrastructure;
 using Orbit.Modules.Vendors.Presentation;
@@ -138,7 +139,7 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
             NullLogger<RabbitMqTopologyInitializer>.Instance);
 
         await topologyInitializer.InitializeAsync(
-            publisherModules: [VendorsModule.ModuleName, CatalogModule.ModuleName, "pricing", "inventory"],
+            publisherModules: [VendorsModule.ModuleName, CatalogModule.ModuleName, "pricing", "inventory", "reviews"],
             consumerQueues:
             [
                 new ConsumerQueueTopology(
@@ -162,6 +163,12 @@ public sealed class CatalogIntegrationFixture : IAsyncLifetime
                     [
                         InventoryEventTypes.StockAdjusted,
                         InventoryEventTypes.ReservationReleased
+                    ]),
+                new ConsumerQueueTopology(
+                    "reviews",
+                    CatalogConsumers.ReviewsQueueName,
+                    [
+                        ReviewEventTypes.ReviewPublished
                     ]),
             ],
             ct).ConfigureAwait(false);
