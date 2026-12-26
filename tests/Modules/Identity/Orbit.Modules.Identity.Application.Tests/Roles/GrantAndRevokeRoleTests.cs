@@ -12,6 +12,7 @@ using Orbit.Modules.Identity.Application.Roles.RevokeRole;
 using Orbit.Modules.Identity.Application.Tests.TestDoubles;
 using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.UserProfiles;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Identity.Application.Tests.Roles;
 
@@ -119,7 +120,8 @@ public sealed class GrantAndRevokeRoleTests
 
         Guid eventId = Guid.CreateVersion7();
         Guid storeId = Guid.CreateVersion7();
-        VendorApprovedIntegrationEvent message = new(eventId, now, storeId, owner.Id.Value);
+        Guid applicationId = Guid.CreateVersion7();
+        VendorApprovedIntegrationEvent message = new(eventId, now, storeId, owner.Id.Value, applicationId, "Test Store");
         ConsumeContext<VendorApprovedIntegrationEvent> context = new(
             Message: message,
             EventId: eventId,

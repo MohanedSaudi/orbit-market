@@ -487,7 +487,8 @@
         "dependencies": {
           "Orbit.BuildingBlocks.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
-          "Orbit.Modules.Identity.Domain": "[1.0.0, )"
+          "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )"
         }
       },
       "orbit.modules.identity.contracts": {
@@ -508,6 +509,7 @@
           "Orbit.Modules.Identity.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )",
           "Orbit.Modules.Identity.Domain": "[1.0.0, )",
+          "Orbit.Modules.Vendors.Contracts": "[1.0.0, )",
           "StackExchange.Redis": "[3.4.35, )"
         }
       },
@@ -518,6 +520,9 @@
           "Orbit.Modules.Identity.Application": "[1.0.0, )",
           "Orbit.Modules.Identity.Contracts": "[1.0.0, )"
         }
+      },
+      "orbit.modules.vendors.contracts": {
+        "type": "Project"
       },
       "Dapper": {
         "type": "CentralTransitive",

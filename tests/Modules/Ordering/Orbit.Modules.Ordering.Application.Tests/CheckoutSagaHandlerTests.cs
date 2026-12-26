@@ -299,6 +299,68 @@ public sealed class CheckoutSagaHandlerTests
     }
 
     [Fact]
+    public async Task OnReservationExpired_WhenVoidReturnsPluralInvalidStatusTransition_TreatsAsIdempotent()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var harness = new CheckoutTestHarness(BaseTime);
+        Guid buyerId = Guid.CreateVersion7();
+        OrderGroup group = await harness.StartValidMultiVendorCheckoutAsync(buyerId, Guid.CreateVersion7(), Guid.CreateVersion7(), ct);
+
+        harness.PaymentsGateway.VoidResultOverride = new PaymentOperationResultDto(
+            false,
+            group.PaymentIntentId!.Value,
+            "Voided",
+            0,
+            0,
+            "Payments.InvalidStatusTransition",
+            "Cannot transition payment from Voided to Voided.");
+
+        var expiredEvt = new ReservationExpiredIntegrationEvent(
+            Guid.CreateVersion7(),
+            harness.Clock.GetUtcNow().AddMinutes(11),
+            group.ReservationIds[0],
+            group.Id.Value);
+        harness.Clock.Advance(TimeSpan.FromMinutes(11));
+
+        await harness.OnReservationExpiredHandler.HandleAsync(CreateConsumeContext(expiredEvt), ct);
+
+        Assert.Equal(CheckoutStep.Expired, group.Step);
+        Assert.Single(harness.PaymentsGateway.VoidedPaymentIntentIds);
+    }
+
+    [Theory]
+    [InlineData("Inventory.Reservation.NotFound")]
+    [InlineData("Inventory.Reservation.AlreadyReleased")]
+    [InlineData("Inventory.Reservation.AlreadyExpired")]
+    public async Task OnPaymentFailed_WhenReleaseReturnsIdempotentInventoryError_TreatsAsIdempotent(string errorCode)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var harness = new CheckoutTestHarness(BaseTime);
+        Guid buyerId = Guid.CreateVersion7();
+        OrderGroup group = await harness.StartValidMultiVendorCheckoutAsync(buyerId, Guid.CreateVersion7(), Guid.CreateVersion7(), ct);
+
+        harness.InventoryGateway.ReleaseResultOverride = new ReservationOperationResultDto(
+            false,
+            errorCode,
+            "Reservation already closed.");
+
+        var failedEvt = new PaymentFailedIntegrationEvent(
+            Guid.CreateVersion7(),
+            harness.Clock.GetUtcNow(),
+            group.PaymentIntentId!.Value,
+            group.Id.Value,
+            buyerId,
+            "3DS authentication declined",
+            "Paymob",
+            "tx-fail-idem");
+
+        await harness.OnPaymentFailedHandler.HandleAsync(CreateConsumeContext(failedEvt), ct);
+
+        Assert.Equal(CheckoutStep.Rejected, group.Step);
+        Assert.Single(harness.InventoryGateway.ReleasedReservationIds);
+    }
+
+    [Fact]
     public async Task GetCheckoutStatus_EnforcesBuyerOwnership()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;

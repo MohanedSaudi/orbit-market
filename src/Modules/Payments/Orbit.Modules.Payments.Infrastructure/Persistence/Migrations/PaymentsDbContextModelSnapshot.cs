@@ -105,14 +105,20 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<string>("ReferenceId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("reference_id");
                     b.Property<string>("ReferenceType").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("reference_type");
                     b.Property<Guid?>("ReversedEntryId").HasColumnType("uuid").HasColumnName("reversed_entry_id");
+                    b.Property<DateTimeOffset?>("ReversedEntryPostedAt").HasColumnType("timestamp with time zone").HasColumnName("reversed_entry_posted_at");
                     b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
 
                     b.HasKey("Id");
+                    b.HasAlternateKey("PostedAt", "Id").HasName("ak_journal_entries_posted_at_id");
                     b.HasIndex("IdempotencyKey").IsUnique().HasDatabaseName("ux_journal_entries_idempotency_key");
                     b.HasIndex("ReversedEntryId").IsUnique().HasDatabaseName("ux_journal_entries_reversed_entry_id").HasFilter("reversed_entry_id IS NOT NULL");
+                    b.HasIndex("ReversedEntryPostedAt", "ReversedEntryId").HasDatabaseName("ix_journal_entries_reversed_posted_at_id").HasFilter("reversed_entry_id IS NOT NULL");
                     b.HasIndex("PostedAt", "Id").HasDatabaseName("ix_journal_entries_posted_at_id");
                     b.HasIndex("ReferenceType", "ReferenceId").HasDatabaseName("ix_journal_entries_reference");
-                    b.ToTable("journal_entries", "payments");
+                    b.ToTable("journal_entries", "payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_journal_entries_reversed_entry_pair", "(reversed_entry_id IS NULL) = (reversed_entry_posted_at IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Orbit.Modules.Payments.Domain.Ledger.JournalLine", b =>
@@ -122,11 +128,13 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("currency_code");
                     b.Property<long>("DebitMinorUnits").HasColumnType("bigint").HasColumnName("debit_minor_units");
                     b.Property<Guid>("JournalEntryId").HasColumnType("uuid").HasColumnName("journal_entry_id");
+                    b.Property<DateTimeOffset>("JournalEntryPostedAt").HasColumnType("timestamp with time zone").HasColumnName("journal_entry_posted_at");
                     b.Property<Guid>("LedgerAccountId").HasColumnType("uuid").HasColumnName("ledger_account_id");
                     b.Property<string>("Memo").HasMaxLength(256).HasColumnType("character varying(256)").HasColumnName("memo");
 
                     b.HasKey("Id");
                     b.HasIndex("JournalEntryId").HasDatabaseName("ix_journal_lines_journal_entry_id");
+                    b.HasIndex("JournalEntryPostedAt", "JournalEntryId").HasDatabaseName("ix_journal_lines_entry_posted_at_id");
                     b.HasIndex("LedgerAccountId", "JournalEntryId").HasDatabaseName("ix_journal_lines_account_entry");
                     b.ToTable("journal_lines", "payments", t =>
                         {
@@ -147,7 +155,9 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<string>("IdempotencyKey").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)").HasColumnName("idempotency_key");
                     b.Property<Guid>("OrderGroupId").HasColumnType("uuid").HasColumnName("order_group_id");
                     b.Property<string>("PaymentMethod").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("payment_method");
+                    b.Property<string>("Purpose").IsRequired().ValueGeneratedOnAdd().HasMaxLength(32).HasColumnType("character varying(32)").HasDefaultValue("OrderCheckout").HasColumnName("purpose");
                     b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("status");
+                    b.Property<Guid?>("StoreId").HasColumnType("uuid").HasColumnName("store_id");
                     b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone").HasColumnName("updated_at");
                     b.Property<DateTimeOffset?>("VoidedAt").HasColumnType("timestamp with time zone").HasColumnName("voided_at");
                     b.Property<uint>("xmin").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
@@ -197,7 +207,9 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Orbit.Modules.Payments.Domain.Ledger.JournalEntry", null)
                         .WithMany()
-                        .HasForeignKey("ReversedEntryId")
+                        .HasForeignKey("ReversedEntryPostedAt", "ReversedEntryId")
+                        .HasPrincipalKey("PostedAt", "Id")
+                        .HasConstraintName("fk_journal_entries_reversed_posted_at_id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -205,7 +217,9 @@ namespace Orbit.Modules.Payments.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Orbit.Modules.Payments.Domain.Ledger.JournalEntry", null)
                         .WithMany("Lines")
-                        .HasForeignKey("JournalEntryId")
+                        .HasForeignKey("JournalEntryPostedAt", "JournalEntryId")
+                        .HasPrincipalKey("PostedAt", "Id")
+                        .HasConstraintName("fk_journal_lines_entry_posted_at_id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

@@ -1,8 +1,12 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 using Orbit.Modules.Catalog.Application.Products.SearchListings;
+using Orbit.Modules.Catalog.Infrastructure.Messaging;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Catalog.Application.Tests.IntegrationEventHandlers;
 
@@ -22,7 +26,7 @@ public sealed class OnReviewPublishedHandlerTests
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
-        ReviewPublishedEventPayload payload = new(
+        ReviewPublishedIntegrationEvent payload = new(
             Guid.CreateVersion7(),
             FixedNow,
             Guid.CreateVersion7(),
@@ -47,7 +51,7 @@ public sealed class OnReviewPublishedHandlerTests
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
-        ReviewPublishedEventPayload payload = new(
+        ReviewPublishedIntegrationEvent payload = new(
             Guid.CreateVersion7(),
             FixedNow,
             Guid.CreateVersion7(),
@@ -68,7 +72,7 @@ public sealed class OnReviewPublishedHandlerTests
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
-        ReviewPublishedEventPayload payload = new(
+        ReviewPublishedIntegrationEvent payload = new(
             Guid.CreateVersion7(),
             FixedNow,
             Guid.CreateVersion7(),
@@ -80,11 +84,37 @@ public sealed class OnReviewPublishedHandlerTests
             () => handler.HandleAsync(CreateContext(payload), ct));
     }
 
-    private static ConsumeContext<ReviewPublishedEventPayload> CreateContext(ReviewPublishedEventPayload payload) =>
+    [Fact]
+    public void AddCatalogConsumers_WiresReviewsQueueAndOfficialReviewPublishedContract()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddSingleton<IListingCacheInvalidator, RecordingCacheInvalidator>();
+        services.AddCatalogConsumers();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        IIntegrationEventHandler<ReviewPublishedIntegrationEvent> handler =
+            scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<ReviewPublishedIntegrationEvent>>();
+        Assert.IsType<OnReviewPublishedHandler>(handler);
+
+        IReadOnlyList<ConsumerQueueRegistration> queues = [.. provider.GetServices<ConsumerQueueRegistration>()];
+        ConsumerQueueRegistration reviewsQueue = Assert.Single(queues, q => q.QueueName == CatalogConsumers.ReviewsQueueName);
+        Assert.Equal("reviews", reviewsQueue.PublisherModule);
+        Assert.Contains(ReviewEventTypes.ReviewPublished, reviewsQueue.RoutingKeys);
+
+        IntegrationEventTypeRegistry registry = new();
+        registry.RegisterCatalogConsumedEvents();
+        Assert.True(registry.TryResolve(ReviewEventTypes.ReviewPublished, 1, out Type? resolved));
+        Assert.Equal(typeof(ReviewPublishedIntegrationEvent), resolved);
+    }
+
+    private static ConsumeContext<ReviewPublishedIntegrationEvent> CreateContext(ReviewPublishedIntegrationEvent payload) =>
         new(
             payload,
             payload.EventId,
-            OnReviewPublishedHandler.EventType,
+            ReviewEventTypes.ReviewPublished,
             Version: 1,
             payload.OccurredAt,
             AggregateId: payload.ReviewId.ToString(),

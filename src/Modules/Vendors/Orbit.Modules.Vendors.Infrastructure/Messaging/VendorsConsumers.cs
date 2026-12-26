@@ -4,6 +4,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Application.IntegrationEventHandlers;
 using Orbit.Modules.Vendors.Infrastructure.Persistence;
 
@@ -27,7 +28,7 @@ public static class VendorsConsumers
         services.AddScoped<IIntegrationEventHandler<LineCancelledIntegrationEvent>, OnLineCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<ReturnCompletedIntegrationEvent>, OnReturnCompletedHandler>();
         services.AddScoped<IIntegrationEventHandler<ItemMarkedDamagedIntegrationEvent>, OnItemMarkedDamagedHandler>();
-        services.AddScoped<IIntegrationEventHandler<ReviewPublishedEventPayload>, OnReviewPublishedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReviewPublishedIntegrationEvent>, OnReviewPublishedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<VendorsDbContext>(
             queueName: OrderingQueueName,
@@ -58,7 +59,7 @@ public static class VendorsConsumers
             publisherModule: "reviews",
             routingKeys:
             [
-                OnReviewPublishedHandler.EventType,
+                ReviewEventTypes.ReviewPublished,
             ]));
 
         return services;
@@ -73,7 +74,7 @@ public static class VendorsConsumers
         VendorsModule.RegisterIfAbsent<LineCancelledIntegrationEvent>(registry, OrderingEventTypes.LineCancelled, version: 1);
         VendorsModule.RegisterIfAbsent<ReturnCompletedIntegrationEvent>(registry, OrderingEventTypes.ReturnCompleted, version: 1);
         VendorsModule.RegisterIfAbsent<ItemMarkedDamagedIntegrationEvent>(registry, InventoryEventTypes.ItemMarkedDamaged, version: 1);
-        VendorsModule.RegisterIfAbsent<ReviewPublishedEventPayload>(registry, OnReviewPublishedHandler.EventType, version: 1);
+        registry.Register<ReviewPublishedIntegrationEvent>(ReviewEventTypes.ReviewPublished, version: 1);
 
         return registry;
     }

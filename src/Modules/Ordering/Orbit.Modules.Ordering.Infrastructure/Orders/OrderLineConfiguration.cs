@@ -33,6 +33,10 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
             .HasConversion(id => id.Value, value => SubOrderId.From(value))
             .IsRequired();
 
+        builder.Property<DateTimeOffset>("SubOrderPlacedAt")
+            .HasColumnName("sub_order_placed_at")
+            .IsRequired();
+
         builder.Property(x => x.SkuId)
             .HasColumnName("sku_id")
             .IsRequired();
@@ -128,6 +132,9 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
 
         builder.HasIndex(x => x.SubOrderId)
             .HasDatabaseName("ix_order_lines_sub_order_id");
+
+        builder.HasIndex("SubOrderPlacedAt", nameof(OrderLine.SubOrderId))
+            .HasDatabaseName("ix_order_lines_sub_order_placed_at_id");
 
         builder.HasIndex(x => x.SkuId)
             .HasDatabaseName("ix_order_lines_sku_id");

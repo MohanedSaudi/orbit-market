@@ -86,12 +86,16 @@ internal sealed class AramexCourierGateway(
 
         if (response.Value is null)
         {
-            string stubTracking = $"ARX-{request.SubOrderId.ToString("N")[^12..].ToUpperInvariant()}";
+            string suffix = request.SubOrderId.ToString("N")[^12..].ToUpperInvariant();
+            string stubTracking = request.IsReturn ? $"ARX-RET-{suffix}" : $"ARX-{suffix}";
+            string externalId = request.IsReturn
+                ? $"aramex_stub_ret_{request.SubOrderId:N}"
+                : $"aramex_stub_{request.SubOrderId:N}";
             return Result.Success(new CourierBookingResult(
                 Code,
                 stubTracking,
                 labelPrinter.ResolveLabelUrl(Code, stubTracking),
-                $"aramex_stub_{request.SubOrderId:N}",
+                externalId,
                 IsManualFallback: false));
         }
 

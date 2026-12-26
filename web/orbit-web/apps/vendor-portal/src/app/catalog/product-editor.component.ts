@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import {
   AttributeDefinitionDto,
   CatalogAuthoringApiClient,
@@ -53,9 +54,20 @@ function flattenCategories(
 export class ProductEditorComponent implements OnInit {
   private readonly catalogApi = inject(CatalogAuthoringApiClient);
   private readonly localeService = inject(LocaleService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly storeId = input<string>('');
   readonly productId = input<string | null>(null);
+  readonly manualStoreId = signal<string>('');
+  private readonly routeStoreId = signal<string>('');
+  private readonly routeProductId = signal<string | null>(null);
+
+  readonly effectiveStoreId = computed(
+    () =>
+      this.storeId().trim() ||
+      this.routeStoreId().trim() ||
+      this.manualStoreId().trim(),
+  );
 
   readonly locale = this.localeService.locale;
   readonly isRtl = this.localeService.isRtl;
@@ -130,7 +142,21 @@ export class ProductEditorComponent implements OnInit {
       },
     });
 
-    const initialProductId = this.productId();
+    const routeParams = this.route?.snapshot.paramMap;
+    const queryParams = this.route?.snapshot.queryParamMap;
+    const fallbackStoreId =
+      routeParams?.get('storeId')?.trim() ||
+      queryParams?.get('storeId')?.trim() ||
+      '';
+    if (fallbackStoreId) {
+      this.routeStoreId.set(fallbackStoreId);
+    }
+    const fallbackProductId = routeParams?.get('productId')?.trim() || null;
+    if (fallbackProductId) {
+      this.routeProductId.set(fallbackProductId);
+    }
+
+    const initialProductId = this.productId()?.trim() || this.routeProductId();
     if (initialProductId) {
       this.savedProductId.set(initialProductId);
       this.catalogApi.getProduct(initialProductId).subscribe({
@@ -283,8 +309,15 @@ export class ProductEditorComponent implements OnInit {
     this.saving.set(true);
     const existingId = this.savedProductId();
     if (!existingId) {
+      const resolvedStoreId = this.effectiveStoreId();
+      if (!resolvedStoreId) {
+        this.saving.set(false);
+        this.fieldErrors.set({ storeId: [this.t('catalog.storeIdRequired')] });
+        this.formError.set(this.t('catalog.storeIdRequired'));
+        return;
+      }
       this.catalogApi
-        .createProductDraft(this.storeId(), this.buildCreateRequest())
+        .createProductDraft(resolvedStoreId, this.buildCreateRequest())
         .subscribe({
           next: (product) => {
             this.savedProductId.set(product.productId);
@@ -329,15 +362,22 @@ export class ProductEditorComponent implements OnInit {
       return;
     }
 
-    this.submitting.set(true);
     const existingId = this.savedProductId();
+    const resolvedStoreId = this.effectiveStoreId();
+    if (!existingId && !resolvedStoreId) {
+      this.fieldErrors.set({ storeId: [this.t('catalog.storeIdRequired')] });
+      this.formError.set(this.t('catalog.storeIdRequired'));
+      return;
+    }
+
+    this.submitting.set(true);
 
     const submitFlow$ = existingId
       ? this.catalogApi
           .updateProduct(existingId, this.buildUpdateRequest())
           .pipe(switchMap(() => this.catalogApi.submitProduct(existingId)))
       : this.catalogApi
-          .createProductDraft(this.storeId(), this.buildCreateRequest())
+          .createProductDraft(resolvedStoreId, this.buildCreateRequest())
           .pipe(
             switchMap((product) => {
               this.savedProductId.set(product.productId);

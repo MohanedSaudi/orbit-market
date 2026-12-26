@@ -72,6 +72,7 @@ public static class VendorsModule
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IStoreReadRepository, DapperStoreReadRepository>();
         services.AddScoped<IVendorMetricsRepository, VendorMetricsRepository>();
+        services.AddScoped<IVendorTierPlanReadRepository, DapperVendorTierPlanReadRepository>();
         services.AddScoped<IPlanSubscriptionRepository, PlanSubscriptionRepository>();
         services.AddScoped<IVendorMetricEventStore, VendorMetricEventStore>();
         services.AddScoped<IVendorsOutbox, VendorsOutbox>();

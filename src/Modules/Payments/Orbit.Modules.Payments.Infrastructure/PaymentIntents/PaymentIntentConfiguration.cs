@@ -33,6 +33,16 @@ internal sealed class PaymentIntentConfiguration : IEntityTypeConfiguration<Paym
             .HasColumnName("buyer_id")
             .IsRequired();
 
+        builder.Property(x => x.Purpose)
+            .HasColumnName("purpose")
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(PaymentPurpose.OrderCheckout)
+            .IsRequired();
+
+        builder.Property(x => x.StoreId)
+            .HasColumnName("store_id");
+
         builder.Property(x => x.IdempotencyKey)
             .HasColumnName("idempotency_key")
             .HasMaxLength(PaymentIntent.MaxIdempotencyKeyLength)

@@ -201,7 +201,7 @@ internal sealed class DapperProductReadRepository(
         ];
     }
 
-    private static Dictionary<string, string> DeserializeDictionary(string? json)
+    internal static Dictionary<string, string> DeserializeDictionary(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {

@@ -57,11 +57,11 @@ export function mapPricingProblemDetails(
   }
 
   switch (problem.code) {
-    case 'PlatformSubsidyNotPermitted':
+    case 'Pricing.Promotion.PlatformSubsidyNotPermitted':
       return translate('promotions.errorPlatformSubsidyNotPermitted');
-    case 'UnauthorizedSkuScope':
+    case 'Pricing.Promotion.UnauthorizedSkuScope':
       return translate('promotions.errorUnauthorizedSkuScope');
-    case 'CampaignWindowExceeded':
+    case 'Pricing.Campaign.WindowExceeded':
       return translate('promotions.errorCampaignWindowExceeded');
     default:
       return (

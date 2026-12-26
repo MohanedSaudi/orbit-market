@@ -74,6 +74,26 @@ internal static partial class AdsTelemetry
         unit: "{campaign}",
         description: "Campaigns auto-paused by eligibility integration events.");
 
+    public static readonly Counter<long> SponsoredSlotsServed = Meter.CreateCounter<long>(
+        "orbit.ads.auction.slots_served",
+        unit: "{slot}",
+        description: "Sponsored auction slots returned to callers.");
+
+    public static readonly Counter<long> CampaignsCreated = Meter.CreateCounter<long>(
+        "orbit.ads.campaigns.created",
+        unit: "{campaign}",
+        description: "Advertising campaigns created by vendors.");
+
+    public static readonly Counter<long> CampaignsControlsUpdated = Meter.CreateCounter<long>(
+        "orbit.ads.campaigns.controls_updated",
+        unit: "{campaign}",
+        description: "Advertising campaign bid/budget control updates.");
+
+    public static readonly Counter<long> CampaignsStatusChanged = Meter.CreateCounter<long>(
+        "orbit.ads.campaigns.status_changed",
+        unit: "{campaign}",
+        description: "Advertising campaign status transitions.");
+
     [LoggerMessage(
         EventId = 10901,
         Level = LogLevel.Information,
@@ -243,4 +263,37 @@ internal static partial class AdsTelemetry
         int pausedCount,
         Guid storeId,
         Guid eventId);
+
+    [LoggerMessage(
+        EventId = 10917,
+        Level = LogLevel.Information,
+        Message = "Created campaign {CampaignId} for store {StoreId} (maxCpc={MaxCpcMinorUnits}, dailyBudget={DailyBudgetLimitMinorUnits} {CurrencyCode}).")]
+    public static partial void CampaignCreated(
+        ILogger logger,
+        Guid campaignId,
+        Guid storeId,
+        long maxCpcMinorUnits,
+        long dailyBudgetLimitMinorUnits,
+        string currencyCode);
+
+    [LoggerMessage(
+        EventId = 10918,
+        Level = LogLevel.Information,
+        Message = "Updated controls for campaign {CampaignId} in store {StoreId} (maxCpc={MaxCpcMinorUnits}, dailyBudget={DailyBudgetLimitMinorUnits}).")]
+    public static partial void CampaignControlsUpdated(
+        ILogger logger,
+        Guid campaignId,
+        Guid storeId,
+        long maxCpcMinorUnits,
+        long dailyBudgetLimitMinorUnits);
+
+    [LoggerMessage(
+        EventId = 10919,
+        Level = LogLevel.Information,
+        Message = "Transitioned campaign {CampaignId} in store {StoreId} to status {Status}.")]
+    public static partial void CampaignStatusChanged(
+        ILogger logger,
+        Guid campaignId,
+        Guid storeId,
+        string status);
 }

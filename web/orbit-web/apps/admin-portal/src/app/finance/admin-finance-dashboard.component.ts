@@ -17,6 +17,20 @@ import {
   translateFinance,
 } from './finance.translations';
 
+const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'JOD', 'KWD', 'OMR', 'TND']);
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW']);
+
+function currencyMinorDigits(currencyCode: string | null | undefined): number {
+  const normalized = (currencyCode || 'EGP').trim().toUpperCase();
+  if (THREE_DECIMAL_CURRENCIES.has(normalized)) {
+    return 3;
+  }
+  if (ZERO_DECIMAL_CURRENCIES.has(normalized)) {
+    return 0;
+  }
+  return 2;
+}
+
 function defaultDateIso(offsetDays = 0): string {
   const date = new Date(Date.now() + offsetDays * 86_400_000);
   return date.toISOString().slice(0, 10);
@@ -74,10 +88,12 @@ export class AdminFinanceDashboardComponent implements OnInit {
     return translateFinance(this.locale(), key);
   }
 
-  formatMinorUnits(minorUnits: number): string {
-    return (minorUnits / 100).toLocaleString(
+  formatMinorUnits(minorUnits: number, currencyCode = 'EGP'): string {
+    const decimals = currencyMinorDigits(currencyCode);
+    const amount = minorUnits / 10 ** decimals;
+    return amount.toLocaleString(
       this.locale() === 'ar-EG' ? 'ar-EG' : 'en-US',
-      { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+      { minimumFractionDigits: decimals, maximumFractionDigits: decimals },
     );
   }
 
@@ -130,17 +146,21 @@ export class AdminFinanceDashboardComponent implements OnInit {
   }
 
   buildTrialBalanceCsv(tb: TrialBalanceDto): string {
+    const decimals = currencyMinorDigits(tb.currencyCode);
+    const divisor = 10 ** decimals;
+    const formatAmount = (minorUnits: number) =>
+      (minorUnits / divisor).toFixed(decimals);
     const header = 'Account Code,Account Name,Account Type,Debits,Credits';
     const rows = tb.lines.map((line) =>
       [
         escapeCsvCell(line.accountCode),
         escapeCsvCell(line.accountName),
         escapeCsvCell(line.accountType),
-        (line.totalDebitsMinorUnits / 100).toFixed(2),
-        (line.totalCreditsMinorUnits / 100).toFixed(2),
+        formatAmount(line.totalDebitsMinorUnits),
+        formatAmount(line.totalCreditsMinorUnits),
       ].join(','),
     );
-    const totals = `Totals,,,${(tb.totalDebitsMinorUnits / 100).toFixed(2)},${(tb.totalCreditsMinorUnits / 100).toFixed(2)}`;
+    const totals = `Totals,,,${formatAmount(tb.totalDebitsMinorUnits)},${formatAmount(tb.totalCreditsMinorUnits)}`;
     return [header, ...rows, totals].join('\r\n');
   }
 

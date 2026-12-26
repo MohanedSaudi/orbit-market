@@ -28,6 +28,17 @@ internal interface IPayoutReadRepository
         CancellationToken cancellationToken);
 }
 
+internal interface IPayoutBatchReadRepository
+{
+    Task<IReadOnlyList<PayoutBatchDto>> ListBatchesAsync(
+        string? status,
+        CancellationToken cancellationToken);
+
+    Task<PayoutBatchDto?> GetBatchByIdAsync(
+        Guid batchId,
+        CancellationToken cancellationToken);
+}
+
 internal sealed record PayoutLedgerAccounts(
     LedgerAccountId VendorPayableId,
     LedgerAccountId ProviderClearingId);

@@ -43,7 +43,7 @@ internal sealed class DapperCategoryReadRepository(
         return [.. rows.Select(MapDto)];
     }
 
-    private static CategoryDto MapDto(CategoryRow row)
+    internal static CategoryDto MapDto(CategoryRow row)
     {
         List<SerializedAttributeDefinition>? definitions = string.IsNullOrWhiteSpace(row.AttributeTemplateJson)
             ? null
@@ -69,7 +69,7 @@ internal sealed class DapperCategoryReadRepository(
             new AttributeTemplateDto(mappedDefinitions));
     }
 
-    private sealed class CategoryRow
+    internal sealed class CategoryRow
     {
         public Guid Id { get; init; }
 

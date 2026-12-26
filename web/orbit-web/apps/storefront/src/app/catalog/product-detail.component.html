@@ -102,6 +102,42 @@
             {{ t('pdp.skuLabel') }}: {{ activeVariant.sku }}
           </p>
         }
+
+        <div class="pdp-cart-actions">
+          <button
+            type="button"
+            class="pdp-add-to-cart-btn"
+            data-testid="pdp-add-to-cart"
+            [disabled]="!canAddToCart()"
+            (click)="addToCart()"
+          >
+            {{ addingToCart() ? t('pdp.addingToCart') : t('pdp.addToCart') }}
+          </button>
+        </div>
+
+        @if (addToCartSuccess()) {
+          <p
+            class="pdp-cart-feedback pdp-cart-feedback--success"
+            role="status"
+            aria-live="polite"
+            data-testid="pdp-add-to-cart-success"
+          >
+            {{ t('pdp.addedToCart') }}
+            <a class="pdp-cart-feedback__link" routerLink="/cart">
+              {{ t('pdp.viewCart') }}
+            </a>
+          </p>
+        }
+
+        @if (addToCartError(); as cartErr) {
+          <p
+            class="pdp-cart-feedback pdp-cart-feedback--error"
+            role="alert"
+            data-testid="pdp-add-to-cart-error"
+          >
+            {{ cartErr }}
+          </p>
+        }
       </div>
 
       @if (detail.variants.length > 0) {

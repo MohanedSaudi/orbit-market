@@ -10,7 +10,8 @@ public static class PricingAuthorizationExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(PricingPolicies.Authenticated, policy => policy.RequireAuthenticatedUser());
+            .AddPolicy(PricingPolicies.Authenticated, policy => policy.RequireAuthenticatedUser())
+            .AddPolicy(PricingPolicies.PublicRead, policy => policy.RequireAssertion(_ => true));
 
         return services;
     }

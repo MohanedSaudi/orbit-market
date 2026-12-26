@@ -10,9 +10,17 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
 {
     public void Configure(EntityTypeBuilder<JournalEntry> builder)
     {
-        builder.ToTable("journal_entries");
+        builder.ToTable("journal_entries", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_journal_entries_reversed_entry_pair",
+                "(reversed_entry_id IS NULL) = (reversed_entry_posted_at IS NULL)");
+        });
 
         builder.HasKey(x => x.Id);
+
+        builder.HasAlternateKey(x => new { x.PostedAt, x.Id })
+            .HasName("ak_journal_entries_posted_at_id");
 
         builder.Property(x => x.Id)
             .HasColumnName("id")
@@ -51,6 +59,9 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
                 id => id == null ? (Guid?)null : id.Value,
                 value => value.HasValue ? JournalEntryId.From(value.Value) : null);
 
+        builder.Property<DateTimeOffset?>("ReversedEntryPostedAt")
+            .HasColumnName("reversed_entry_posted_at");
+
         builder.Property(x => x.PostedAt)
             .HasColumnName("posted_at")
             .IsRequired();
@@ -60,12 +71,9 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
 
         builder.HasOne<JournalEntry>()
             .WithMany()
-            .HasForeignKey(x => x.ReversedEntryId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasMany(x => x.Lines)
-            .WithOne()
-            .HasForeignKey(line => line.JournalEntryId)
+            .HasForeignKey("ReversedEntryPostedAt", nameof(JournalEntry.ReversedEntryId))
+            .HasPrincipalKey(nameof(JournalEntry.PostedAt), nameof(JournalEntry.Id))
+            .HasConstraintName("fk_journal_entries_reversed_posted_at_id")
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Navigation(x => x.Lines)
@@ -79,6 +87,10 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
             .IsUnique()
             .HasFilter("reversed_entry_id IS NOT NULL")
             .HasDatabaseName("ux_journal_entries_reversed_entry_id");
+
+        builder.HasIndex("ReversedEntryPostedAt", nameof(JournalEntry.ReversedEntryId))
+            .HasFilter("reversed_entry_id IS NOT NULL")
+            .HasDatabaseName("ix_journal_entries_reversed_posted_at_id");
 
         builder.HasIndex(x => new { x.ReferenceType, x.ReferenceId })
             .HasDatabaseName("ix_journal_entries_reference");
@@ -111,6 +123,10 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
             .HasConversion(id => id.Value, value => JournalEntryId.From(value))
             .IsRequired();
 
+        builder.Property<DateTimeOffset>("JournalEntryPostedAt")
+            .HasColumnName("journal_entry_posted_at")
+            .IsRequired();
+
         builder.Property(x => x.LedgerAccountId)
             .HasColumnName("ledger_account_id")
             .HasConversion(id => id.Value, value => LedgerAccountId.From(value))
@@ -137,6 +153,13 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
         builder.Ignore(x => x.Debit);
         builder.Ignore(x => x.Credit);
 
+        builder.HasOne<JournalEntry>()
+            .WithMany(x => x.Lines)
+            .HasForeignKey("JournalEntryPostedAt", nameof(JournalLine.JournalEntryId))
+            .HasPrincipalKey(nameof(JournalEntry.PostedAt), nameof(JournalEntry.Id))
+            .HasConstraintName("fk_journal_lines_entry_posted_at_id")
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne<LedgerAccount>()
             .WithMany()
             .HasForeignKey(x => x.LedgerAccountId)
@@ -144,6 +167,9 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
 
         builder.HasIndex(x => x.JournalEntryId)
             .HasDatabaseName("ix_journal_lines_journal_entry_id");
+
+        builder.HasIndex("JournalEntryPostedAt", nameof(JournalLine.JournalEntryId))
+            .HasDatabaseName("ix_journal_lines_entry_posted_at_id");
 
         builder.HasIndex(x => new { x.LedgerAccountId, x.JournalEntryId })
             .HasDatabaseName("ix_journal_lines_account_entry");

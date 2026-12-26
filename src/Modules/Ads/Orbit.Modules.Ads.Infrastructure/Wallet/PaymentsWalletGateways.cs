@@ -6,7 +6,7 @@ using Orbit.Modules.Payments.Contracts.Dtos;
 
 namespace Orbit.Modules.Ads.Infrastructure.Wallet;
 
-internal sealed class PaymentsAdTopUpGateway(IPaymentsApi paymentsApi) : IAdTopUpPaymentGateway
+internal sealed class PaymentsAdTopUpGateway(IPaymentsApi? paymentsApi = null) : IAdTopUpPaymentGateway
 {
     public async Task<Result<AdTopUpInitiationResult>> InitiateTopUpAsync(
         Guid topUpId,
@@ -18,6 +18,11 @@ internal sealed class PaymentsAdTopUpGateway(IPaymentsApi paymentsApi) : IAdTopU
     {
         ArgumentNullException.ThrowIfNull(amount);
 
+        if (paymentsApi is null)
+        {
+            return WalletErrors.TopUpInitiationFailed;
+        }
+
         InitiatePaymentResultDto response = await paymentsApi
             .InitiatePaymentAsync(
                 new InitiatePaymentRequestDto(
@@ -26,7 +31,9 @@ internal sealed class PaymentsAdTopUpGateway(IPaymentsApi paymentsApi) : IAdTopU
                     AmountMinorUnits: amount.MinorUnits,
                     CurrencyCode: amount.Currency.Code,
                     PaymentMethod: paymentMethod,
-                    IdempotencyKey: idempotencyKey),
+                    IdempotencyKey: idempotencyKey,
+                    Purpose: "AdTopUp",
+                    StoreId: storeId),
                 cancellationToken)
             .ConfigureAwait(false);
 

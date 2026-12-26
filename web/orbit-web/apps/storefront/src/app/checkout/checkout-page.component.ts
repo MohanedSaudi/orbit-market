@@ -41,6 +41,38 @@ import {
   translateCheckout,
 } from './checkout.translations';
 
+function isPromoRefusalProblem(
+  problem: ProblemDetailsResponse | null,
+): boolean {
+  if (!problem) {
+    return false;
+  }
+
+  const code = (problem.code ?? '').trim();
+  if (
+    code.startsWith('Pricing.Coupon.') ||
+    code.startsWith('Pricing.Promotion.') ||
+    code.startsWith('Pricing.Campaign.') ||
+    code.toLowerCase().includes('coupon') ||
+    code.toLowerCase().includes('promo')
+  ) {
+    return true;
+  }
+
+  const type = (problem.type ?? '').toLowerCase();
+  if (type.includes('coupon') || type.includes('promotion')) {
+    return true;
+  }
+
+  if (problem.errors) {
+    return Object.keys(problem.errors).some((key) =>
+      key.toLowerCase().includes('coupon'),
+    );
+  }
+
+  return false;
+}
+
 @Component({
   selector: 'orbit-checkout-page',
   imports: [ReactiveFormsModule, RouterLink, CheckoutPromoCodeComponent],
@@ -125,6 +157,12 @@ export class CheckoutPageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => undefined });
 
+    this.form.controls.couponCode.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.promoRefusalProblem.set(null);
+      });
+
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -189,6 +227,7 @@ export class CheckoutPageComponent implements OnInit {
 
     this.submitting.set(true);
     this.problem.set(null);
+    this.promoRefusalProblem.set(null);
     this.inProgressConflict.set(false);
 
     this.checkoutApi
@@ -212,7 +251,11 @@ export class CheckoutPageComponent implements OnInit {
           });
         },
         error: (error: unknown) => {
-          this.problem.set(extractProblemDetails(error));
+          const extracted = extractProblemDetails(error);
+          this.problem.set(extracted);
+          this.promoRefusalProblem.set(
+            isPromoRefusalProblem(extracted) ? extracted : null,
+          );
           this.inProgressConflict.set(
             error instanceof HttpErrorResponse && error.status === 409,
           );

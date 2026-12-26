@@ -277,6 +277,8 @@ internal sealed class FakeInventoryCheckoutGateway(List<string> callSequence, Ti
 {
     public Error? ReserveFailure { get; set; }
 
+    public ReservationOperationResultDto? ReleaseResultOverride { get; set; }
+
     public Guid LastReservedId { get; private set; }
 
     public List<Guid> ReleasedReservationIds { get; } = [];
@@ -306,13 +308,15 @@ internal sealed class FakeInventoryCheckoutGateway(List<string> callSequence, Ti
     {
         callSequence.Add("ReleaseReservation");
         ReleasedReservationIds.Add(reservationId);
-        return Task.FromResult(Result.Success(new ReservationOperationResultDto(true, null, null)));
+        return Task.FromResult(Result.Success(ReleaseResultOverride ?? new ReservationOperationResultDto(true, null, null)));
     }
 }
 
 internal sealed class FakePaymentsCheckoutGateway(List<string> callSequence) : IPaymentsCheckoutGateway
 {
     public Error? InitiateFailure { get; set; }
+
+    public PaymentOperationResultDto? VoidResultOverride { get; set; }
 
     public List<Guid> VoidedPaymentIntentIds { get; } = [];
 
@@ -341,7 +345,7 @@ internal sealed class FakePaymentsCheckoutGateway(List<string> callSequence) : I
         callSequence.Add("VoidAuthorization");
         VoidedPaymentIntentIds.Add(request.PaymentIntentId);
         VoidReasons.Add(request.Reason);
-        return Task.FromResult(Result.Success(new PaymentOperationResultDto(
+        return Task.FromResult(Result.Success(VoidResultOverride ?? new PaymentOperationResultDto(
             true,
             request.PaymentIntentId,
             "Voided",

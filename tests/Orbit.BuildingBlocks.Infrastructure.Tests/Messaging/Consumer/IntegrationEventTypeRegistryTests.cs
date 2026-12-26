@@ -1,5 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Infrastructure.Messaging.Consumer;
+using Orbit.Modules.Ads.Infrastructure;
+using Orbit.Modules.Ads.Infrastructure.Messaging;
+using Orbit.Modules.Catalog.Infrastructure;
+using Orbit.Modules.Catalog.Infrastructure.Messaging;
+using Orbit.Modules.Fulfillment.Infrastructure;
+using Orbit.Modules.Fulfillment.Infrastructure.Messaging;
+using Orbit.Modules.Identity.Infrastructure;
+using Orbit.Modules.Identity.Infrastructure.Messaging;
+using Orbit.Modules.Inventory.Infrastructure;
+using Orbit.Modules.Inventory.Infrastructure.Messaging;
+using Orbit.Modules.Notifications.Consumers;
+using Orbit.Modules.Ordering.Infrastructure;
+using Orbit.Modules.Ordering.Infrastructure.Messaging;
+using Orbit.Modules.Payments.Infrastructure;
+using Orbit.Modules.Payments.Infrastructure.Messaging;
+using Orbit.Modules.Pricing.Infrastructure;
+using Orbit.Modules.Pricing.Infrastructure.Messaging;
+using Orbit.Modules.Reporting.Consumers;
+using Orbit.Modules.Reviews;
+using Orbit.Modules.Reviews.Consumers;
+using Orbit.Modules.Vendors.Infrastructure;
+using Orbit.Modules.Vendors.Infrastructure.Messaging;
 
 namespace Orbit.BuildingBlocks.Infrastructure.Tests.Messaging.Consumer;
 
@@ -42,16 +66,112 @@ public sealed class IntegrationEventTypeRegistryTests
     }
 
     [Fact]
-    public void Register_DuplicateOrConflictingRegistration_ThrowsInvalidOperationException()
+    public void Register_SameTypeIsIdempotent_AndConflictingTypeThrowsInvalidOperationException()
     {
         var registry = new IntegrationEventTypeRegistry();
-        registry.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1);
+        IntegrationEventTypeRegistry returned = registry.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1);
+        Assert.Same(registry, returned);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            registry.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1));
+        IntegrationEventTypeRegistry reRegistered = registry.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1);
+        Assert.Same(registry, reRegistered);
+        Assert.True(registry.TryResolve("ordering.order-group-placed", 1, out Type? resolved));
+        Assert.Equal(typeof(TestOrderGroupPlacedEvent), resolved);
 
         Assert.Throws<InvalidOperationException>(() =>
             registry.Register<TestOrderGroupPlacedEventV2>("ordering.order-group-placed", version: 1));
+    }
+
+    [Fact]
+    public void AddOrbitRabbitMqConsumer_AppliesConfigureEventTypes_WhenRegistryAlreadyRegistered()
+    {
+        // Case 1: chained AddOrbitRabbitMqConsumer calls apply both callbacks.
+        ServiceCollection chainedServices = new();
+        chainedServices.AddLogging();
+        chainedServices.AddOrbitRabbitMqConsumer(
+            new RabbitMqConsumerOptions(),
+            r => r.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1));
+        chainedServices.AddOrbitRabbitMqConsumer(
+            new RabbitMqConsumerOptions(),
+            r => r.Register<TestOrderGroupPlacedEventV2>("ordering.order-group-placed", version: 2));
+
+        using ServiceProvider chainedProvider = chainedServices.BuildServiceProvider();
+        IIntegrationEventTypeRegistry chainedRegistry = chainedProvider.GetRequiredService<IIntegrationEventTypeRegistry>();
+        Assert.True(chainedRegistry.TryResolve("ordering.order-group-placed", 1, out Type? chainedV1));
+        Assert.Equal(typeof(TestOrderGroupPlacedEvent), chainedV1);
+        Assert.True(chainedRegistry.TryResolve("ordering.order-group-placed", 2, out Type? chainedV2));
+        Assert.Equal(typeof(TestOrderGroupPlacedEventV2), chainedV2);
+
+        // Case 2: pre-registered singleton instance still receives configureEventTypes.
+        var preBuilt = new IntegrationEventTypeRegistry();
+        preBuilt.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1);
+        ServiceCollection instanceServices = new();
+        instanceServices.AddLogging();
+        instanceServices.AddSingleton(preBuilt);
+        instanceServices.AddOrbitRabbitMqConsumer(
+            new RabbitMqConsumerOptions(),
+            r => r.Register<TestOrderGroupPlacedEventV2>("ordering.order-group-placed", version: 2));
+
+        using ServiceProvider instanceProvider = instanceServices.BuildServiceProvider();
+        IIntegrationEventTypeRegistry instanceRegistry = instanceProvider.GetRequiredService<IIntegrationEventTypeRegistry>();
+        Assert.Same(preBuilt, instanceRegistry);
+        Assert.True(instanceRegistry.TryResolve("ordering.order-group-placed", 1, out _));
+        Assert.True(instanceRegistry.TryResolve("ordering.order-group-placed", 2, out Type? instanceV2));
+        Assert.Equal(typeof(TestOrderGroupPlacedEventV2), instanceV2);
+
+        // Case 3: pre-registered singleton factory still receives configureEventTypes.
+        ServiceCollection factoryServices = new();
+        factoryServices.AddLogging();
+        factoryServices.AddSingleton(_ =>
+        {
+            var r = new IntegrationEventTypeRegistry();
+            r.Register<TestOrderGroupPlacedEvent>("ordering.order-group-placed", version: 1);
+            return r;
+        });
+        factoryServices.AddOrbitRabbitMqConsumer(
+            new RabbitMqConsumerOptions(),
+            r => r.Register<TestOrderGroupPlacedEventV2>("ordering.order-group-placed", version: 2));
+
+        using ServiceProvider factoryProvider = factoryServices.BuildServiceProvider();
+        IIntegrationEventTypeRegistry factoryRegistry = factoryProvider.GetRequiredService<IIntegrationEventTypeRegistry>();
+        Assert.True(factoryRegistry.TryResolve("ordering.order-group-placed", 1, out _));
+        Assert.True(factoryRegistry.TryResolve("ordering.order-group-placed", 2, out Type? factoryV2));
+        Assert.Equal(typeof(TestOrderGroupPlacedEventV2), factoryV2);
+    }
+
+    [Fact]
+    public void AllModules_RegisterIntegrationAndConsumedEvents_OntoSingleSharedRegistryWithoutCollisions()
+    {
+        var registry = new IntegrationEventTypeRegistry();
+
+        registry.RegisterAdsIntegrationEvents();
+        registry.RegisterAdsConsumedEvents();
+        registry.RegisterCatalogIntegrationEvents();
+        registry.RegisterCatalogConsumedEvents();
+        registry.RegisterFulfillmentIntegrationEvents();
+        registry.RegisterFulfillmentConsumedEvents();
+        registry.RegisterIdentityIntegrationEvents();
+        registry.RegisterIdentityConsumedEvents();
+        registry.RegisterInventoryIntegrationEvents();
+        registry.RegisterInventoryConsumedEvents();
+        registry.RegisterNotificationsConsumedEvents();
+        registry.RegisterOrderingIntegrationEvents();
+        registry.RegisterOrderingConsumedEvents();
+        registry.RegisterPaymentsIntegrationEvents();
+        registry.RegisterPaymentsConsumedEvents();
+        registry.RegisterPricingIntegrationEvents();
+        registry.RegisterPricingConsumedEvents();
+        registry.RegisterReportingConsumedEvents();
+        registry.RegisterReviewsIntegrationEvents();
+        registry.RegisterReviewsConsumedEvents();
+        registry.RegisterVendorsIntegrationEvents();
+        registry.RegisterVendorsConsumedEvents();
+
+        Assert.True(registry.TryResolve("vendors.vendor-approved", 1, out Type? vendorApprovedType));
+        Assert.Equal(typeof(Orbit.Modules.Vendors.Contracts.IntegrationEvents.VendorApprovedIntegrationEvent), vendorApprovedType);
+        Assert.True(registry.TryResolve("vendors.staff-invited", 1, out Type? staffInvitedType));
+        Assert.Equal(typeof(Orbit.Modules.Vendors.Contracts.IntegrationEvents.StaffInvitedIntegrationEvent), staffInvitedType);
+        Assert.True(registry.TryResolve("reviews.review-published", 1, out Type? reviewPublishedType));
+        Assert.Equal(typeof(Orbit.Modules.Reviews.Contracts.IntegrationEvents.ReviewPublishedIntegrationEvent), reviewPublishedType);
     }
 
     [Fact]

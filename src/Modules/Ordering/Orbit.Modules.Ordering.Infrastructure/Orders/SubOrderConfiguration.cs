@@ -21,6 +21,9 @@ internal sealed class SubOrderConfiguration : IEntityTypeConfiguration<SubOrder>
 
         builder.HasKey(x => x.Id);
 
+        builder.HasAlternateKey(x => new { x.PlacedAt, x.Id })
+            .HasName("ak_sub_orders_placed_at_id");
+
         builder.Property(x => x.Id)
             .HasColumnName("id")
             .HasConversion(id => id.Value, value => SubOrderId.From(value))
@@ -151,7 +154,9 @@ internal sealed class SubOrderConfiguration : IEntityTypeConfiguration<SubOrder>
 
         builder.HasMany<OrderLine>("_lines")
             .WithOne()
-            .HasForeignKey(line => line.SubOrderId)
+            .HasForeignKey("SubOrderPlacedAt", nameof(OrderLine.SubOrderId))
+            .HasPrincipalKey(nameof(SubOrder.PlacedAt), nameof(SubOrder.Id))
+            .HasConstraintName("fk_order_lines_sub_order_placed_at_id")
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation("_lines")

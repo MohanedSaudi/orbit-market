@@ -27,6 +27,8 @@ export type AdsTranslationKey =
   | 'ads.methodFawry'
   | 'ads.topUpAction'
   | 'ads.topUpSuccess'
+  | 'ads.topUpRedirectNotice'
+  | 'ads.topUpRedirectAction'
   | 'ads.transferTitle'
   | 'ads.transferAmountLabel'
   | 'ads.transferAction'
@@ -133,6 +135,9 @@ const TRANSLATIONS: Record<
     'ads.methodFawry': 'فوري',
     'ads.topUpAction': 'إرسال طلب الشحن',
     'ads.topUpSuccess': 'تم إنشاء عملية شحن المحفظة بنجاح.',
+    'ads.topUpRedirectNotice':
+      'أكمل عملية الدفع عبر بوابة مزود الدفع لإضافة الرصيد.',
+    'ads.topUpRedirectAction': 'الانتقال إلى بوابة الدفع',
     'ads.transferTitle': 'تحويل من رصيد المبيعات',
     'ads.transferAmountLabel': 'مبلغ التحويل',
     'ads.transferAction': 'تحويل الآن',
@@ -236,6 +241,9 @@ const TRANSLATIONS: Record<
     'ads.methodFawry': 'Fawry',
     'ads.topUpAction': 'Submit Top-Up',
     'ads.topUpSuccess': 'Wallet top-up initiated successfully.',
+    'ads.topUpRedirectNotice':
+      'Continue to the payment provider to complete your wallet top-up.',
+    'ads.topUpRedirectAction': 'Proceed to Payment',
     'ads.transferTitle': 'Transfer from Sales Balance',
     'ads.transferAmountLabel': 'Transfer Amount',
     'ads.transferAction': 'Transfer Now',

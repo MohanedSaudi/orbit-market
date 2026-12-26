@@ -245,6 +245,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                             b1.Property<long>("MinorUnits").HasColumnType("bigint").HasColumnName("total_minor_units");
                         });
                     b.HasKey("Id");
+                    b.HasAlternateKey("PlacedAt", "Id").HasName("ak_sub_orders_placed_at_id");
                     b.HasIndex("OrderGroupId").HasDatabaseName("ix_sub_orders_order_group_id");
                     b.HasIndex("BuyerId", "PlacedAt").HasDatabaseName("ix_sub_orders_buyer_placed_at");
                     b.HasIndex("StoreId", "Status", "PlacedAt").HasDatabaseName("ix_sub_orders_store_status_placed_at");
@@ -268,6 +269,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                     b.Property<string>("SkuCode").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)").HasColumnName("sku_code");
                     b.Property<Guid>("SkuId").HasColumnType("uuid").HasColumnName("sku_id");
                     b.Property<Guid>("SubOrderId").HasColumnType("uuid").HasColumnName("sub_order_id");
+                    b.Property<DateTimeOffset>("SubOrderPlacedAt").HasColumnType("timestamp with time zone").HasColumnName("sub_order_placed_at");
                     b.ComplexProperty<Dictionary<string, object>>("PriceSnapshot", "Orbit.Modules.Ordering.Domain.Orders.OrderLine.PriceSnapshot#PriceSnapshot", b1 =>
                         {
                             b1.IsRequired();
@@ -308,6 +310,7 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                         });
                     b.HasKey("Id");
                     b.HasIndex("SubOrderId").HasDatabaseName("ix_order_lines_sub_order_id");
+                    b.HasIndex("SubOrderPlacedAt", "SubOrderId").HasDatabaseName("ix_order_lines_sub_order_placed_at_id");
                     b.HasIndex("SkuId").HasDatabaseName("ix_order_lines_sku_id");
                     b.ToTable("order_lines", "ordering", t =>
                         {
@@ -334,7 +337,9 @@ namespace Orbit.Modules.Ordering.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Orbit.Modules.Ordering.Domain.Orders.SubOrder", null)
                         .WithMany("_lines")
-                        .HasForeignKey("SubOrderId")
+                        .HasForeignKey("SubOrderPlacedAt", "SubOrderId")
+                        .HasPrincipalKey("PlacedAt", "Id")
+                        .HasConstraintName("fk_order_lines_sub_order_placed_at_id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

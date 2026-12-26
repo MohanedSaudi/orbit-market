@@ -10,11 +10,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Orbit.BuildingBlocks.Infrastructure\Orbit.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ads\Orbit.Modules.Ads.Infrastructure\Orbit.Modules.Ads.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ads\Orbit.Modules.Ads.Presentation\Orbit.Modules.Ads.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Catalog\Orbit.Modules.Catalog.Infrastructure\Orbit.Modules.Catalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Catalog\Orbit.Modules.Catalog.Presentation\Orbit.Modules.Catalog.Presentation.csproj" />
+    <ProjectReference Include="..\..\Modules\Fulfillment\Orbit.Modules.Fulfillment.Infrastructure\Orbit.Modules.Fulfillment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Fulfillment\Orbit.Modules.Fulfillment.Presentation\Orbit.Modules.Fulfillment.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Infrastructure\Orbit.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbit.Modules.Identity.Presentation\Orbit.Modules.Identity.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\Orbit.Modules.Inventory.Infrastructure\Orbit.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\Orbit.Modules.Inventory.Presentation\Orbit.Modules.Inventory.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Orbit.Modules.Notifications\Orbit.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\Modules\Ordering\Orbit.Modules.Ordering.Infrastructure\Orbit.Modules.Ordering.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ordering\Orbit.Modules.Ordering.Presentation\Orbit.Modules.Ordering.Presentation.csproj" />
@@ -25,6 +30,7 @@
     <ProjectReference Include="..\..\Modules\Reporting\Orbit.Modules.Reporting\Orbit.Modules.Reporting.csproj" />
     <ProjectReference Include="..\..\Modules\Reviews\Orbit.Modules.Reviews\Orbit.Modules.Reviews.csproj" />
     <ProjectReference Include="..\..\Modules\Vendors\Orbit.Modules.Vendors.Infrastructure\Orbit.Modules.Vendors.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Vendors\Orbit.Modules.Vendors.Presentation\Orbit.Modules.Vendors.Presentation.csproj" />
     <ProjectReference Include="..\Orbit.ServiceDefaults\Orbit.ServiceDefaults.csproj" />
   </ItemGroup>
 

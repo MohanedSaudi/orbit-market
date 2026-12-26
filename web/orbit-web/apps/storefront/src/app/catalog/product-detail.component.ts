@@ -16,6 +16,8 @@ import {
   PromotionDto,
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
+import { catchError, of } from 'rxjs';
+import { CartStore } from '../cart/cart.store';
 import { CatalogStorefrontApiClient } from './catalog.api';
 import { ListingPromoBadgeComponent } from './listing-promo-badge.component';
 import {
@@ -42,6 +44,7 @@ export class ProductDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly catalogApi = inject(CatalogStorefrontApiClient);
   private readonly pricingService = inject(PricingService);
+  private readonly cartStore = inject(CartStore);
   private readonly localeService = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -63,6 +66,8 @@ export class ProductDetailComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly problem = signal<ProblemDetailsResponse | null>(null);
   protected readonly hasLoadError = signal(false);
+  protected readonly addToCartSuccess = signal(false);
+  protected readonly addToCartError = signal<string | null>(null);
 
   protected readonly selectedVariant =
     computed<ListingVariantDetailsDto | null>(() => {
@@ -134,7 +139,28 @@ export class ProductDetailComponent implements OnInit {
     flattenProblemErrors(this.problem()),
   );
 
+  protected readonly addingToCart = computed(() => {
+    const variant = this.selectedVariant();
+    return (
+      variant !== null && this.cartStore.mutatingSkuId() === variant.variantId
+    );
+  });
+
+  protected readonly canAddToCart = computed(() => {
+    const current = this.listing();
+    const variant = this.selectedVariant();
+    return Boolean(
+      current &&
+        variant &&
+        variant.isActive &&
+        variant.inStock &&
+        this.effectivePrice() !== null &&
+        !this.addingToCart(),
+    );
+  });
+
   ngOnInit(): void {
+    this.loadActivePromotions();
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -179,6 +205,44 @@ export class ProductDetailComponent implements OnInit {
 
   protected selectVariant(variantId: string): void {
     this.selectedVariantId.set(variantId);
+    this.addToCartSuccess.set(false);
+    this.addToCartError.set(null);
+  }
+
+  protected addToCart(): void {
+    const current = this.listing();
+    const variant = this.selectedVariant();
+    if (
+      !current ||
+      !variant ||
+      !variant.isActive ||
+      !variant.inStock ||
+      this.addingToCart()
+    ) {
+      return;
+    }
+
+    this.addToCartSuccess.set(false);
+    this.addToCartError.set(null);
+
+    this.cartStore
+      .addItem({
+        skuId: variant.variantId,
+        storeId: current.storeId,
+        quantity: 1,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.addToCartSuccess.set(true);
+        },
+        error: (err: unknown) => {
+          const problem = extractProblemDetails(err);
+          this.addToCartError.set(
+            problem?.detail ?? problem?.title ?? this.t('pdp.addToCartError'),
+          );
+        },
+      });
   }
 
   protected retryLoad(): void {
@@ -188,11 +252,25 @@ export class ProductDetailComponent implements OnInit {
     }
   }
 
+  private loadActivePromotions(): void {
+    this.pricingService
+      .listPromotions({ activeOnly: true })
+      .pipe(
+        catchError(() => of([] as readonly PromotionDto[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((promotions) => {
+        this.activePromotions.set(promotions);
+      });
+  }
+
   private loadListing(listingId: string): void {
     this.loading.set(true);
     this.hasLoadError.set(false);
     this.problem.set(null);
     this.selectedVariantId.set(null);
+    this.addToCartSuccess.set(false);
+    this.addToCartError.set(null);
 
     this.catalogApi
       .getListingDetails(listingId)

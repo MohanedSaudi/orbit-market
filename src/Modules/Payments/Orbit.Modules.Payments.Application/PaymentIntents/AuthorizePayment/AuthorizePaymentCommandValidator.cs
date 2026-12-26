@@ -14,5 +14,9 @@ internal sealed class AuthorizePaymentCommandValidator : AbstractValidator<Autho
         RuleFor(x => x.CurrencyCode).NotEmpty().MaximumLength(3);
         RuleFor(x => x.PaymentMethod).NotEmpty().MaximumLength(32);
         RuleFor(x => x.IdempotencyKey).NotEmpty().MaximumLength(PaymentIntent.MaxIdempotencyKeyLength);
+        RuleFor(x => x.Purpose).MaximumLength(32);
+        When(
+            x => string.Equals(x.Purpose?.Trim(), nameof(PaymentPurpose.AdTopUp), StringComparison.OrdinalIgnoreCase),
+            () => RuleFor(x => x.StoreId).NotNull().NotEqual(Guid.Empty));
     }
 }

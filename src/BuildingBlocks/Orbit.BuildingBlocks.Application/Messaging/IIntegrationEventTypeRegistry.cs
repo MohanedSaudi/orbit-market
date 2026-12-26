@@ -47,6 +47,11 @@ public sealed partial class IntegrationEventTypeRegistry : IIntegrationEventType
         var key = new IntegrationEventTypeKey(normalizedType, version);
         if (_entries.TryGetValue(key, out Type? existing))
         {
+            if (existing == payloadType)
+            {
+                return this;
+            }
+
             throw new InvalidOperationException(
                 $"Integration event '{normalizedType}' v{version} is already registered to '{existing.Name}' (cannot re-register as '{payloadType.Name}').");
         }

@@ -7,6 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
@@ -248,13 +249,17 @@ export class ProductReviewsPageComponent {
     return rows.map((r) => ({ ...r, pct: (r.count / total) * 100 }));
   });
 
-  private activeProductId(): string {
+  private readonly routeParamMap = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
+
+  readonly activeProductId = computed(() => {
     return (
       this.productId().trim() ||
-      this.route.snapshot.paramMap.get('productId')?.trim() ||
+      this.routeParamMap()?.get('productId')?.trim() ||
       ''
     );
-  }
+  });
 
   constructor() {
     effect(() => {

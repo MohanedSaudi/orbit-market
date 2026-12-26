@@ -8,6 +8,7 @@ using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.Observability;
 using Orbit.Modules.Identity.Domain.Roles;
 using Orbit.Modules.Identity.Domain.UserProfiles;
+using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Identity.Application.IntegrationEventHandlers;
 

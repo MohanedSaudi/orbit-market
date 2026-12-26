@@ -1,3 +1,4 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { of } from 'rxjs';
+import { PlacementBookingDto, SponsoredSlotDto } from '../ads/ads.models';
 import { SearchListingsResponse } from './catalog.models';
 import { CatalogSearchComponent } from './catalog-search.component';
 
@@ -20,6 +22,12 @@ const CATEGORY_ELECTRONICS_ID = '11111111-1111-7111-8111-111111111111';
 const CATEGORY_PHONES_ID = '22222222-2222-7222-8222-222222222222';
 const LISTING_1_ID = 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa';
 const LISTING_2_ID = 'bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb';
+
+@Component({
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class DummyRouteComponent {}
 
 const MOCK_CATEGORIES: GetCategoryTreeResponse = {
   categories: [
@@ -102,7 +110,9 @@ describe('CatalogSearchComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CatalogSearchComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: 'listings/:listingId', component: DummyRouteComponent },
+        ]),
         provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
         provideHttpClientTesting(),
         { provide: PricingService, useValue: { listPromotions: () => of([]) } },
@@ -121,6 +131,8 @@ describe('CatalogSearchComponent', () => {
 
   function flushInitialLoad(
     response: SearchListingsResponse = PAGE_1_RESPONSE,
+    sponsoredSlots: readonly SponsoredSlotDto[] = [],
+    placements: readonly PlacementBookingDto[] = [],
   ): void {
     const catReq = httpTesting.expectOne(
       (req) =>
@@ -130,6 +142,20 @@ describe('CatalogSearchComponent', () => {
     expect(catReq.request.method).toBe('GET');
     expect(catReq.request.withCredentials).toBe(true);
     catReq.flush(MOCK_CATEGORIES);
+
+    const placementReq = httpTesting.expectOne(
+      (req) =>
+        req.url === '/bff/api/v1/ads/placements' &&
+        req.params.get('slotCode') === 'HOMEPAGE_HERO',
+    );
+    expect(placementReq.request.method).toBe('GET');
+    placementReq.flush(placements);
+
+    const sponsoredReq = httpTesting.expectOne(
+      (req) => req.url === '/bff/api/v1/ads/sponsored-slots',
+    );
+    expect(sponsoredReq.request.method).toBe('GET');
+    sponsoredReq.flush(sponsoredSlots);
 
     const listReq = httpTesting.expectOne(
       (req) =>
@@ -210,6 +236,15 @@ describe('CatalogSearchComponent', () => {
     expect(form).not.toBeNull();
     form?.dispatchEvent(new Event('submit'));
 
+    const sponsoredReq = httpTesting.expectOne(
+      (req) => req.url === '/bff/api/v1/ads/sponsored-slots',
+    );
+    expect(sponsoredReq.request.params.get('q')).toBe('ايفون');
+    expect(sponsoredReq.request.params.get('categoryId')).toBe(
+      CATEGORY_PHONES_ID,
+    );
+    sponsoredReq.flush([]);
+
     const filteredReq = httpTesting.expectOne(
       (req) => req.url === '/bff/api/v1/catalog/listings',
     );
@@ -226,6 +261,14 @@ describe('CatalogSearchComponent', () => {
     expect(filteredReq.request.params.has('cursor')).toBe(false);
 
     filteredReq.flush(PAGE_1_RESPONSE);
+    await fixture.whenStable();
+
+    const categoryPlacementReq = httpTesting.expectOne(
+      (req) =>
+        req.url === '/bff/api/v1/ads/placements' &&
+        req.params.get('slotCode') === 'CATEGORY_TOP',
+    );
+    categoryPlacementReq.flush([]);
     await fixture.whenStable();
   });
 
@@ -247,6 +290,10 @@ describe('CatalogSearchComponent', () => {
 
     nextBtn?.click();
 
+    httpTesting
+      .expectOne((req) => req.url === '/bff/api/v1/ads/sponsored-slots')
+      .flush([]);
+
     const page2Req = httpTesting.expectOne(
       (req) =>
         req.url === '/bff/api/v1/catalog/listings' &&
@@ -260,6 +307,10 @@ describe('CatalogSearchComponent', () => {
     expect(nextBtn?.disabled).toBe(true);
 
     prevBtn?.click();
+
+    httpTesting
+      .expectOne((req) => req.url === '/bff/api/v1/ads/sponsored-slots')
+      .flush([]);
 
     const page1AgainReq = httpTesting.expectOne(
       (req) =>
@@ -280,6 +331,18 @@ describe('CatalogSearchComponent', () => {
     httpTesting
       .expectOne((req) => req.url === '/bff/api/v1/catalog/categories/tree')
       .flush(MOCK_CATEGORIES);
+
+    httpTesting
+      .expectOne(
+        (req) =>
+          req.url === '/bff/api/v1/ads/placements' &&
+          req.params.get('slotCode') === 'HOMEPAGE_HERO',
+      )
+      .flush([]);
+
+    httpTesting
+      .expectOne((req) => req.url === '/bff/api/v1/ads/sponsored-slots')
+      .flush([]);
 
     const failedReq = httpTesting.expectOne(
       (req) => req.url === '/bff/api/v1/catalog/listings',
@@ -336,5 +399,121 @@ describe('CatalogSearchComponent', () => {
     httpTesting.expectNone((req) => req.url === '/bff/api/v1/catalog/listings');
     const alert = el.querySelector('[role="alert"]');
     expect(alert).not.toBeNull();
+  });
+
+  it('mounts HOMEPAGE_HERO banner on root and switches to CATEGORY_TOP when category filter is active', async () => {
+    const heroPlacement: PlacementBookingDto = {
+      bookingId: 'b-hero-1',
+      slotId: 'slot-hero',
+      storeId: '33333333-3333-7333-8333-333333333333',
+      startsAt: '2026-01-01T00:00:00Z',
+      endsAt: '2099-01-01T00:00:00Z',
+      totalFeeMinorUnits: 50000,
+      currencyCode: 'EGP',
+      creativeUrl: 'https://cdn.orbit.example/banners/hero.webp',
+      status: 'Active',
+    };
+    const categoryPlacement: PlacementBookingDto = {
+      ...heroPlacement,
+      bookingId: 'b-cat-1',
+      slotId: 'slot-cat',
+      creativeUrl: 'https://cdn.orbit.example/banners/phones-top.webp',
+    };
+
+    const fixture = TestBed.createComponent(CatalogSearchComponent);
+    fixture.detectChanges();
+    flushInitialLoad(PAGE_1_RESPONSE, [], [heroPlacement]);
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const heroImg = el.querySelector<HTMLImageElement>(
+      '[data-testid="ad-banner-image"]',
+    );
+    expect(heroImg?.getAttribute('src')).toBe(
+      'https://cdn.orbit.example/banners/hero.webp',
+    );
+
+    const categorySelect = el.querySelector<HTMLSelectElement>(
+      '[data-testid="filter-category"]',
+    );
+    expect(categorySelect).not.toBeNull();
+    if (categorySelect) {
+      categorySelect.value = CATEGORY_PHONES_ID;
+      categorySelect.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+
+    const catPlacementReq = httpTesting.expectOne(
+      (req) =>
+        req.url === '/bff/api/v1/ads/placements' &&
+        req.params.get('slotCode') === 'CATEGORY_TOP',
+    );
+    catPlacementReq.flush([categoryPlacement]);
+    await fixture.whenStable();
+
+    const catImg = el.querySelector<HTMLImageElement>(
+      '[data-testid="ad-banner-image"]',
+    );
+    expect(catImg?.getAttribute('src')).toBe(
+      'https://cdn.orbit.example/banners/phones-top.webp',
+    );
+  });
+
+  it('renders sponsored badge on matching product cards and tracks click via AdsClickTrackerService', async () => {
+    const twoItemResponse: SearchListingsResponse = {
+      items: [...PAGE_1_RESPONSE.items, ...PAGE_2_RESPONSE.items],
+      nextCursor: null,
+      hasMore: false,
+      appliedSort: 'newest',
+    };
+    const sponsoredSlots: SponsoredSlotDto[] = [
+      {
+        campaignId: 'camp-1',
+        storeId: '33333333-3333-7333-8333-333333333333',
+        productId: LISTING_1_ID,
+        slotPosition: 1,
+        clickToken: 'tok-sponsored-1',
+        tokenExpiresAt: '2099-12-31T23:59:59Z',
+      },
+    ];
+
+    const fixture = TestBed.createComponent(CatalogSearchComponent);
+    fixture.detectChanges();
+    flushInitialLoad(twoItemResponse, sponsoredSlots, []);
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cards = el.querySelectorAll<HTMLElement>(
+      '[data-testid="listing-card"]',
+    );
+    expect(cards).toHaveLength(2);
+    expect(
+      cards[0]
+        .querySelector('[data-testid="sponsored-badge"]')
+        ?.textContent?.trim(),
+    ).toBe('إعلان ممول');
+    expect(
+      cards[1].querySelector('[data-testid="sponsored-badge"]'),
+    ).toBeNull();
+
+    // Clicking organic listing does not record an ad click
+    cards[1]
+      .querySelector<HTMLAnchorElement>(
+        `[data-testid="listing-link-${LISTING_2_ID}"]`,
+      )
+      ?.click();
+    httpTesting.expectNone('/bff/api/v1/ads/clicks');
+
+    // Clicking sponsored listing records click token once
+    const sponsoredLink = cards[0].querySelector<HTMLAnchorElement>(
+      `[data-testid="listing-link-${LISTING_1_ID}"]`,
+    );
+    sponsoredLink?.click();
+
+    const clickReq = httpTesting.expectOne('/bff/api/v1/ads/clicks');
+    expect(clickReq.request.method).toBe('POST');
+    expect(clickReq.request.body).toEqual({ clickToken: 'tok-sponsored-1' });
+    clickReq.flush({ accepted: true, charged: true });
+    await fixture.whenStable();
   });
 });

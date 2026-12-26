@@ -195,4 +195,81 @@ describe('AdminFinanceDashboardComponent', () => {
     expect(section.textContent).toContain('الرقابة المالية ودفتر الأستاذ');
     expect(FINANCE_ROUTES[0].canActivate?.length).toBe(1);
   });
+
+  it('formats 3-decimal (KWD/BHD/JOD/OMR/TND) and 0-decimal (JPY/KRW) currencies accurately in UI and CSV', () => {
+    const fixture = TestBed.createComponent(AdminFinanceDashboardComponent);
+    const component = fixture.componentInstance;
+    component.asOfDate.set('2026-12-05');
+    component.reportDate.set('2026-12-05');
+    component.trialBalanceCurrency.set('KWD');
+    component.reconciliationCurrency.set('KWD');
+    fixture.detectChanges();
+
+    const kwdTrialBalance: TrialBalanceDto = {
+      asOfUtc: '2026-12-05T23:59:59Z',
+      currencyCode: 'KWD',
+      totalDebitsMinorUnits: 1255,
+      totalCreditsMinorUnits: 1255,
+      lines: [
+        {
+          ledgerAccountId: 'acc-kwd-1',
+          accountCode: '1010',
+          accountName: 'Kuwait Cash',
+          accountType: 'Asset',
+          totalDebitsMinorUnits: 1255,
+          totalCreditsMinorUnits: 0,
+        },
+      ],
+    };
+
+    httpTesting
+      .expectOne(
+        '/bff/api/v1/payments/ledger/trial-balance?asOf=2026-12-05T23:59:59Z&currency=KWD',
+      )
+      .flush(kwdTrialBalance);
+    httpTesting
+      .expectOne(
+        '/bff/api/v1/payments/reconciliation?reportDate=2026-12-05&currency=KWD',
+      )
+      .flush({
+        ...RECONCILIATION_WITH_DISCREPANCY,
+        currencyCode: 'KWD',
+        ledgerNetMinorUnits: 1255,
+        providerNetMinorUnits: 1250,
+        discrepancies: [
+          {
+            ...RECONCILIATION_WITH_DISCREPANCY.discrepancies[0],
+            currencyCode: 'KWD',
+            expectedLedgerMinorUnits: 1255,
+            providerReportedMinorUnits: 1250,
+            differenceMinorUnits: 5,
+          },
+        ],
+      });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('1.255');
+    expect(el.textContent).toContain('0.005');
+
+    const kwdCsv = component.buildTrialBalanceCsv(kwdTrialBalance);
+    expect(kwdCsv).toContain('1010,Kuwait Cash,Asset,1.255,0.000');
+    expect(kwdCsv).toContain('Totals,,,1.255,1.255');
+
+    expect(component.formatMinorUnits(500, 'JPY')).toBe('500');
+    const jpyCsv = component.buildTrialBalanceCsv({
+      ...kwdTrialBalance,
+      currencyCode: 'JPY',
+      totalDebitsMinorUnits: 500,
+      totalCreditsMinorUnits: 500,
+      lines: [
+        {
+          ...kwdTrialBalance.lines[0],
+          totalDebitsMinorUnits: 500,
+          totalCreditsMinorUnits: 0,
+        },
+      ],
+    });
+    expect(jpyCsv).toContain('1010,Kuwait Cash,Asset,500,0');
+  });
 });

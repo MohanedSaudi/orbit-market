@@ -14,7 +14,8 @@ using Orbit.BuildingBlocks.Infrastructure.Idempotency;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
 using Orbit.Modules.Ads.Application.Abstractions;
 using Orbit.Modules.Ads.Application.Clicks;
-using Orbit.Modules.Ads.Application.IntegrationEventHandlers;
+using Orbit.Modules.Ads.Application.PublicApi;
+using Orbit.Modules.Ads.Contracts;
 using Orbit.Modules.Ads.Contracts.IntegrationEvents;
 using Orbit.Modules.Ads.Domain.Auction;
 using Orbit.Modules.Ads.Domain.Campaigns;
@@ -68,10 +69,12 @@ public static class AdsModule
         services.AddScoped<IAdWalletRepository, AdWalletRepository>();
         services.AddScoped<ICampaignRepository, CampaignRepository>();
         services.AddScoped<IPlacementBookingRepository, PlacementBookingRepository>();
+        services.AddScoped<IAdsReadStore>(sp =>
+            new DapperAdsReadStore(sp.GetRequiredService<AdsIdempotencyConnectionFactory>().Inner));
+        services.AddScoped<IAdsApi, AdsApi>();
         services.AddScoped<IAdTopUpPaymentGateway, PaymentsAdTopUpGateway>();
         services.AddScoped<ISalesBalanceTransferGateway, PaymentsSalesBalanceTransferGateway>();
         services.AddScoped<IExpiredPlacementBatchClaimer, PostgresExpiredPlacementBatchClaimer>();
-        services.AddScoped<IIntegrationEventHandler<AdTopUpPaidMessage>, OnAdTopUpPaidHandler>();
         services.AddAdsConsumers();
 
         services.TryAddSingleton<BotSignatureStore>();
@@ -90,6 +93,8 @@ public static class AdsModule
         services.AddTransient<DailyBudgetResetJob>();
         services.TryAddSingleton(new AdSpendSettlementOptions());
         services.AddTransient<AdSpendSettlementJob>();
+        services.TryAddSingleton(new QualityScoreRefreshOptions());
+        services.AddTransient<QualityScoreRefreshJob>();
 
         services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IAdsUnitOfWork>());
@@ -121,7 +126,6 @@ public static class AdsModule
         registry.Register<AdClickChargedIntegrationEvent>(AdsEventTypes.AdClickCharged, version: 1);
         registry.Register<InvalidClickDiscardedIntegrationEvent>(AdsEventTypes.InvalidClickDiscarded, version: 1);
         registry.Register<AdSpendSettledIntegrationEvent>(AdsEventTypes.AdSpendSettled, version: 1);
-        registry.Register<AdTopUpPaidMessage>(OnAdTopUpPaidHandler.EventType, version: 1);
         registry.RegisterAdsConsumedEvents();
 
         return registry;

@@ -31,7 +31,9 @@ internal sealed class PaymentsApi(
                 request.AmountMinorUnits,
                 request.CurrencyCode,
                 request.PaymentMethod,
-                request.IdempotencyKey),
+                request.IdempotencyKey,
+                request.Purpose,
+                request.StoreId),
             cancellationToken).ConfigureAwait(false);
 
         return result.IsSuccess

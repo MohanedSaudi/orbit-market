@@ -11,4 +11,8 @@ internal sealed class VendorsPlanOptions
     public string ProCurrencyCode { get; set; } = "EGP";
 
     public decimal ProCommissionReductionRate { get; set; } = PlanSubscription.DefaultProCommissionReductionRate;
+
+    public decimal GlobalFloorRate { get; set; } = 0.03m;
+
+    public decimal DefaultCategoryBaseRate { get; set; } = 0.10m;
 }

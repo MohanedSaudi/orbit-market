@@ -1,6 +1,17 @@
 import { Route } from '@angular/router';
+import { PortalAuthFallbackComponent } from '@orbit-web/shared/auth';
 
 export const appRoutes: Route[] = [
+  {
+    path: 'account/login',
+    component: PortalAuthFallbackComponent,
+    data: { mode: 'login' },
+  },
+  {
+    path: 'account',
+    component: PortalAuthFallbackComponent,
+    data: { mode: 'unauthorized' },
+  },
   {
     path: 'moderation',
     loadChildren: () =>
@@ -19,6 +30,10 @@ export const appRoutes: Route[] = [
   {
     path: '',
     pathMatch: 'full',
+    redirectTo: 'moderation',
+  },
+  {
+    path: '**',
     redirectTo: 'moderation',
   },
 ];

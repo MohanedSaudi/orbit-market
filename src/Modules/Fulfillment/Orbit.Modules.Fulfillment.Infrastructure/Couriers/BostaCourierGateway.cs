@@ -72,12 +72,16 @@ internal sealed class BostaCourierGateway(
 
         if (response.Value is null)
         {
-            string stubTracking = $"BST-{request.SubOrderId.ToString("N")[^12..].ToUpperInvariant()}";
+            string suffix = request.SubOrderId.ToString("N")[^12..].ToUpperInvariant();
+            string stubTracking = request.IsReturn ? $"BST-RET-{suffix}" : $"BST-{suffix}";
+            string externalId = request.IsReturn
+                ? $"bosta_stub_ret_{request.SubOrderId:N}"
+                : $"bosta_stub_{request.SubOrderId:N}";
             return Result.Success(new CourierBookingResult(
                 Code,
                 stubTracking,
                 labelPrinter.ResolveLabelUrl(Code, stubTracking),
-                $"bosta_stub_{request.SubOrderId:N}",
+                externalId,
                 IsManualFallback: false));
         }
 

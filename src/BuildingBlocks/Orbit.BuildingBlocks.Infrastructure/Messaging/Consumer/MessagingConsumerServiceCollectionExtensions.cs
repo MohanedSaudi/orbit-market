@@ -43,9 +43,58 @@ public static class MessagingConsumerServiceCollectionExtensions
         services.AddOrbitConsumerScopedServices();
         services.AddSingleton(consumerOptions);
 
-        var registry = new IntegrationEventTypeRegistry();
-        configureEventTypes?.Invoke(registry);
-        services.TryAddSingleton(registry);
+        if (configureEventTypes is not null)
+        {
+            ServiceDescriptor? existingDescriptor = services.FirstOrDefault(
+                static d => d.ServiceType == typeof(IntegrationEventTypeRegistry));
+
+            if (existingDescriptor?.ImplementationInstance is IntegrationEventTypeRegistry existingInstance)
+            {
+                configureEventTypes(existingInstance);
+            }
+            else if (existingDescriptor?.ImplementationFactory is not null)
+            {
+                Func<IServiceProvider, object> previousFactory = existingDescriptor.ImplementationFactory;
+                int index = services.IndexOf(existingDescriptor);
+                services[index] = ServiceDescriptor.Describe(
+                    typeof(IntegrationEventTypeRegistry),
+                    sp =>
+                    {
+                        var registry = (IntegrationEventTypeRegistry)previousFactory(sp);
+                        configureEventTypes(registry);
+                        return registry;
+                    },
+                    existingDescriptor.Lifetime);
+            }
+            else if (existingDescriptor?.ImplementationType is not null)
+            {
+                Type implementationType = existingDescriptor.ImplementationType;
+                int index = services.IndexOf(existingDescriptor);
+                services[index] = ServiceDescriptor.Describe(
+                    typeof(IntegrationEventTypeRegistry),
+                    sp =>
+                    {
+                        var registry = (IntegrationEventTypeRegistry)ActivatorUtilities.CreateInstance(sp, implementationType);
+                        configureEventTypes(registry);
+                        return registry;
+                    },
+                    existingDescriptor.Lifetime);
+            }
+            else
+            {
+                services.AddSingleton(_ =>
+                {
+                    var registry = new IntegrationEventTypeRegistry();
+                    configureEventTypes(registry);
+                    return registry;
+                });
+            }
+        }
+        else
+        {
+            services.TryAddSingleton<IntegrationEventTypeRegistry>();
+        }
+
         services.TryAddSingleton<IIntegrationEventTypeRegistry>(sp => sp.GetRequiredService<IntegrationEventTypeRegistry>());
 
         services.AddHostedService<RabbitMqConsumerHost>();

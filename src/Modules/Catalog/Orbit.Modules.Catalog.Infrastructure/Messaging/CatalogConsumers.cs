@@ -6,6 +6,7 @@ using Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 using Orbit.Modules.Catalog.Infrastructure.Persistence;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Contracts.IntegrationEvents;
 
 namespace Orbit.Modules.Catalog.Infrastructure.Messaging;
@@ -20,6 +21,8 @@ public static class CatalogConsumers
 
     public const string PricingQueueName = "catalog.on-pricing";
 
+    public const string ReviewsQueueName = "catalog.on-reviews";
+
     public static IServiceCollection AddCatalogConsumers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -31,6 +34,7 @@ public static class CatalogConsumers
         services.AddScoped<IIntegrationEventHandler<PriceChangedIntegrationEvent>, OnPriceChangedHandler>();
         services.AddScoped<IIntegrationEventHandler<StockAdjustedIntegrationEvent>, OnStockAdjustedHandler>();
         services.AddScoped<IIntegrationEventHandler<ReservationReleasedIntegrationEvent>, OnReservationReleasedHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReviewPublishedIntegrationEvent>, OnReviewPublishedHandler>();
 
         services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<CatalogDbContext>(
             queueName: VendorsQueueName,
@@ -66,6 +70,16 @@ public static class CatalogConsumers
                 InventoryEventTypes.ReservationReleased,
             ]));
 
+        services.AddOrbitConsumerQueue(ConsumerQueueRegistration.ForEfCore<CatalogDbContext>(
+            queueName: ReviewsQueueName,
+            consumerModule: ModuleName,
+            schema: CatalogDbContext.SchemaName,
+            publisherModule: "reviews",
+            routingKeys:
+            [
+                ReviewEventTypes.ReviewPublished,
+            ]));
+
         return services;
     }
 
@@ -81,6 +95,7 @@ public static class CatalogConsumers
         registry.Register<PriceChangedIntegrationEvent>(PricingEventTypes.PriceChanged, version: 1);
         registry.Register<StockAdjustedIntegrationEvent>(InventoryEventTypes.StockAdjusted, version: 1);
         registry.Register<ReservationReleasedIntegrationEvent>(InventoryEventTypes.ReservationReleased, version: 1);
+        registry.Register<ReviewPublishedIntegrationEvent>(ReviewEventTypes.ReviewPublished, version: 1);
 
         return registry;
     }

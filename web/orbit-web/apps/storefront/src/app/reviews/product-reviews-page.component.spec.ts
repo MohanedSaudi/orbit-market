@@ -4,12 +4,18 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  ParamMap,
+  provideRouter,
+} from '@angular/router';
 import {
   csrfAndStepUpInterceptor,
   provideOrbitAuth,
 } from '@orbit-web/shared/auth';
 import { LocaleService, provideOrbitLocale } from '@orbit-web/shared/i18n';
+import { BehaviorSubject } from 'rxjs';
 import { ProductReviewsPageComponent } from './product-reviews-page.component';
 import {
   ListProductReviewsResponse,
@@ -17,6 +23,7 @@ import {
 } from './reviews.models';
 
 const PRODUCT_ID = '11111111-1111-7111-8111-111111111111';
+const PRODUCT_B_ID = '33333333-3333-7333-8333-333333333333';
 const ORDER_LINE_ID = '22222222-2222-7222-8222-222222222222';
 
 const SUMMARY: RatingSummaryResponse = {
@@ -52,8 +59,10 @@ const REVIEWS: ListProductReviewsResponse = {
 describe('ProductReviewsPageComponent', () => {
   let httpTesting: HttpTestingController;
   let localeService: LocaleService;
+  let paramMap$: BehaviorSubject<ParamMap>;
 
   beforeEach(async () => {
+    paramMap$ = new BehaviorSubject<ParamMap>(convertToParamMap({}));
     await TestBed.configureTestingModule({
       imports: [ProductReviewsPageComponent],
       providers: [
@@ -62,6 +71,15 @@ describe('ProductReviewsPageComponent', () => {
         provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
         provideHttpClientTesting(),
         provideOrbitAuth({}),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: paramMap$.asObservable(),
+            get snapshot() {
+              return { paramMap: paramMap$.value };
+            },
+          },
+        },
       ],
     }).compileComponents();
 
@@ -178,5 +196,46 @@ describe('ProductReviewsPageComponent', () => {
     ) as HTMLElement;
     expect(section.getAttribute('dir')).toBe('rtl');
     expect(section.textContent).toContain('تقييمات العملاء');
+  });
+
+  it('reloads rating summary and reviews reactively when route paramMap productId changes', async () => {
+    paramMap$.next(convertToParamMap({ productId: PRODUCT_ID }));
+
+    const fixture = TestBed.createComponent(ProductReviewsPageComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Mona');
+
+    paramMap$.next(convertToParamMap({ productId: PRODUCT_B_ID }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    httpTesting
+      .expectOne(`/bff/api/v1/reviews/products/${PRODUCT_B_ID}/rating-summary`)
+      .flush({ ...SUMMARY, productId: PRODUCT_B_ID, averageRating: 3.0 });
+    httpTesting
+      .expectOne(
+        `/bff/api/v1/reviews/products/${PRODUCT_B_ID}?page=1&pageSize=20`,
+      )
+      .flush({
+        ...REVIEWS,
+        productId: PRODUCT_B_ID,
+        items: [
+          {
+            ...REVIEWS.items[0],
+            reviewId: 'rev-b1',
+            productId: PRODUCT_B_ID,
+            authorDisplayName: 'Karim',
+            body: 'Second product review.',
+          },
+        ],
+      });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Karim');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Second product review.',
+    );
   });
 });

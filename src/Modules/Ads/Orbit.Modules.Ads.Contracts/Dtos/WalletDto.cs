@@ -18,3 +18,7 @@ public sealed record WalletEntryDto(
     string CurrencyCode,
     string Reference,
     DateTimeOffset OccurredAt);
+
+public sealed record AdWalletOverviewDto(
+    AdWalletDto Wallet,
+    IReadOnlyList<WalletEntryDto> Entries);

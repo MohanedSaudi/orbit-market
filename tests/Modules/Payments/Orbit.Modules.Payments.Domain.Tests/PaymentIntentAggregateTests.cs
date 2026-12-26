@@ -302,4 +302,91 @@ public sealed class PaymentIntentAggregateTests
         Assert.Equal("Payments.InvalidStatusTransition", intent.Void("Cancel", clock).Error.Code);
         Assert.Equal("Payments.InvalidStatusTransition", intent.Fail("Again", null, clock).Error.Code);
     }
+
+    [Fact]
+    public void Create_DefaultsToOrderCheckoutPurposeWithNullStoreId()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+
+        Result<PaymentIntent> result = PaymentIntent.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Egp(5_000),
+            PaymentMethod.Card,
+            CaptureMode.CaptureAtCheckout,
+            "idem-default-purpose",
+            clock);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(PaymentPurpose.OrderCheckout, result.Value.Purpose);
+        Assert.Null(result.Value.StoreId);
+    }
+
+    [Fact]
+    public void Create_WithAdTopUpPurposeAndMissingOrEmptyStoreId_ReturnsInvalidStoreId()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+
+        Result<PaymentIntent> missing = PaymentIntent.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Egp(10_000),
+            PaymentMethod.Card,
+            CaptureMode.CaptureAtCheckout,
+            "idem-adtopup-null-store",
+            clock,
+            PaymentPurpose.AdTopUp,
+            storeId: null);
+
+        Result<PaymentIntent> empty = PaymentIntent.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Egp(10_000),
+            PaymentMethod.Card,
+            CaptureMode.CaptureAtCheckout,
+            "idem-adtopup-empty-store",
+            clock,
+            PaymentPurpose.AdTopUp,
+            storeId: Guid.Empty);
+
+        Assert.True(missing.IsFailure);
+        Assert.Equal(PaymentErrors.InvalidStoreId, missing.Error);
+        Assert.True(empty.IsFailure);
+        Assert.Equal(PaymentErrors.InvalidStoreId, empty.Error);
+    }
+
+    [Fact]
+    public void Create_WithAdTopUpPurpose_CapturesAndRaisesAdTopUpPaymentCapturedDomainEventOnly()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+        Guid topUpId = Guid.CreateVersion7();
+        Guid storeId = Guid.CreateVersion7();
+
+        Result<PaymentIntent> created = PaymentIntent.Create(
+            topUpId,
+            storeId,
+            Egp(75_000),
+            PaymentMethod.Card,
+            CaptureMode.CaptureAtCheckout,
+            "idem-adtopup-ok",
+            clock,
+            PaymentPurpose.AdTopUp,
+            storeId);
+
+        Assert.True(created.IsSuccess);
+        PaymentIntent intent = created.Value;
+        Assert.Equal(PaymentPurpose.AdTopUp, intent.Purpose);
+        Assert.Equal(storeId, intent.StoreId);
+
+        Result captured = intent.Capture(Egp(75_000), PaymobRef("tx-topup-1"), clock);
+
+        Assert.True(captured.IsSuccess);
+        Assert.Equal(PaymentStatus.Captured, intent.Status);
+        Assert.Empty(intent.DomainEvents.OfType<PaymentCapturedDomainEvent>());
+        AdTopUpPaymentCapturedDomainEvent ev = Assert.Single(intent.DomainEvents.OfType<AdTopUpPaymentCapturedDomainEvent>());
+        Assert.Equal(intent.Id, ev.PaymentIntentId);
+        Assert.Equal(topUpId, ev.TopUpId);
+        Assert.Equal(storeId, ev.StoreId);
+        Assert.Equal(Egp(75_000), ev.Amount);
+    }
 }

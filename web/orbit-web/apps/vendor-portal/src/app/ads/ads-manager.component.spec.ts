@@ -11,7 +11,10 @@ import {
 } from '@angular/router';
 import { csrfAndStepUpInterceptor } from '@orbit-web/shared/auth';
 import { LocaleService } from '@orbit-web/shared/i18n';
-import { AdsManagerComponent } from './ads-manager.component';
+import {
+  AdsManagerComponent,
+  ORBIT_WINDOW_NAVIGATOR,
+} from './ads-manager.component';
 import {
   AdWalletOverviewResponse,
   buildMonthCalendarDays,
@@ -154,14 +157,20 @@ describe('ads.models helpers', () => {
 describe('AdsManagerComponent', () => {
   let httpTesting: HttpTestingController;
   let localeService: LocaleService;
+  let navigatedUrls: string[];
 
   beforeEach(async () => {
+    navigatedUrls = [];
     await TestBed.configureTestingModule({
       imports: [AdsManagerComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(withInterceptors([csrfAndStepUpInterceptor])),
         provideHttpClientTesting(),
+        {
+          provide: ORBIT_WINDOW_NAVIGATOR,
+          useValue: (url: string) => navigatedUrls.push(url),
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -456,5 +465,69 @@ describe('AdsManagerComponent', () => {
     expect(
       el.querySelector('[data-testid="status-banner"]')?.textContent,
     ).toContain('updated');
+  });
+
+  it('handles topUpWallet redirectUrl safely for https:// URLs and ignores unsafe URLs', () => {
+    const fixture = TestBed.createComponent(AdsManagerComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const topUpInput = el.querySelector(
+      '[data-testid="topup-amount-input"]',
+    ) as HTMLInputElement;
+    topUpInput.value = '150.00';
+    topUpInput.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="topup-submit"]',
+    )?.click();
+    fixture.detectChanges();
+
+    const req1 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    req1.flush({
+      topUpId: 't-redir-1',
+      paymentIntentId: 'p-redir-1',
+      amountMinorUnits: 15_000,
+      currencyCode: 'EGP',
+      clientToken: null,
+      redirectUrl: 'https://accept.paymob.com/3ds/topup?id=1',
+    });
+    fixture.detectChanges();
+
+    expect(navigatedUrls).toEqual(['https://accept.paymob.com/3ds/topup?id=1']);
+    const redirectLink = el.querySelector<HTMLAnchorElement>(
+      '[data-testid="topup-redirect-link"]',
+    );
+    expect(redirectLink).not.toBeNull();
+    expect(redirectLink?.getAttribute('href')).toBe(
+      'https://accept.paymob.com/3ds/topup?id=1',
+    );
+
+    // Unsafe javascript: URL must be ignored
+    topUpInput.value = '50.00';
+    topUpInput.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="topup-submit"]',
+    )?.click();
+    fixture.detectChanges();
+
+    const req2 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    req2.flush({
+      topUpId: 't-redir-2',
+      paymentIntentId: 'p-redir-2',
+      amountMinorUnits: 5_000,
+      currencyCode: 'EGP',
+      clientToken: null,
+      redirectUrl: 'javascript:alert(1)',
+    });
+    fixture.detectChanges();
+
+    expect(navigatedUrls).toEqual(['https://accept.paymob.com/3ds/topup?id=1']);
+    expect(el.querySelector('[data-testid="topup-redirect-link"]')).toBeNull();
   });
 });

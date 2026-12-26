@@ -148,6 +148,7 @@ public static class PaymentsEndpoints
         group.MapProviderWebhookEndpoint();
         group.MapChangeBankDetailsEndpoint();
         group.MapExportVendorPayoutsEndpoint();
+        group.MapGetPayoutBatchesEndpoints();
         group.MapReviewPayoutBatchEndpoint();
         group.MapApprovePayoutBatchEndpoint();
         group.MapGetTrialBalanceEndpoint();

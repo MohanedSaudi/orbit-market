@@ -278,4 +278,59 @@ describe('CheckoutPageComponent', () => {
       `/checkout/return?orderGroupId=${CHECKOUT_202_WITH_3DS.orderGroupId}`,
     );
   });
+
+  it('forwards Pricing.Coupon.* refusal ProblemDetails to CheckoutPromoCodeComponent and clears on coupon change or next submit', async () => {
+    const fixture = TestBed.createComponent(CheckoutPageComponent);
+    fixture.detectChanges();
+    httpTesting
+      .expectOne('/bff/api/v1/ordering/cart')
+      .flush(MERGED_TWO_VENDOR_CART);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    fillValidEgyptAddress(host);
+
+    const promoInput = host.querySelector<HTMLInputElement>(
+      '[data-testid="promo-code-input"]',
+    )!;
+    promoInput.value = 'EXPIRED50';
+    promoInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="promo-code-apply"]')
+      ?.click();
+    fixture.detectChanges();
+
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="checkout-submit"]')
+      ?.click();
+
+    const req = httpTesting.expectOne('/bff/api/v1/ordering/checkout');
+    expect(req.request.body.couponCode).toBe('EXPIRED50');
+    req.flush(
+      {
+        title: 'Coupon refused',
+        status: 422,
+        code: 'Pricing.Coupon.Expired',
+        detail: 'Coupon EXPIRED50 has expired.',
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    fixture.detectChanges();
+
+    const refusalEl = host.querySelector(
+      '[data-testid="promo-code-refusal"]',
+    ) as HTMLElement | null;
+    expect(refusalEl).not.toBeNull();
+    expect(refusalEl?.textContent).toContain('Coupon EXPIRED50 has expired.');
+
+    // Clearing the coupon clears the refusal banner.
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="promo-code-clear"]')
+      ?.click();
+    fixture.detectChanges();
+    expect(host.querySelector('[data-testid="promo-code-refusal"]')).toBeNull();
+  });
 });

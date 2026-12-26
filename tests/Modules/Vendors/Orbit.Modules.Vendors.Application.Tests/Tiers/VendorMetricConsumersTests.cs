@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.Modules.Inventory.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
+using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 using Orbit.Modules.Vendors.Application.IntegrationEventHandlers;
 using Orbit.Modules.Vendors.Application.Tests.TestDoubles;
 using Orbit.Modules.Vendors.Application.Tiers;
@@ -53,10 +54,10 @@ public sealed class VendorMetricConsumersTests
         await damagedHandler.HandleAsync(CreateContext(dmg1, InventoryEventTypes.ItemMarkedDamaged), CancellationToken.None);
         await damagedHandler.HandleAsync(CreateContext(dmg2, InventoryEventTypes.ItemMarkedDamaged), CancellationToken.None);
 
-        ReviewPublishedEventPayload rev1 = new(Guid.NewGuid(), Now.AddDays(-6), Guid.NewGuid(), storeId.Value, 5);
-        ReviewPublishedEventPayload rev2 = new(Guid.NewGuid(), Now.AddDays(-1), Guid.NewGuid(), storeId.Value, 4);
-        await reviewHandler.HandleAsync(CreateContext(rev1, OnReviewPublishedHandler.EventType), CancellationToken.None);
-        await reviewHandler.HandleAsync(CreateContext(rev2, OnReviewPublishedHandler.EventType), CancellationToken.None);
+        ReviewPublishedIntegrationEvent rev1 = new(Guid.NewGuid(), Now.AddDays(-6), Guid.NewGuid(), Guid.NewGuid(), storeId.Value, 5);
+        ReviewPublishedIntegrationEvent rev2 = new(Guid.NewGuid(), Now.AddDays(-1), Guid.NewGuid(), Guid.NewGuid(), storeId.Value, 4);
+        await reviewHandler.HandleAsync(CreateContext(rev1, ReviewEventTypes.ReviewPublished), CancellationToken.None);
+        await reviewHandler.HandleAsync(CreateContext(rev2, ReviewEventTypes.ReviewPublished), CancellationToken.None);
 
         IReadOnlyDictionary<StoreId, RollingMetricCounts> rolling = await store.GetRollingMetricsAsync(
             [storeId],
@@ -86,9 +87,9 @@ public sealed class VendorMetricConsumersTests
         await Assert.ThrowsAsync<NonRetryableIntegrationEventException>(() =>
             orderHandler.HandleAsync(CreateContext(emptyStore, OrderingEventTypes.OrderCompleted), CancellationToken.None));
 
-        ReviewPublishedEventPayload badRating = new(Guid.NewGuid(), Now, Guid.NewGuid(), Guid.NewGuid(), 6);
+        ReviewPublishedIntegrationEvent badRating = new(Guid.NewGuid(), Now, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 6);
         await Assert.ThrowsAsync<NonRetryableIntegrationEventException>(() =>
-            reviewHandler.HandleAsync(CreateContext(badRating, OnReviewPublishedHandler.EventType), CancellationToken.None));
+            reviewHandler.HandleAsync(CreateContext(badRating, ReviewEventTypes.ReviewPublished), CancellationToken.None));
     }
 
     private static ConsumeContext<T> CreateContext<T>(T message, string eventType) where T : class =>

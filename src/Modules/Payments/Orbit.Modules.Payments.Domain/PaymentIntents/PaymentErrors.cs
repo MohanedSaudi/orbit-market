@@ -10,6 +10,12 @@ internal static class PaymentErrors
     public static readonly Error InvalidBuyerId =
         Error.Validation("Payments.InvalidBuyerId", "Buyer identifier must be a non-empty GUID.");
 
+    public static readonly Error InvalidStoreId =
+        Error.Validation("Payments.InvalidStoreId", "Store identifier must be a non-empty GUID for ad wallet top-up payments.");
+
+    public static readonly Error UnsupportedPaymentPurpose =
+        Error.Validation("Payments.UnsupportedPaymentPurpose", "Payment purpose is not supported.");
+
     public static readonly Error InvalidIdempotencyKey =
         Error.Validation("Payments.InvalidIdempotencyKey", "Idempotency key is required and must be at most 128 characters.");
 

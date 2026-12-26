@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Infrastructure" />
+    <InternalsVisibleTo Include="Orbit.Modules.Ads.Presentation" />
     <InternalsVisibleTo Include="Orbit.Modules.Ads.Application.Tests" />
     <InternalsVisibleTo Include="Orbit.Modules.Ads.IntegrationTests" />
   </ItemGroup>

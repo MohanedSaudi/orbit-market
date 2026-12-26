@@ -112,6 +112,7 @@ public static class PaymentsModule
         services.AddScoped<IAdLedgerAccountProvider>(sp => sp.GetRequiredService<PlatformLedgerAccountProvider>());
         services.AddScoped<ILedgerReadRepository, DapperLedgerReadRepository>();
         services.AddScoped<IPayoutReadRepository, DapperPayoutReadRepository>();
+        services.AddScoped<IPayoutBatchReadRepository, DapperPayoutBatchReadRepository>();
         services.AddScoped<IDisputeReadRepository, DapperDisputeReadRepository>();
         services.AddScoped<DapperReconciliationReadRepository>();
         services.AddScoped<IReconciliationLedgerReader>(sp => sp.GetRequiredService<DapperReconciliationReadRepository>());

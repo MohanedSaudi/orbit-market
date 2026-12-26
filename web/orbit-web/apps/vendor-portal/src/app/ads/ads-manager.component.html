@@ -37,6 +37,23 @@
       {{ statusMessage() }}
     </div>
   }
+  @if (pendingRedirectUrl(); as redirectUrl) {
+    <div
+      class="banner success"
+      aria-live="polite"
+      data-testid="topup-redirect-banner"
+    >
+      <span>{{ t('ads.topUpRedirectNotice') }}</span>
+      <a
+        class="btn-primary"
+        [href]="redirectUrl"
+        rel="noopener noreferrer"
+        data-testid="topup-redirect-link"
+      >
+        {{ t('ads.topUpRedirectAction') }}
+      </a>
+    </div>
+  }
   @if (loading()) {
     <p class="muted" aria-live="polite">{{ t('ads.loading') }}</p>
   }

@@ -87,12 +87,10 @@
                   <td>{{ line.accountCode }}</td>
                   <td>{{ line.accountName }}</td>
                   <td>{{ line.accountType }}</td>
-                  <td class="num">
-                    {{ formatMinorUnits(line.totalDebitsMinorUnits) }}
-                  </td>
-                  <td class="num">
-                    {{ formatMinorUnits(line.totalCreditsMinorUnits) }}
-                  </td>
+                  <!-- prettier-ignore -->
+                  <td class="num">{{ formatMinorUnits(line.totalDebitsMinorUnits, tb.currencyCode) }}</td>
+                  <!-- prettier-ignore -->
+                  <td class="num">{{ formatMinorUnits(line.totalCreditsMinorUnits, tb.currencyCode) }}</td>
                 </tr>
               }
             </tbody>
@@ -100,10 +98,14 @@
               <tr>
                 <th scope="row" colspan="3">{{ t('finance.totals') }}</th>
                 <td class="num">
-                  {{ formatMinorUnits(tb.totalDebitsMinorUnits) }}
+                  {{
+                    formatMinorUnits(tb.totalDebitsMinorUnits, tb.currencyCode)
+                  }}
                 </td>
                 <td class="num">
-                  {{ formatMinorUnits(tb.totalCreditsMinorUnits) }}
+                  {{
+                    formatMinorUnits(tb.totalCreditsMinorUnits, tb.currencyCode)
+                  }}
                 </td>
               </tr>
             </tfoot>
@@ -188,7 +190,7 @@
           <dt>{{ t('finance.ledgerSummary') }}</dt>
           <dd>
             {{ run.ledgerItemCount }} /
-            {{ formatMinorUnits(run.ledgerNetMinorUnits) }}
+            {{ formatMinorUnits(run.ledgerNetMinorUnits, run.currencyCode) }}
             {{ run.currencyCode }}
           </dd>
         </div>
@@ -196,7 +198,7 @@
           <dt>{{ t('finance.providerSummary') }}</dt>
           <dd>
             {{ run.providerItemCount }} /
-            {{ formatMinorUnits(run.providerNetMinorUnits) }}
+            {{ formatMinorUnits(run.providerNetMinorUnits, run.currencyCode) }}
             {{ run.currencyCode }}
           </dd>
         </div>
@@ -234,15 +236,12 @@
                     <code>{{ item.paymentIntentId ?? '-' }}</code>
                   </td>
                   <td>{{ item.operationType }}</td>
-                  <td class="num">
-                    {{ formatMinorUnits(item.expectedLedgerMinorUnits) }}
-                  </td>
-                  <td class="num">
-                    {{ formatMinorUnits(item.providerReportedMinorUnits) }}
-                  </td>
-                  <td class="num">
-                    {{ formatMinorUnits(item.differenceMinorUnits) }}
-                  </td>
+                  <!-- prettier-ignore -->
+                  <td class="num">{{ formatMinorUnits(item.expectedLedgerMinorUnits, item.currencyCode) }}</td>
+                  <!-- prettier-ignore -->
+                  <td class="num">{{ formatMinorUnits(item.providerReportedMinorUnits, item.currencyCode) }}</td>
+                  <!-- prettier-ignore -->
+                  <td class="num">{{ formatMinorUnits(item.differenceMinorUnits, item.currencyCode) }}</td>
                   <td>{{ item.description }}</td>
                 </tr>
               }

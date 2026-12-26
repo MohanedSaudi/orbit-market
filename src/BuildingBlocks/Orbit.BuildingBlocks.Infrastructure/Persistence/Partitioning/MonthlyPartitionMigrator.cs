@@ -118,7 +118,7 @@ public sealed class MonthlyPartitionMigrator(
             throw new InvalidOperationException($"Table '{spec.QualifiedName}' does not exist as a regular table.");
         }
 
-        await EnsureNoInboundForeignKeysAsync(connection, spec, cancellationToken).ConfigureAwait(false);
+        await EnsureInboundForeignKeysCompatibleAsync(connection, spec, null, cancellationToken).ConfigureAwait(false);
         string[] columns = await GetLiveDataColumnsAsync(connection, spec, cancellationToken).ConfigureAwait(false);
 
         await connection.ExecuteAsync(new CommandDefinition(BuildShadowTableSql(spec), cancellationToken: cancellationToken))
@@ -198,6 +198,12 @@ public sealed class MonthlyPartitionMigrator(
             transaction: tx,
             cancellationToken: cancellationToken)).ConfigureAwait(false);
 
+        InboundForeignKeyRow[] inboundFks = await EnsureInboundForeignKeysCompatibleAsync(
+            connection,
+            spec,
+            tx,
+            cancellationToken).ConfigureAwait(false);
+
         await connection.ExecuteAsync(new CommandDefinition(
             $"""
             INSERT INTO {Quote(spec.Schema)}.{Quote(spec.ShadowTableName)} ({colsSql})
@@ -222,6 +228,14 @@ public sealed class MonthlyPartitionMigrator(
                 $"Partition cutover aborted for '{spec.QualifiedName}': row count mismatch (live={parity.LiveCount}, shadow={parity.ShadowCount}).");
         }
 
+        foreach (InboundForeignKeyRow fk in inboundFks)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                $"""ALTER TABLE {Quote(fk.SourceSchema)}.{Quote(fk.SourceTable)} DROP CONSTRAINT {Quote(fk.ConstraintName)};""",
+                transaction: tx,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+
         await connection.ExecuteAsync(new CommandDefinition(
             $"""
             DROP TRIGGER IF EXISTS {Quote(spec.SyncTriggerName)} ON {Quote(spec.Schema)}.{Quote(spec.TableName)};
@@ -230,6 +244,14 @@ public sealed class MonthlyPartitionMigrator(
             """,
             transaction: tx,
             cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        foreach (InboundForeignKeyRow fk in inboundFks)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                $"""ALTER TABLE {Quote(fk.SourceSchema)}.{Quote(fk.SourceTable)} ADD CONSTRAINT {Quote(fk.ConstraintName)} {fk.ConstraintDef};""",
+                transaction: tx,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -424,25 +446,61 @@ public sealed class MonthlyPartitionMigrator(
         return created;
     }
 
-    private static async Task EnsureNoInboundForeignKeysAsync(
+    /// <summary>
+    /// Returns <see langword="true"/> when an inbound foreign key references the exact composite
+    /// (<c>partition_key</c>, <c>primary_key</c>) pair required for declarative range partitioning.
+    /// </summary>
+    public static bool IsPartitionCompatibleForeignKey(
+        IReadOnlyCollection<string> referencedColumns,
+        PartitionedTableSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(referencedColumns);
+        ArgumentNullException.ThrowIfNull(spec);
+
+        return referencedColumns.Count == 2
+            && referencedColumns.Contains(spec.PartitionKeyColumn, StringComparer.Ordinal)
+            && referencedColumns.Contains(spec.PrimaryKeyColumn, StringComparer.Ordinal);
+    }
+
+    private static async Task<InboundForeignKeyRow[]> EnsureInboundForeignKeysCompatibleAsync(
         NpgsqlConnection connection,
         PartitionedTableSpec spec,
+        NpgsqlTransaction? transaction,
         CancellationToken cancellationToken)
     {
-        string[] blocking = [.. await connection.QueryAsync<string>(new CommandDefinition(
+        InboundForeignKeyRow[] inboundFks = [.. await connection.QueryAsync<InboundForeignKeyRow>(new CommandDefinition(
             """
-            SELECT src_ns.nspname || '.' || src.relname || '.' || con.conname
+            SELECT src_ns.nspname AS SourceSchema,
+                   src.relname AS SourceTable,
+                   con.conname AS ConstraintName,
+                   pg_get_constraintdef(con.oid) AS ConstraintDef,
+                   ARRAY(
+                       SELECT a.attname::text
+                       FROM unnest(con.confkey) WITH ORDINALITY AS k(attnum, ord)
+                       JOIN pg_attribute a ON a.attrelid = target.oid AND a.attnum = k.attnum
+                       ORDER BY k.ord
+                   ) AS ReferencedColumns
             FROM pg_constraint con
             JOIN pg_class target ON target.oid = con.confrelid
             JOIN pg_namespace target_ns ON target_ns.oid = target.relnamespace
             JOIN pg_class src ON src.oid = con.conrelid
             JOIN pg_namespace src_ns ON src_ns.oid = src.relnamespace
             WHERE con.contype = 'f'
+              AND con.conparentid = 0
               AND target_ns.nspname = @Schema
-              AND target.relname = @Table;
+              AND target.relname = @Table
+            ORDER BY src_ns.nspname, src.relname, con.conname;
             """,
             new { spec.Schema, Table = spec.TableName },
+            transaction: transaction,
             cancellationToken: cancellationToken)).ConfigureAwait(false)];
+
+        string[] blocking =
+        [
+            .. inboundFks
+                .Where(fk => !IsPartitionCompatibleForeignKey(fk.ReferencedColumns, spec))
+                .Select(static fk => $"{fk.SourceSchema}.{fk.SourceTable}.{fk.ConstraintName}"),
+        ];
 
         if (blocking.Length > 0)
         {
@@ -450,6 +508,8 @@ public sealed class MonthlyPartitionMigrator(
                 $"Cannot expand '{spec.QualifiedName}' into a partitioned table while inbound foreign keys exist " +
                 $"({string.Join(", ", blocking)}). Migrate child FKs to include '{spec.PartitionKeyColumn}' first.");
         }
+
+        return inboundFks;
     }
 
     private static async Task<string[]> GetLiveDataColumnsAsync(
@@ -667,6 +727,19 @@ public sealed class MonthlyPartitionMigrator(
         public long LiveCount { get; init; }
 
         public long ShadowCount { get; init; }
+    }
+
+    private sealed class InboundForeignKeyRow
+    {
+        public string SourceSchema { get; init; } = string.Empty;
+
+        public string SourceTable { get; init; } = string.Empty;
+
+        public string ConstraintName { get; init; } = string.Empty;
+
+        public string ConstraintDef { get; init; } = string.Empty;
+
+        public string[] ReferencedColumns { get; init; } = [];
     }
 
     private sealed class BackfillBatchRow

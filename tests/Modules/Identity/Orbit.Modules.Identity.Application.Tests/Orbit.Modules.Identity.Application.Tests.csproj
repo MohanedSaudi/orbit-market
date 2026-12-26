@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Orbit.Modules.Identity.Domain\Orbit.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Orbit.Modules.Identity.Infrastructure\Orbit.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Orbit.Modules.Identity.Presentation\Orbit.Modules.Identity.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Vendors\Orbit.Modules.Vendors.Contracts\Orbit.Modules.Vendors.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

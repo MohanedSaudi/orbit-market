@@ -227,7 +227,7 @@ describe('ReturnRequestPageComponent', () => {
     expect(submitted?.textContent).toContain(RETURN_ID);
   });
 
-  it('shows clear deadline message when return window is closed in timeline or 409 Return.WindowClosed, and supports AR-EG RTL', () => {
+  it('shows clear deadline message when return window is closed in timeline or 409 Return.ReturnWindowClosed, and supports AR-EG RTL', () => {
     const fixture = TestBed.createComponent(ReturnRequestPageComponent);
     fixture.detectChanges();
 
@@ -239,7 +239,7 @@ describe('ReturnRequestPageComponent', () => {
       .flush(OPEN_TIMELINE);
     fixture.detectChanges();
 
-    // Server-side 409 Return.WindowClosed with deadline extensions
+    // Server-side 409 Return.ReturnWindowClosed with deadline extensions
     const component = fixture.componentInstance;
     component.submitReturn();
 
@@ -249,7 +249,7 @@ describe('ReturnRequestPageComponent', () => {
         {
           title: 'Return window closed',
           status: 409,
-          code: 'Return.WindowClosed',
+          code: 'Return.ReturnWindowClosed',
           detail:
             'The 14-day return window for this sub-order closed on 2026-11-20T12:00:00Z.',
           returnWindowDays: 14,
