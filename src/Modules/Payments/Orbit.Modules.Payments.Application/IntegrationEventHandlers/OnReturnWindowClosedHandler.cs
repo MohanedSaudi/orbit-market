@@ -11,6 +11,7 @@ using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Application.Ledger.ChargeCommission;
 using Orbit.Modules.Payments.Application.Ledger.ReleaseEscrow;
+using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 
 namespace Orbit.Modules.Payments.Application.IntegrationEventHandlers;
@@ -26,7 +27,8 @@ internal sealed class OnReturnWindowClosedHandler(
     IPaymentIntentRepository paymentIntentRepository,
     IRequestHandler<ChargeCommissionCommand, Result<Guid>> chargeCommissionHandler,
     IRequestHandler<ReleaseEscrowCommand, Result<Guid>> releaseEscrowHandler,
-    ILogger<OnReturnWindowClosedHandler> logger) : IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>
+    ILogger<OnReturnWindowClosedHandler> logger,
+    IJournalEntryRepository? journalEntryRepository = null) : IIntegrationEventHandler<ReturnWindowClosedIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<ReturnWindowClosedIntegrationEvent> context,
@@ -92,23 +94,53 @@ internal sealed class OnReturnWindowClosedHandler(
                 $"SubOrder currency '{currency.Code}' does not match PaymentIntent currency '{intent.Amount.Currency.Code}'.");
         }
 
-        if (intent.Status is PaymentStatus.Voided or PaymentStatus.Failed or PaymentStatus.Refunded)
+        if (intent.Status is PaymentStatus.Voided or PaymentStatus.Failed)
         {
             throw new NonRetryableIntegrationEventException(
                 $"PaymentIntent '{intent.Id.Value}' in terminal non-releasable status '{intent.Status}' cannot release escrow.");
         }
 
-        if (intent.Status is PaymentStatus.Pending or PaymentStatus.Authorized
-            || (intent.Status == PaymentStatus.PartiallyCaptured && intent.RemainingRefundableAmount.MinorUnits < subOrder.TotalMinorUnits))
+        long preSettlementEscrowRefunded = 0L;
+        long goodwillRefunded = 0L;
+        if (journalEntryRepository is not null)
         {
-            throw new InvalidOperationException(
-                $"PaymentIntent '{intent.Id.Value}' has not yet captured sufficient funds ({intent.RemainingRefundableAmount.MinorUnits} < {subOrder.TotalMinorUnits}) for SubOrder '{message.SubOrderId}'.");
+            IReadOnlyList<JournalEntry> escrowSupportEntries = await journalEntryRepository
+                .GetByIdempotencyKeyPrefixAsync($"support-refund-escrow:{subOrder.SubOrderId:N}:", cancellationToken)
+                .ConfigureAwait(false);
+            preSettlementEscrowRefunded = escrowSupportEntries.Sum(e => e.TotalDebits.MinorUnits);
+
+            IReadOnlyList<JournalEntry> goodwillEntries = await journalEntryRepository
+                .GetByIdempotencyKeyPrefixAsync($"support-refund-goodwill:{subOrder.OrderGroupId:N}:", cancellationToken)
+                .ConfigureAwait(false);
+            goodwillRefunded = goodwillEntries.Sum(e => e.TotalDebits.MinorUnits);
         }
 
-        if (intent.RemainingRefundableAmount.MinorUnits < subOrder.TotalMinorUnits)
+        long remainingSubOrderEscrow = Math.Max(0L, subOrder.TotalMinorUnits - preSettlementEscrowRefunded);
+        long effectiveRemainingEscrow = intent.RemainingRefundableAmount.MinorUnits + goodwillRefunded;
+
+        if (remainingSubOrderEscrow == 0)
+        {
+            PaymentsApplicationTelemetry.ReturnWindowSettlementCompleted(
+                logger,
+                subOrder.SubOrderId,
+                subOrder.StoreId,
+                0L,
+                0L,
+                currency.Code);
+            return;
+        }
+
+        if (intent.Status is PaymentStatus.Pending or PaymentStatus.Authorized
+            || (intent.Status == PaymentStatus.PartiallyCaptured && effectiveRemainingEscrow < remainingSubOrderEscrow))
+        {
+            throw new InvalidOperationException(
+                $"PaymentIntent '{intent.Id.Value}' has not yet captured sufficient funds ({effectiveRemainingEscrow} < {remainingSubOrderEscrow}) for SubOrder '{message.SubOrderId}'.");
+        }
+
+        if (effectiveRemainingEscrow < remainingSubOrderEscrow)
         {
             throw new NonRetryableIntegrationEventException(
-                $"PaymentIntent '{intent.Id.Value}' remaining escrow ({intent.RemainingRefundableAmount.MinorUnits}) is less than SubOrder '{message.SubOrderId}' total ({subOrder.TotalMinorUnits}).");
+                $"PaymentIntent '{intent.Id.Value}' remaining escrow ({effectiveRemainingEscrow}) is less than SubOrder '{message.SubOrderId}' remaining total ({remainingSubOrderEscrow}).");
         }
 
         Result<EscrowSettlementBreakdown> breakdownResult = EscrowSettlementCalculator.Calculate(subOrder, currency);
@@ -119,15 +151,17 @@ internal sealed class OnReturnWindowClosedHandler(
         }
 
         EscrowSettlementBreakdown breakdown = breakdownResult.Value;
+        long commissionMinorUnits = Math.Min(breakdown.Commission.MinorUnits, remainingSubOrderEscrow);
+        long vendorNetMinorUnits = remainingSubOrderEscrow - commissionMinorUnits;
 
-        if (breakdown.Commission.MinorUnits > 0)
+        if (commissionMinorUnits > 0)
         {
             Result<Guid> commissionResult = await chargeCommissionHandler
                 .HandleAsync(
                     new ChargeCommissionCommand(
                         subOrder.SubOrderId,
                         subOrder.StoreId,
-                        breakdown.Commission.MinorUnits,
+                        commissionMinorUnits,
                         currency.Code,
                         $"commission:{subOrder.SubOrderId:N}",
                         $"Commission charge for sub-order {subOrder.SubOrderId:D}"),
@@ -140,14 +174,14 @@ internal sealed class OnReturnWindowClosedHandler(
             }
         }
 
-        if (breakdown.VendorNet.MinorUnits > 0)
+        if (vendorNetMinorUnits > 0)
         {
             Result<Guid> releaseResult = await releaseEscrowHandler
                 .HandleAsync(
                     new ReleaseEscrowCommand(
                         subOrder.SubOrderId,
                         subOrder.StoreId,
-                        breakdown.VendorNet.MinorUnits,
+                        vendorNetMinorUnits,
                         currency.Code,
                         $"escrow-release:{subOrder.SubOrderId:N}",
                         $"Escrow release for sub-order {subOrder.SubOrderId:D}"),
@@ -164,8 +198,8 @@ internal sealed class OnReturnWindowClosedHandler(
             logger,
             subOrder.SubOrderId,
             subOrder.StoreId,
-            breakdown.Commission.MinorUnits,
-            breakdown.VendorNet.MinorUnits,
+            commissionMinorUnits,
+            vendorNetMinorUnits,
             currency.Code);
     }
 }

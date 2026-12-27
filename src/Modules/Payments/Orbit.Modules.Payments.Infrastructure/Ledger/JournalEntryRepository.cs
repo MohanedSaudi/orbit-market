@@ -17,6 +17,13 @@ internal sealed class JournalEntryRepository(PaymentsDbContext dbContext) : IJou
             .Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken);
 
+    public async Task<IReadOnlyList<JournalEntry>> GetByIdempotencyKeyPrefixAsync(string prefix, CancellationToken cancellationToken) =>
+        await dbContext.JournalEntries
+            .Include(x => x.Lines)
+            .Where(x => x.IdempotencyKey.StartsWith(prefix))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<bool> ExistsReversalForAsync(JournalEntryId originalEntryId, CancellationToken cancellationToken) =>
         dbContext.JournalEntries
             .AnyAsync(x => x.ReversedEntryId == originalEntryId, cancellationToken);

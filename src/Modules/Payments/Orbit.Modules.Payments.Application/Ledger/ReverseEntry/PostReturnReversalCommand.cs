@@ -8,6 +8,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Domain.Commission;
 using Orbit.Modules.Payments.Domain.Ledger;
 
 namespace Orbit.Modules.Payments.Application.Ledger.ReverseEntry;
@@ -198,11 +199,34 @@ internal static class ReturnCommissionReversalCalculator
                     .. subOrder.Lines.Where(l => !l.IsCancelled && l.PriceSnapshot.NetAmountMinorUnits == goodsRefundMinorUnits),
                 ];
 
-                decimal exactCommission = matchedLines.Count == 1
-                    ? goodsRefundMinorUnits * matchedLines[0].PriceSnapshot.CommissionRate
-                    : (decimal)maxCommission * goodsRefundMinorUnits / subOrder.SubtotalMinorUnits;
+                if (matchedLines.Count == 1)
+                {
+                    OrderLineDto matchedLine = matchedLines[0];
+                    Result<Quantity> qtyResult = Quantity.Create(matchedLine.Quantity);
+                    if (qtyResult.IsFailure)
+                    {
+                        return qtyResult.Error;
+                    }
 
-                commissionReversalMinorUnits = Money.RoundBankers(exactCommission);
+                    Money lineNet = Money.FromMinorUnits(matchedLine.PriceSnapshot.NetAmountMinorUnits, currency).Value;
+                    Money lineMinFee = Money.FromMinorUnits(matchedLine.PriceSnapshot.MinItemCommissionFeeMinorUnits, currency).Value;
+                    Result<Money> lineCommission = CommissionRateResolver.CalculateLineCommission(
+                        lineNet,
+                        qtyResult.Value,
+                        matchedLine.PriceSnapshot.CommissionRate,
+                        lineMinFee);
+                    if (lineCommission.IsFailure)
+                    {
+                        return lineCommission.Error;
+                    }
+
+                    commissionReversalMinorUnits = lineCommission.Value.MinorUnits;
+                }
+                else
+                {
+                    decimal exactCommission = (decimal)maxCommission * goodsRefundMinorUnits / subOrder.SubtotalMinorUnits;
+                    commissionReversalMinorUnits = Money.RoundBankers(exactCommission);
+                }
             }
         }
 

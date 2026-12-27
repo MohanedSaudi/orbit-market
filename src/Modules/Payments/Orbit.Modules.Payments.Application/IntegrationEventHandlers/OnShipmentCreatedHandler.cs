@@ -9,6 +9,7 @@ using Orbit.Modules.Ordering.Contracts;
 using Orbit.Modules.Ordering.Contracts.Dtos;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 
 namespace Orbit.Modules.Payments.Application.IntegrationEventHandlers;
@@ -24,7 +25,8 @@ internal sealed class OnShipmentCreatedHandler(
     IPaymentProviderGateway providerGateway,
     PaymentLedgerPoster ledgerPoster,
     TimeProvider timeProvider,
-    ILogger<OnShipmentCreatedHandler> logger) : IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>
+    ILogger<OnShipmentCreatedHandler> logger,
+    IJournalEntryRepository? journalEntryRepository = null) : IIntegrationEventHandler<ShipmentCreatedIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<ShipmentCreatedIntegrationEvent> context,
@@ -83,7 +85,17 @@ internal sealed class OnShipmentCreatedHandler(
                 $"SubOrder currency '{currencyResult.Value.Code}' does not match PaymentIntent currency '{intent.Amount.Currency.Code}'.");
         }
 
-        if (intent.Status is PaymentStatus.Captured or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded)
+        string ledgerCaptureKey = $"shipment-capture:{message.SubOrderId:N}";
+        bool alreadyCapturedForSubOrder = journalEntryRepository is not null
+            && await journalEntryRepository
+                .GetByIdempotencyKeyAsync($"cap:{ledgerCaptureKey}", cancellationToken)
+                .ConfigureAwait(false) is not null;
+        bool fullyCaptured = intent.CaptureMode == CaptureMode.CaptureAtCheckout
+            ? intent.Status is PaymentStatus.Captured or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded
+            : intent.Status is PaymentStatus.Captured or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded
+                && intent.RemainingCapturableAmount.MinorUnits == 0;
+
+        if (alreadyCapturedForSubOrder || fullyCaptured)
         {
             RecordOutcome("already_captured");
             PaymentsApplicationTelemetry.ShipmentCaptureSkipped(
@@ -95,7 +107,11 @@ internal sealed class OnShipmentCreatedHandler(
             return;
         }
 
-        if (intent.Status is not (PaymentStatus.Authorized or PaymentStatus.PartiallyCaptured))
+        bool canCapture = intent.Status is PaymentStatus.Authorized or PaymentStatus.PartiallyCaptured
+            || (intent.CaptureMode == CaptureMode.AuthThenCapture
+                && intent.Status is PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded
+                && intent.RemainingCapturableAmount.MinorUnits > 0);
+        if (!canCapture)
         {
             throw new NonRetryableIntegrationEventException(
                 $"PaymentIntent '{intent.Id.Value}' in status '{intent.Status}' cannot capture on ShipmentCreated.");
@@ -138,7 +154,7 @@ internal sealed class OnShipmentCreatedHandler(
             .PostCaptureAsync(
                 intent,
                 captureAmount,
-                idempotencyKey,
+                ledgerCaptureKey,
                 $"Capture payment on shipment {message.ShipmentId:D} for sub-order {message.SubOrderId:D}",
                 cancellationToken)
             .ConfigureAwait(false);

@@ -7,6 +7,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Ordering.Contracts.IntegrationEvents;
 using Orbit.Modules.Payments.Application.Abstractions;
 using Orbit.Modules.Payments.Application.PaymentIntents;
+using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.PaymentIntents;
 
 namespace Orbit.Modules.Payments.Application.IntegrationEventHandlers;
@@ -21,7 +22,8 @@ internal sealed class OnOrderCancelledHandler(
     IPaymentProviderGateway providerGateway,
     PaymentLedgerPoster ledgerPoster,
     TimeProvider timeProvider,
-    ILogger<OnOrderCancelledHandler> logger) : IIntegrationEventHandler<OrderCancelledIntegrationEvent>
+    ILogger<OnOrderCancelledHandler> logger,
+    IJournalEntryRepository? journalEntryRepository = null) : IIntegrationEventHandler<OrderCancelledIntegrationEvent>
 {
     public async Task HandleAsync(
         ConsumeContext<OrderCancelledIntegrationEvent> context,
@@ -87,9 +89,29 @@ internal sealed class OnOrderCancelledHandler(
             return;
         }
 
+        if (journalEntryRepository is not null
+            && await journalEntryRepository
+                .GetByIdempotencyKeyAsync($"ref:order-cancel-refund:{message.SubOrderId:N}", cancellationToken)
+                .ConfigureAwait(false) is not null)
+        {
+            RecordOutcome("cancel_noop", "already_refunded");
+            return;
+        }
+
         string reason = BuildReason(message.SubOrderId, message.Reason);
 
-        if (intent.CapturedAmount.MinorUnits == 0)
+        bool isUncapturedSubOrder = intent.CapturedAmount.MinorUnits == 0;
+        if (!isUncapturedSubOrder
+            && intent.CaptureMode == CaptureMode.AuthThenCapture
+            && intent.RemainingCapturableAmount.MinorUnits > 0)
+        {
+            isUncapturedSubOrder = journalEntryRepository is null
+                || await journalEntryRepository
+                    .GetByIdempotencyKeyAsync($"cap:shipment-capture:{message.SubOrderId:N}", cancellationToken)
+                    .ConfigureAwait(false) is null;
+        }
+
+        if (isUncapturedSubOrder)
         {
             await HandleUncapturedVoidAsync(intent, message, reason, cancellationToken).ConfigureAwait(false);
             return;
@@ -105,7 +127,7 @@ internal sealed class OnOrderCancelledHandler(
         string reason,
         CancellationToken cancellationToken)
     {
-        if (message.RefundableMinorUnits < intent.Amount.MinorUnits)
+        if (intent.CapturedAmount.MinorUnits > 0 || message.RefundableMinorUnits < intent.Amount.MinorUnits)
         {
             // Multi-vendor AuthThenCapture partial cancel: preserve authorization for sibling SubOrders' partial capture.
             RecordOutcome("cancel_void", "partial_auth_deferred");
