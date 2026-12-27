@@ -223,7 +223,9 @@ internal static class ShipmentEndpoints
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
     {
-        string? raw = user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? raw = user.FindFirstValue("user_id")
+            ?? user.FindFirstValue("sub")
+            ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
         return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
     }
 

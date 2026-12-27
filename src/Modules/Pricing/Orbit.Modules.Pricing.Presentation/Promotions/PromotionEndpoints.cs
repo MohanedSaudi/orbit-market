@@ -35,13 +35,15 @@ internal static class PromotionEndpoints
             .RequireAuthorization(PricingPolicies.PublicRead)
             .WithName("ListPromotions")
             .Produces<IReadOnlyList<PromotionDto>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/promotions/{promotionId:guid}", GetPromotionAsync)
             .RequireAuthorization(PricingPolicies.Authenticated)
             .WithName("GetPromotion")
             .Produces<PromotionDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPut("/promotions/{promotionId:guid}", UpdatePromotionAsync)
@@ -159,14 +161,18 @@ internal static class PromotionEndpoints
         CancellationToken cancellationToken)
     {
         bool effectiveActiveOnly = activeOnly ?? true;
-        if (!effectiveActiveOnly && user.Identity?.IsAuthenticated != true)
+        Guid actorUserId = default;
+        if (!effectiveActiveOnly)
         {
-            return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+            if (user.Identity?.IsAuthenticated != true || !PricingClaimsHelper.TryGetUserId(user, out actorUserId))
+            {
+                return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+            }
         }
 
         Result<IReadOnlyList<PromotionDto>> result = await dispatcher
             .SendAsync(
-                new ListActivePromotionsQuery(storeId, effectiveActiveOnly, limit ?? 50),
+                new ListActivePromotionsQuery(storeId, effectiveActiveOnly, limit ?? 50, actorUserId, PricingClaimsHelper.IsAdmin(user)),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -175,12 +181,18 @@ internal static class PromotionEndpoints
 
     private static async Task<IResult> GetPromotionAsync(
         Guid promotionId,
+        ClaimsPrincipal user,
         IDispatcher dispatcher,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
+        if (!PricingClaimsHelper.TryGetUserId(user, out Guid actorUserId))
+        {
+            return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+        }
+
         Result<PromotionDto> result = await dispatcher
-            .SendAsync(new GetPromotionQuery(promotionId), cancellationToken)
+            .SendAsync(new GetPromotionQuery(promotionId, actorUserId, PricingClaimsHelper.IsAdmin(user)), cancellationToken)
             .ConfigureAwait(false);
 
         return PricingClaimsHelper.ToHttpResult(result, httpContext);

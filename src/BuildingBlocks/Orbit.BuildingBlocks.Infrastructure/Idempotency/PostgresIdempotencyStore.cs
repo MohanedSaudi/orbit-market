@@ -70,6 +70,11 @@ public sealed class PostgresIdempotencyStore : IIdempotencyStore
             throw new ArgumentOutOfRangeException(nameof(options), "Idempotency TimeToLive must be positive.");
         }
 
+        if (_options.InProgressTimeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "Idempotency InProgressTimeout must be positive.");
+        }
+
         if (_options.RetryAfterSeconds < 1)
         {
             throw new ArgumentOutOfRangeException(nameof(options), "Idempotency RetryAfterSeconds must be at least 1.");
@@ -193,7 +198,7 @@ public sealed class PostgresIdempotencyStore : IIdempotencyStore
         for (int attempt = 0; attempt < MaxAcquireAttempts; attempt++)
         {
             DateTimeOffset now = _timeProvider.GetUtcNow();
-            DateTimeOffset expiresAt = now.Add(_options.TimeToLive);
+            DateTimeOffset expiresAt = now.Add(_options.InProgressTimeout);
             Guid reservationId = StronglyTypedId.NewGuid(_timeProvider);
 
             Guid? acquiredId = await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(

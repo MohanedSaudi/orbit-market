@@ -20,6 +20,8 @@ public sealed class IdempotencyOptions
 {
     public static readonly TimeSpan DefaultTimeToLive = TimeSpan.FromHours(24);
 
+    public static readonly TimeSpan DefaultInProgressTimeout = TimeSpan.FromSeconds(60);
+
     public const int DefaultRetryAfterSeconds = 2;
 
     public const int MaxKeyLength = 256;
@@ -27,6 +29,8 @@ public sealed class IdempotencyOptions
     public const int MaxScopeLength = 256;
 
     public TimeSpan TimeToLive { get; set; } = DefaultTimeToLive;
+
+    public TimeSpan InProgressTimeout { get; set; } = DefaultInProgressTimeout;
 
     public int RetryAfterSeconds { get; set; } = DefaultRetryAfterSeconds;
 }

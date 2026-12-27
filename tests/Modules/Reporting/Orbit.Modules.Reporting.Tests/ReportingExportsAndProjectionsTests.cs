@@ -15,6 +15,8 @@ using Orbit.Modules.Reporting.ExportReport;
 using Orbit.Modules.Reporting.Exports;
 using Orbit.Modules.Reporting.Projections;
 using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
+using Orbit.Modules.Vendors.Contracts;
+using Orbit.Modules.Vendors.Contracts.Dtos;
 
 namespace Orbit.Modules.Reporting.Tests;
 
@@ -152,15 +154,23 @@ public sealed class ReportingExportsAndProjectionsTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         DateTimeOffset now = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
         RecordingExportScheduler scheduler = new();
-        ExportReportHandler handler = new(scheduler, new FixedTimeProvider(now), NullLogger<ExportReportHandler>.Instance);
+        Guid storeId = Guid.CreateVersion7(now);
+        Guid vendorUserId = Guid.CreateVersion7(now);
+        ExportReportHandler handler = new(
+            scheduler,
+            new StubExportVendorsApi(storeId, vendorUserId),
+            new FixedTimeProvider(now),
+            NullLogger<ExportReportHandler>.Instance);
 
         ExportReportRequest request = new(
             Dataset: "vendor_sales",
             Format: "xlsx",
             FromDate: new DateOnly(2026, 12, 1),
             ToDate: new DateOnly(2026, 12, 16),
-            StoreId: Guid.CreateVersion7(now),
-            CurrencyCode: "EGP");
+            StoreId: storeId,
+            CurrencyCode: "EGP",
+            ActorUserId: vendorUserId,
+            IsVendor: true);
 
         Result<ExportReportResponse> result = await handler.HandleAsync(request, ct);
 
@@ -205,6 +215,18 @@ public sealed class ReportingExportsAndProjectionsTests
             Scheduled.Add(request);
             return Task.FromResult($"hf-{request.ExportId:N}");
         }
+    }
+
+    private sealed class StubExportVendorsApi(Guid allowedStoreId, Guid allowedUserId) : IVendorsApi
+    {
+        public Task<StoreDto?> GetStoreAsync(Guid storeId, CancellationToken cancellationToken) =>
+            Task.FromResult<StoreDto?>(null);
+
+        public Task<bool> IsStoreActiveAsync(Guid storeId, CancellationToken cancellationToken) =>
+            Task.FromResult(storeId == allowedStoreId);
+
+        public Task<bool> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(storeId == allowedStoreId && userId == allowedUserId);
     }
 
     private sealed class StubVendorSalesReader(Guid vendorId, DateTimeOffset now) : IDailyVendorSalesReader

@@ -38,10 +38,12 @@ internal sealed class DapperStoreReadRepository(
     private const string IsStoreMemberSql = """
         SELECT EXISTS (
             SELECT 1
-            FROM "vendors".store_members
-            WHERE store_id = @StoreId
-              AND user_id = @UserId
-              AND status = 'Active'
+            FROM "vendors".store_members sm
+            INNER JOIN "vendors".stores s ON s.id = sm.store_id
+            WHERE sm.store_id = @StoreId
+              AND sm.user_id = @UserId
+              AND sm.status = 'Active'
+              AND s.status = 'Active'
         );
         """;
 

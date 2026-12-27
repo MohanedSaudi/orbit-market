@@ -41,7 +41,9 @@ public sealed record ExportArtifact(
     string FileName,
     string ContentType,
     byte[] Content,
-    DateTimeOffset GeneratedAtUtc);
+    DateTimeOffset GeneratedAtUtc,
+    ReportExportDataset Dataset = ReportExportDataset.VendorSales,
+    Guid? StoreId = null);
 
 public interface IExportArtifactStore
 {
@@ -123,7 +125,14 @@ public sealed class ExportJob
         DateTimeOffset now = _timeProvider.GetUtcNow();
         string fileName = $"{request.Dataset.ToString().ToLowerInvariant()}-{request.ExportId:N}{exporter.FileExtension}";
 
-        ExportArtifact artifact = new(request.ExportId, fileName, exporter.ContentType, content, now);
+        ExportArtifact artifact = new(
+            request.ExportId,
+            fileName,
+            exporter.ContentType,
+            content,
+            now,
+            request.Dataset,
+            request.StoreId);
         await _artifactStore.SaveAsync(artifact, cancellationToken).ConfigureAwait(false);
 
         ReportingTelemetry.RecordQuery($"export_{request.Format.ToString().ToLowerInvariant()}", isFresh: true);

@@ -199,6 +199,14 @@ internal sealed class IdempotencyBehavior<TRequest, TResponse>(
             throw;
         }
 
+        if (response.IsFailure && response.Error.Type is ErrorType.Conflict or ErrorType.Failure)
+        {
+            RecordOutcome("released");
+            IdempotencyLog.Released(logger, CommandName, scope);
+            await store.ReleaseAsync(idempotencyRequest, entry.ReservationId, CancellationToken.None).ConfigureAwait(false);
+            return response;
+        }
+
         await store.CompleteAsync(idempotencyRequest, entry.ReservationId, response, cancellationToken).ConfigureAwait(false);
         return response;
     }
