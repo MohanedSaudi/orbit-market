@@ -389,4 +389,39 @@ public sealed class PaymentIntentAggregateTests
         Assert.Equal(storeId, ev.StoreId);
         Assert.Equal(Egp(75_000), ev.Amount);
     }
+
+    [Fact]
+    public void AuthThenCapture_AllowsCapturingRemainingAuthorizedAmount_AfterSiblingRefund()
+    {
+        FakeTimeProvider clock = new(BaseUtc);
+        PaymentIntent intent = PaymentIntent.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Egp(30_000),
+            PaymentMethod.Card,
+            CaptureMode.AuthThenCapture,
+            "idem-multi-vendor-h01",
+            clock).Value;
+
+        Assert.True(intent.Authorize(PaymobRef("auth-mv-1"), clock).IsSuccess);
+
+        // Vendor A ships (12,000) -> PartiallyCaptured.
+        Assert.True(intent.Capture(Egp(12_000), PaymobRef("cap-a"), clock).IsSuccess);
+        Assert.Equal(PaymentStatus.PartiallyCaptured, intent.Status);
+        Assert.Equal(Egp(18_000), intent.RemainingCapturableAmount);
+
+        // Vendor A is fully refunded before Vendor B ships -> Refunded, yet 18,000 remains capturable.
+        Assert.True(intent.Refund(Egp(12_000), "Vendor A returned", PaymobRef("ref-a"), clock).IsSuccess);
+        Assert.Equal(PaymentStatus.Refunded, intent.Status);
+        Assert.Equal(Egp(18_000), intent.RemainingCapturableAmount);
+
+        // Vendor B ships (18,000) -> capture must succeed and transition to PartiallyRefunded with 18,000 refundable.
+        Result captureB = intent.Capture(Egp(18_000), PaymobRef("cap-b"), clock);
+        Assert.True(captureB.IsSuccess);
+        Assert.Equal(PaymentStatus.PartiallyRefunded, intent.Status);
+        Assert.Equal(Egp(30_000), intent.CapturedAmount);
+        Assert.Equal(Egp(12_000), intent.RefundedAmount);
+        Assert.Equal(Money.Zero(Currency.Egp), intent.RemainingCapturableAmount);
+        Assert.Equal(Egp(18_000), intent.RemainingRefundableAmount);
+    }
 }

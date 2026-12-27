@@ -12,7 +12,7 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
     private const string ManualPayoutCandidatesSql = """
         SELECT
             la.owner_id AS VendorId,
-            COALESCE(SUM(jl.credit_minor_units - jl.debit_minor_units), 0)::bigint AS AvailableMinorUnits,
+            (COALESCE(SUM(jl.credit_minor_units - jl.debit_minor_units), 0) - COALESCE(reserved.reserved_minor_units, 0))::bigint AS AvailableMinorUnits,
             la.currency_code AS CurrencyCode,
             vba.currency_code AS BankAccountCurrencyCode,
             vba.account_holder_name AS AccountHolderName,
@@ -26,6 +26,18 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
         INNER JOIN payments.journal_entries je ON je.id = jl.journal_entry_id
         LEFT JOIN payments.vendor_bank_accounts vba ON vba.vendor_id = la.owner_id
         LEFT JOIN payments.vendor_payout_holds vph ON vph.vendor_id = la.owner_id
+        LEFT JOIN (
+            SELECT
+                pl.vendor_id,
+                pl.amount_currency_code AS currency_code,
+                COALESCE(SUM(pl.amount_minor_units), 0)::bigint AS reserved_minor_units
+            FROM payments.payout_lines pl
+            INNER JOIN payments.payout_batches pb ON pb.id = pl.payout_batch_id
+            WHERE pl.status = 'Pending'
+              AND pb.status IN ('Built', 'Reviewed', 'Approved', 'Sending')
+              AND pb.currency_code = @CurrencyCode
+            GROUP BY pl.vendor_id, pl.amount_currency_code
+        ) reserved ON reserved.vendor_id = la.owner_id AND reserved.currency_code = la.currency_code
         WHERE la.account_type = 'Liability'
           AND la.owner_id IS NOT NULL
           AND la.code LIKE 'LIABILITY:VENDOR_PAYABLE:%'
@@ -40,8 +52,9 @@ internal sealed class DapperPayoutReadRepository(IDbConnectionFactory connection
             vba.iban,
             vba.swift_bic,
             vba.cooling_off_until,
-            vph.is_held
-        HAVING COALESCE(SUM(jl.credit_minor_units - jl.debit_minor_units), 0) > 0
+            vph.is_held,
+            reserved.reserved_minor_units
+        HAVING (COALESCE(SUM(jl.credit_minor_units - jl.debit_minor_units), 0) - COALESCE(reserved.reserved_minor_units, 0)) > 0
         ORDER BY la.owner_id ASC;
         """;
 

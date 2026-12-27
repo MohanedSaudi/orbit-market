@@ -10,7 +10,8 @@ internal sealed class SupportRefundExecutor(
     IPaymentProviderGateway providerGateway,
     IDisputeLedgerAccountProvider disputeAccountProvider,
     IJournalEntryRepository journalEntryRepository,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPlatformLedgerAccountProvider? platformAccountProvider = null)
 {
     public async Task<Result> ExecuteAsync(
         SupportRefundRequest request,
@@ -78,9 +79,36 @@ internal sealed class SupportRefundExecutor(
             .GetDisputeAccountsAsync(request.VendorId, refundAmount.Currency, cancellationToken)
             .ConfigureAwait(false);
 
-        JournalLineInput debitLine = request.FundingSource == SupportRefundFundingSource.PlatformGoodwillExpense
-            ? JournalLineInput.Debit(accounts.GoodwillExpenseId, refundAmount, "Platform goodwill refund expense absorbed")
-            : JournalLineInput.Debit(accounts.VendorPayableId, refundAmount, "Vendor balance debited for support refund");
+        bool isSettled = await journalEntryRepository
+            .GetByIdempotencyKeyAsync($"commission:{request.SubOrderId:N}", cancellationToken)
+            .ConfigureAwait(false) is not null
+            || await journalEntryRepository
+                .GetByIdempotencyKeyAsync($"escrow-release:{request.SubOrderId:N}", cancellationToken)
+                .ConfigureAwait(false) is not null;
+
+        JournalLineInput debitLine;
+        string journalIdempotencyKey;
+        if (request.FundingSource == SupportRefundFundingSource.PlatformGoodwillExpense)
+        {
+            debitLine = JournalLineInput.Debit(accounts.GoodwillExpenseId, refundAmount, "Platform goodwill refund expense absorbed");
+            journalIdempotencyKey = $"support-refund-goodwill:{request.OrderGroupId:N}:{request.SubOrderId:N}:{request.Id.Value:N}";
+        }
+        else if (!isSettled)
+        {
+            IPlatformLedgerAccountProvider escrowProvider = platformAccountProvider
+                ?? disputeAccountProvider as IPlatformLedgerAccountProvider
+                ?? throw new InvalidOperationException("IPlatformLedgerAccountProvider must be registered for pre-settlement support refunds.");
+            PlatformLedgerAccounts platformAccounts = await escrowProvider
+                .GetCaptureAndRefundAccountsAsync(refundAmount.Currency, cancellationToken)
+                .ConfigureAwait(false);
+            debitLine = JournalLineInput.Debit(platformAccounts.EscrowId, refundAmount, "Escrow liability debited for pre-settlement support refund");
+            journalIdempotencyKey = $"support-refund-escrow:{request.SubOrderId:N}:{request.Id.Value:N}";
+        }
+        else
+        {
+            debitLine = JournalLineInput.Debit(accounts.VendorPayableId, refundAmount, "Vendor balance debited for support refund");
+            journalIdempotencyKey = idempotencyKey;
+        }
 
         JournalLineInput creditLine = JournalLineInput.Credit(
             accounts.PlatformCashId,
@@ -92,7 +120,7 @@ internal sealed class SupportRefundExecutor(
         Result<JournalEntry> entryResult = JournalEntry.Post(
             referenceType: prefix,
             referenceId: request.Id.Value.ToString("D"),
-            idempotencyKey: idempotencyKey,
+            idempotencyKey: journalIdempotencyKey,
             description: refundReason,
             lines: [debitLine, creditLine],
             timeProvider: timeProvider);

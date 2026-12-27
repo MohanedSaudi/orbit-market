@@ -229,7 +229,10 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
             AuthorizedAmount = Amount;
             AuthorizedAt ??= timeProvider.GetUtcNow();
         }
-        else if (Status is PaymentStatus.Authorized or PaymentStatus.PartiallyCaptured)
+        else if (Status is PaymentStatus.Authorized or PaymentStatus.PartiallyCaptured
+            || (Status is PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded
+                && CaptureMode == CaptureMode.AuthThenCapture
+                && AuthorizedAmount.MinorUnits > CapturedAmount.MinorUnits))
         {
             long remaining = AuthorizedAmount.MinorUnits - CapturedAmount.MinorUnits;
             if (amount.MinorUnits > remaining)
@@ -252,7 +255,7 @@ internal sealed class PaymentIntent : AggregateRoot<PaymentIntentId>
         CapturedAmount = nextCaptured.Value;
         ProviderReference = providerReference;
         Status = CapturedAmount.MinorUnits == AuthorizedAmount.MinorUnits
-            ? PaymentStatus.Captured
+            ? (RefundedAmount.MinorUnits > 0 ? PaymentStatus.PartiallyRefunded : PaymentStatus.Captured)
             : PaymentStatus.PartiallyCaptured;
         CapturedAt ??= now;
         UpdatedAt = now;

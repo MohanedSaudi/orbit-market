@@ -269,7 +269,7 @@ public sealed class ChargebackAndSupportRefundHandlerTests
 
         JournalEntry entry = Assert.Single(journalRepo.Entries);
         Assert.Equal("SupportRefund", entry.ReferenceType);
-        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.VendorPayableId && l.DebitMinorUnits == 20_000);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.EscrowId && l.DebitMinorUnits == 20_000);
         Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.PlatformCashId && l.CreditMinorUnits == 20_000);
     }
 
@@ -337,8 +337,58 @@ public sealed class ChargebackAndSupportRefundHandlerTests
 
         JournalEntry entry = Assert.Single(journalRepo.Entries);
         Assert.Equal("SupportRefund", entry.ReferenceType);
-        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.VendorPayableId && l.DebitMinorUnits == 85_000);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.EscrowId && l.DebitMinorUnits == 85_000);
         Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.PlatformCashId && l.CreditMinorUnits == 85_000);
+    }
+
+    [Fact]
+    public async Task SupportRefundExecutor_WhenSubOrderAlreadySettled_DebitsVendorPayable()
+    {
+        TestClock clock = new(BaseUtc);
+        Guid orderGroupId = Guid.CreateVersion7();
+        Guid subOrderId = Guid.CreateVersion7();
+        Guid buyerId = Guid.CreateVersion7();
+        Guid vendorId = Guid.CreateVersion7();
+        Guid agentId = Guid.CreateVersion7();
+
+        PaymentIntent intent = CreateCapturedIntent(orderGroupId, buyerId, 60_000, clock);
+        StubGateway gateway = new();
+        InMemoryJournalRepo journalRepo = new();
+        FakeDisputeAccountProvider accountProvider = new(clock);
+
+        // Seed existing escrow release entry for this sub-order so it is already settled.
+        JournalEntry settled = JournalEntry.PostEscrowRelease(
+            subOrderId,
+            vendorId,
+            accountProvider.EscrowId,
+            accountProvider.VendorPayableId,
+            Money.FromMinorUnits(54_000, Currency.Egp).Value,
+            $"escrow-release:{subOrderId:N}",
+            "Settled sub-order",
+            clock).Value;
+        await journalRepo.AddAsync(settled, CancellationToken.None);
+
+        SupportRefundRequest refundRequest = SupportRefundRequest.Open(
+            intent.Id,
+            orderGroupId,
+            subOrderId,
+            buyerId,
+            vendorId,
+            Money.FromMinorUnits(15_000, Currency.Egp).Value,
+            Money.FromMinorUnits(50_000, Currency.Egp).Value,
+            SupportRefundOrderEligibility.DeliveredWindowOpen,
+            "Post-settlement vendor-funded refund",
+            agentId,
+            "Support",
+            clock).Value;
+
+        SupportRefundExecutor executor = new(gateway, accountProvider, journalRepo, clock, accountProvider);
+        Result exec = await executor.ExecuteAsync(refundRequest, intent, agentId, "Support", CancellationToken.None);
+        Assert.True(exec.IsSuccess);
+
+        JournalEntry entry = Assert.Single(journalRepo.Entries, e => e.ReferenceType == "SupportRefund");
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.VendorPayableId && l.DebitMinorUnits == 15_000);
+        Assert.Contains(entry.Lines, l => l.LedgerAccountId == accountProvider.PlatformCashId && l.CreditMinorUnits == 15_000);
     }
 
     [Fact]

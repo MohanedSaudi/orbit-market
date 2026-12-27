@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Payments.Application.Abstractions;
+using Orbit.Modules.Payments.Application.Ledger;
 using Orbit.Modules.Payments.Contracts.Dtos;
 using Orbit.Modules.Payments.Domain.Ledger;
 using Orbit.Modules.Payments.Domain.Payouts;
@@ -36,7 +37,9 @@ internal sealed class SendPayoutsCommandHandler(
     IJournalEntryRepository journalEntryRepository,
     IBankTransferGateway bankTransferGateway,
     TimeProvider timeProvider,
-    ILogger<SendPayoutsCommandHandler> logger)
+    ILogger<SendPayoutsCommandHandler> logger,
+    ILedgerReadRepository? ledgerReadRepository = null,
+    IPayoutBatchReadRepository? payoutBatchReadRepository = null)
     : ICommandHandler<SendPayoutsCommand, SendPayoutsResponse>
 {
     public async Task<Result<SendPayoutsResponse>> HandleAsync(
@@ -94,11 +97,31 @@ internal sealed class SendPayoutsCommandHandler(
             .GetByVendorIdsAsync(pendingVendorIds, cancellationToken)
             .ConfigureAwait(false);
 
+        Dictionary<Guid, long> reservedByOtherBatches = await LoadReservedByOtherOpenBatchesAsync(
+            batch.Id.Value,
+            batch.Currency.Code,
+            cancellationToken).ConfigureAwait(false);
+
         List<BankTransferLineRequest> transferRequests = [];
         Dictionary<PayoutLineId, JournalEntryId> payoutEntriesByLine = [];
 
         foreach (PayoutLine line in pendingLines)
         {
+            string? insufficientBalanceReason = await CheckUnreservedBalanceAsync(
+                line,
+                reservedByOtherBatches,
+                cancellationToken).ConfigureAwait(false);
+            if (insufficientBalanceReason is not null)
+            {
+                Result failResult = batch.MarkLineFailed(line.Id, insufficientBalanceReason, timeProvider);
+                if (failResult.IsFailure)
+                {
+                    return failResult.Error;
+                }
+
+                continue;
+            }
+
             Result<JournalEntryId> ledgerResult = await EnsureVendorPayoutEntryAsync(batch, line, cancellationToken)
                 .ConfigureAwait(false);
             if (ledgerResult.IsFailure)
@@ -261,5 +284,67 @@ internal sealed class SendPayoutsCommandHandler(
 
         await journalEntryRepository.AddAsync(entryResult.Value, cancellationToken).ConfigureAwait(false);
         return Result.Success(entryResult.Value.Id);
+    }
+
+    private async Task<Dictionary<Guid, long>> LoadReservedByOtherOpenBatchesAsync(
+        Guid currentBatchId,
+        string currencyCode,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, long> reserved = [];
+        if (ledgerReadRepository is null || payoutBatchReadRepository is null)
+        {
+            return reserved;
+        }
+
+        IReadOnlyList<PayoutBatchDto> batches = await payoutBatchReadRepository
+            .ListBatchesAsync(status: null, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (PayoutBatchDto other in batches)
+        {
+            if (other.Id == currentBatchId
+                || !string.Equals(other.CurrencyCode, currencyCode, StringComparison.OrdinalIgnoreCase)
+                || other.Status is not (nameof(PayoutBatchStatus.Built) or nameof(PayoutBatchStatus.Reviewed) or nameof(PayoutBatchStatus.Approved) or nameof(PayoutBatchStatus.Sending)))
+            {
+                continue;
+            }
+
+            foreach (PayoutLineDto otherLine in other.Lines)
+            {
+                if (string.Equals(otherLine.Status, nameof(PayoutLineStatus.Pending), StringComparison.Ordinal))
+                {
+                    reserved[otherLine.VendorId] = reserved.GetValueOrDefault(otherLine.VendorId, 0L) + otherLine.AmountMinorUnits;
+                }
+            }
+        }
+
+        return reserved;
+    }
+
+    private async Task<string?> CheckUnreservedBalanceAsync(
+        PayoutLine line,
+        Dictionary<Guid, long> reservedByOtherBatches,
+        CancellationToken cancellationToken)
+    {
+        if (ledgerReadRepository is null)
+        {
+            return null;
+        }
+
+        string payoutJournalKey = PayoutLedgerKeys.BuildPayoutJournalKey(line.LineIdempotencyKey);
+        if (await journalEntryRepository.GetByIdempotencyKeyAsync(payoutJournalKey, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            return null;
+        }
+
+        VendorBalanceDto? balance = await ledgerReadRepository
+            .GetVendorBalanceAsync(line.VendorId, line.Amount.Currency.Code, timeProvider.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
+        long unreservedAvailable = (balance?.AvailableMinorUnits ?? 0L) - reservedByOtherBatches.GetValueOrDefault(line.VendorId, 0L);
+
+        return line.Amount.MinorUnits > unreservedAvailable
+            ? $"Insufficient unreserved VendorPayable balance ({unreservedAvailable} < {line.Amount.MinorUnits} {line.Amount.Currency.Code})."
+            : null;
     }
 }
