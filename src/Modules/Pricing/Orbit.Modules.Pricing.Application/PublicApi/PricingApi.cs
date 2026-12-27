@@ -174,4 +174,26 @@ internal sealed class PricingApi(
                 ErrorCode: result.Error.Code,
                 ErrorDescription: result.Error.Description);
     }
+
+    public async Task<ReleasePromotionBudgetsResultDto> ReleasePromotionBudgetsAsync(
+        ReleasePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<RevertCouponRedemptionResultDto> result = await dispatcher
+            .SendAsync(
+                new RevertCouponRedemptionCommand(
+                    request.OrderGroupId,
+                    request.Reason,
+                    request.StoreId,
+                    RedemptionId: null,
+                    PromotionBudgetsOnly: true),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.IsSuccess
+            ? new ReleasePromotionBudgetsResultDto(result.Value.RevertedPromotionBudgetCount)
+            : new ReleasePromotionBudgetsResultDto(0);
+    }
 }

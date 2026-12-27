@@ -261,6 +261,38 @@ public sealed class CheckoutPromoWiringTests
             callSequence.Add("PriceCart");
             return Task.FromResult(Handler!(request));
         }
+
+        public Task<Result<RedeemCouponResultDto>> RedeemCouponAsync(
+            RedeemCouponRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            callSequence.Add("RedeemCoupon");
+            return Task.FromResult(Result.Success(new RedeemCouponResultDto(true, Guid.CreateVersion7(), 1, 100, false, null, null)));
+        }
+
+        public Task<Result<RevertCouponRedemptionResultDto>> RevertCouponRedemptionAsync(
+            RevertCouponRedemptionRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            callSequence.Add("RevertCouponRedemption");
+            return Task.FromResult(Result.Success(new RevertCouponRedemptionResultDto(1, 0)));
+        }
+
+        public Task<Result<ReservePromotionBudgetsResultDto>> ReservePromotionBudgetsAsync(
+            ReservePromotionBudgetsRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            callSequence.Add("ReservePromotionBudgets");
+            return Task.FromResult(Result.Success(new ReservePromotionBudgetsResultDto(true, [.. request.Lines.Select(_ => Guid.CreateVersion7())], null, null, null)));
+        }
+
+        public Task<Result<ReleasePromotionBudgetsResultDto>> ReleasePromotionBudgetsAsync(
+            ReleasePromotionBudgetsRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            callSequence.Add("ReleasePromotionBudgets");
+            return Task.FromResult(Result.Success(new ReleasePromotionBudgetsResultDto(1)));
+        }
     }
 
     private sealed class PromoCheckoutTestHost : IAsyncDisposable

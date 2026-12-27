@@ -118,6 +118,7 @@ public static class DispatcherServiceCollectionExtensions
         services.TryAddSingleton<DispatcherCache>();
         services.TryAddSingleton<DispatcherInstrumentation>();
         services.TryAddSingleton<IUnitOfWorkResolver, ModuleUnitOfWorkResolver>();
+        services.TryAddScoped<IUnitOfWorkRollbackHooks, UnitOfWorkRollbackHooks>();
         services.TryAddSingleton(typeof(INotificationPublisher), options.NotificationPublisherType);
         services.TryAddTransient<IDispatcher, Dispatcher>();
 

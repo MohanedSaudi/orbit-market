@@ -42,3 +42,11 @@ public sealed record ReservePromotionBudgetsResultDto(
     Guid? FailedPromotionId,
     string? ErrorCode,
     string? ErrorDescription);
+
+public sealed record ReleasePromotionBudgetsRequestDto(
+    Guid OrderGroupId,
+    string Reason,
+    Guid? StoreId = null);
+
+public sealed record ReleasePromotionBudgetsResultDto(
+    int RevertedPromotionBudgetCount);

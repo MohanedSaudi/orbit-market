@@ -1,9 +1,12 @@
 using System.Diagnostics;
 
+using Microsoft.Extensions.Logging;
+
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Pricing.Application.Abstractions;
 using Orbit.Modules.Pricing.Contracts.Dtos;
+using Orbit.Modules.Pricing.Contracts.IntegrationEvents;
 using Orbit.Modules.Pricing.Domain.Promotions;
 
 namespace Orbit.Modules.Pricing.Application.Promotions.ReservePromotionBudgets;
@@ -11,7 +14,9 @@ namespace Orbit.Modules.Pricing.Application.Promotions.ReservePromotionBudgets;
 internal sealed class ReservePromotionBudgetsCommandHandler(
     IPromotionRepository promotionRepository,
     IAtomicCouponCounter atomicCouponCounter,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPricingOutbox? outbox = null,
+    ILogger<ReservePromotionBudgetsCommandHandler>? logger = null)
     : ICommandHandler<ReservePromotionBudgetsCommand, ReservePromotionBudgetsResultDto>
 {
     public async Task<Result<ReservePromotionBudgetsResultDto>> HandleAsync(
@@ -94,6 +99,41 @@ internal sealed class ReservePromotionBudgetsCommandHandler(
 
             promotionRepository.AddBudgetUsage(created.Value);
             usageIds.Add(created.Value.Id.Value);
+
+            if (snapshot.JustExhausted && snapshot.TotalBudgetMinorUnits.HasValue && outbox is not null)
+            {
+                DateTimeOffset now = timeProvider.GetUtcNow();
+                Guid eventId = StronglyTypedId.NewGuid(timeProvider);
+                PromotionBudgetExhaustedIntegrationEvent exhaustedEvent = new(
+                    eventId,
+                    now,
+                    snapshot.PromotionId.Value,
+                    snapshot.StoreId,
+                    snapshot.TotalBudgetMinorUnits.Value,
+                    snapshot.SpentMinorUnitsAfter,
+                    snapshot.AmountReserved.Currency.Code);
+
+                await outbox.EnqueueAsync(
+                    eventId,
+                    PricingEventTypes.PromotionBudgetExhausted,
+                    version: 1,
+                    now,
+                    snapshot.PromotionId.Value.ToString("D"),
+                    aggregateVersion: now.ToUnixTimeMilliseconds(),
+                    exhaustedEvent,
+                    cancellationToken).ConfigureAwait(false);
+
+                PricingTelemetry.PromotionBudgetsExhausted.Add(1);
+                if (logger is not null)
+                {
+                    PricingTelemetry.PromotionBudgetExhausted(
+                        logger,
+                        snapshot.PromotionId.Value,
+                        snapshot.StoreId,
+                        snapshot.TotalBudgetMinorUnits.Value,
+                        snapshot.AmountReserved.Currency.Code);
+                }
+            }
         }
 
         PricingTelemetry.PromotionBudgetReservations.Add(

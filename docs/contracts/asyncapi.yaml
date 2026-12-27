@@ -316,6 +316,10 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/PriceChangedIntegrationEvent'
+  orbit.pricing/PromotionBudgetExhaustedIntegrationEvent:
+    publish:
+      message:
+        $ref: '#/components/messages/PromotionBudgetExhaustedIntegrationEvent'
   orbit.pricing/PromotionExpiredIntegrationEvent:
     publish:
       message:
@@ -686,6 +690,10 @@ components:
       name: PriceChangedIntegrationEvent
       payload:
         $ref: '#/components/schemas/PriceChangedIntegrationEvent'
+    PromotionBudgetExhaustedIntegrationEvent:
+      name: PromotionBudgetExhaustedIntegrationEvent
+      payload:
+        $ref: '#/components/schemas/PromotionBudgetExhaustedIntegrationEvent'
     PromotionExpiredIntegrationEvent:
       name: PromotionExpiredIntegrationEvent
       payload:
@@ -1556,6 +1564,16 @@ components:
         SkuId: { type: string }
         PreviousUnitPriceMinorUnits: { type: integer }
         NewUnitPriceMinorUnits: { type: integer }
+        CurrencyCode: { type: string }
+    PromotionBudgetExhaustedIntegrationEvent:
+      type: object
+      properties:
+        EventId: { type: string }
+        OccurredAt: { type: string }
+        PromotionId: { type: string }
+        StoreId: { type: string }
+        TotalBudgetMinorUnits: { type: integer }
+        SpentBudgetMinorUnits: { type: integer }
         CurrencyCode: { type: string }
     PromotionExpiredIntegrationEvent:
       type: object

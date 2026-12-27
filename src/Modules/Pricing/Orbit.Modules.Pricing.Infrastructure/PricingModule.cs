@@ -85,6 +85,7 @@ public static class PricingModule
         registry.Register<CouponRedemptionRevertedIntegrationEvent>(PricingEventTypes.CouponRedemptionReverted, version: 1);
         registry.Register<CouponExhaustedIntegrationEvent>(PricingEventTypes.CouponExhausted, version: 1);
         registry.Register<PromotionExpiredIntegrationEvent>(PricingEventTypes.PromotionExpired, version: 1);
+        registry.Register<PromotionBudgetExhaustedIntegrationEvent>(PricingEventTypes.PromotionBudgetExhausted, version: 1);
         registry.RegisterPricingConsumedEvents();
 
         return registry;

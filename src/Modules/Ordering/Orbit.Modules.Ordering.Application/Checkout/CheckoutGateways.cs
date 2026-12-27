@@ -15,6 +15,22 @@ internal interface IPricingCheckoutGateway
     Task<Result<PriceCartResultDto>> PriceCartAsync(
         PriceCartRequestDto request,
         CancellationToken cancellationToken);
+
+    Task<Result<RedeemCouponResultDto>> RedeemCouponAsync(
+        RedeemCouponRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<Result<RevertCouponRedemptionResultDto>> RevertCouponRedemptionAsync(
+        RevertCouponRedemptionRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<Result<ReservePromotionBudgetsResultDto>> ReservePromotionBudgetsAsync(
+        ReservePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<Result<ReleasePromotionBudgetsResultDto>> ReleasePromotionBudgetsAsync(
+        ReleasePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken);
 }
 
 internal interface IInventoryCheckoutGateway
