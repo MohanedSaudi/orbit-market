@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Idempotency;
 using Orbit.BuildingBlocks.Application.Messaging;
+using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Inventory.Contracts.Dtos;
 using Orbit.Modules.Ordering.Domain.Carts;
@@ -82,7 +83,8 @@ internal sealed class StartCheckoutCommandHandler(
     IPaymentsCheckoutGateway paymentsGateway,
     TimeProvider timeProvider,
     ILogger<StartCheckoutCommandHandler> logger,
-    IVendorStoreStatusRepository? vendorStoreStatusRepository = null)
+    IVendorStoreStatusRepository? vendorStoreStatusRepository = null,
+    IUnitOfWorkRollbackHooks? rollbackHooks = null)
     : ICommandHandler<StartCheckoutCommand, StartCheckoutResponse>
 {
     public async Task<Result<StartCheckoutResponse>> HandleAsync(
@@ -214,31 +216,101 @@ internal sealed class StartCheckoutCommandHandler(
             return Result.Failure<StartCheckoutResponse>(recordPriceResult.Error);
         }
 
+        bool couponRedeemed = false;
+        Guid? redeemedCouponRedemptionId = null;
+        bool promotionBudgetsReserved = false;
+        Guid? reservationId = null;
+        Task CompensateAsync(string reason, Exception? ex = null) =>
+            CompensateCheckoutBestEffortAsync(
+                orderGroup.Id.Value, reservationId, couponRedeemed, redeemedCouponRedemptionId, promotionBudgetsReserved, reason, CancellationToken.None, ex);
+
+        if (snapshot.AppliedCouponId is Guid appliedCouponId
+            && appliedCouponId != Guid.Empty
+            && snapshot.AppliedCouponDiscountMinorUnits > 0)
+        {
+            Result<RedeemCouponResultDto> redeemCall = await pricingGateway
+                .RedeemCouponAsync(
+                    new RedeemCouponRequestDto(
+                        appliedCouponId, request.BuyerId, orderGroup.Id.Value, snapshot.AppliedCouponDiscountMinorUnits, snapshot.CurrencyCode),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (redeemCall.IsFailure || !redeemCall.Value.Succeeded)
+            {
+                return Result.Failure<StartCheckoutResponse>(
+                    redeemCall.IsFailure
+                        ? redeemCall.Error
+                        : CheckoutErrors.PricingFailed(
+                            redeemCall.Value.ErrorCode ?? "Checkout.CouponRedemptionFailed",
+                            redeemCall.Value.ErrorDescription ?? "Coupon redemption cap has been reached."));
+            }
+
+            couponRedeemed = true;
+            redeemedCouponRedemptionId = redeemCall.Value.RedemptionId;
+        }
+
+        PromotionBudgetLineDto[] promoLines = BuildPromotionBudgetLines(snapshot);
+        if (promoLines.Length > 0)
+        {
+            Result<ReservePromotionBudgetsResultDto> budgetCall;
+            try
+            {
+                budgetCall = await pricingGateway
+                    .ReservePromotionBudgetsAsync(
+                        new ReservePromotionBudgetsRequestDto(orderGroup.Id.Value, request.BuyerId, promoLines),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                await CompensateAsync("PromotionBudgetReservationFailed", ex).ConfigureAwait(false);
+                throw;
+            }
+
+            if (budgetCall.IsFailure || !budgetCall.Value.Succeeded)
+            {
+                await CompensateAsync("PromotionBudgetReservationFailed").ConfigureAwait(false);
+                return Result.Failure<StartCheckoutResponse>(
+                    budgetCall.IsFailure
+                        ? budgetCall.Error
+                        : CheckoutErrors.PricingFailed(
+                            budgetCall.Value.ErrorCode ?? "Checkout.PromotionBudgetFailed",
+                            budgetCall.Value.ErrorDescription ?? "Promotion budget cap has been reached."));
+            }
+
+            promotionBudgetsReserved = true;
+        }
+
         ReserveStockLineRequestDto[] reserveLines =
         [
             .. cart.Items.Select(item => new ReserveStockLineRequestDto(item.SkuId, item.Quantity.Value)),
         ];
-        Result<ReserveStockResultDto> reserveCall = await inventoryGateway
-            .ReserveStockAsync(
-                new ReserveStockRequestDto(orderGroup.Id.Value, request.BuyerId, reserveLines),
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (reserveCall.IsFailure)
+        Result<ReserveStockResultDto> reserveCall;
+        try
         {
-            return Result.Failure<StartCheckoutResponse>(reserveCall.Error);
+            reserveCall = await inventoryGateway
+                .ReserveStockAsync(new ReserveStockRequestDto(orderGroup.Id.Value, request.BuyerId, reserveLines), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            await CompensateAsync("StockReservationFailed", ex).ConfigureAwait(false);
+            throw;
         }
 
-        if (!reserveCall.Value.Succeeded || !reserveCall.Value.ReservationId.HasValue)
+        if (reserveCall.IsFailure || !reserveCall.Value.Succeeded || !reserveCall.Value.ReservationId.HasValue)
         {
+            await CompensateAsync("StockReservationFailed").ConfigureAwait(false);
             return Result.Failure<StartCheckoutResponse>(
-                CheckoutErrors.StockReservationFailed(reserveCall.Value.ErrorCode, reserveCall.Value.ErrorDescription));
+                reserveCall.IsFailure
+                    ? reserveCall.Error
+                    : CheckoutErrors.StockReservationFailed(reserveCall.Value.ErrorCode, reserveCall.Value.ErrorDescription));
         }
 
-        Guid reservationId = reserveCall.Value.ReservationId.Value;
-        Result recordStockResult = orderGroup.RecordStockReserved([reservationId], timeProvider);
+        reservationId = reserveCall.Value.ReservationId.Value;
+        Result recordStockResult = orderGroup.RecordStockReserved([reservationId.Value], timeProvider);
         if (recordStockResult.IsFailure)
         {
-            await ReleaseReservationBestEffortAsync(orderGroup.Id.Value, reservationId, cancellationToken).ConfigureAwait(false);
+            await CompensateAsync("StockReservationFailed").ConfigureAwait(false);
             return Result.Failure<StartCheckoutResponse>(recordStockResult.Error);
         }
 
@@ -248,47 +320,46 @@ internal sealed class StartCheckoutCommandHandler(
             paymentCall = await paymentsGateway
                 .InitiatePaymentAsync(
                     new InitiatePaymentRequestDto(
-                        orderGroup.Id.Value,
-                        request.BuyerId,
-                        snapshot.GrandTotalMinorUnits,
-                        snapshot.CurrencyCode,
-                        request.PaymentMethod.Trim(),
-                        $"checkout-pay:{orderGroup.Id.Value:N}"),
+                        orderGroup.Id.Value, request.BuyerId, snapshot.GrandTotalMinorUnits, snapshot.CurrencyCode,
+                        request.PaymentMethod.Trim(), $"checkout-pay:{orderGroup.Id.Value:N}"),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            await ReleaseReservationBestEffortAsync(orderGroup.Id.Value, reservationId, CancellationToken.None, ex)
-                .ConfigureAwait(false);
+            await CompensateAsync("PaymentInitiationFailed", ex).ConfigureAwait(false);
             throw;
         }
 
-        if (paymentCall.IsFailure)
+        if (paymentCall.IsFailure || !paymentCall.Value.Succeeded || !paymentCall.Value.PaymentIntentId.HasValue)
         {
-            await ReleaseReservationBestEffortAsync(orderGroup.Id.Value, reservationId, CancellationToken.None)
-                .ConfigureAwait(false);
-            return Result.Failure<StartCheckoutResponse>(paymentCall.Error);
-        }
-
-        if (!paymentCall.Value.Succeeded || !paymentCall.Value.PaymentIntentId.HasValue)
-        {
-            await ReleaseReservationBestEffortAsync(orderGroup.Id.Value, reservationId, CancellationToken.None)
-                .ConfigureAwait(false);
+            await CompensateAsync("PaymentInitiationFailed").ConfigureAwait(false);
             return Result.Failure<StartCheckoutResponse>(
-                CheckoutErrors.PaymentInitiationFailed(paymentCall.Value.ErrorCode, paymentCall.Value.ErrorDescription));
+                paymentCall.IsFailure
+                    ? paymentCall.Error
+                    : CheckoutErrors.PaymentInitiationFailed(paymentCall.Value.ErrorCode, paymentCall.Value.ErrorDescription));
         }
 
         Guid paymentIntentId = paymentCall.Value.PaymentIntentId.Value;
         Result recordPayResult = orderGroup.RecordPaymentInitiated(paymentIntentId, timeProvider);
         if (recordPayResult.IsFailure)
         {
-            await ReleaseReservationBestEffortAsync(orderGroup.Id.Value, reservationId, CancellationToken.None)
-                .ConfigureAwait(false);
+            await CompensateAsync("PaymentInitiationFailed").ConfigureAwait(false);
             return Result.Failure<StartCheckoutResponse>(recordPayResult.Error);
         }
 
-        await orderGroupRepository.AddAsync(orderGroup, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await orderGroupRepository.AddAsync(orderGroup, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            await CompensateAsync("CheckoutPersistenceFailed", ex).ConfigureAwait(false);
+            throw;
+        }
+
+        rollbackHooks?.OnRollback(ct => CompensateCheckoutBestEffortAsync(
+            orderGroup.Id.Value, reservationId, couponRedeemed, redeemedCouponRedemptionId, promotionBudgetsReserved, "CheckoutCommitFailed", ct));
 
         int vendorCount = frozenSnapshot.Lines.Select(line => line.StoreId).Distinct().Count();
         CheckoutTelemetry.CheckoutStartedCounter.Add(
@@ -335,26 +406,82 @@ internal sealed class StartCheckoutCommandHandler(
         return Result.Success();
     }
 
-    private async Task ReleaseReservationBestEffortAsync(
+    private static PromotionBudgetLineDto[] BuildPromotionBudgetLines(PriceSnapshotDto snapshot) =>
+        snapshot.AppliedPromotions is null || snapshot.AppliedPromotions.Count == 0
+            ? []
+            : [.. snapshot.AppliedPromotions
+                .Where(static p => p.PromotionId != Guid.Empty && p.DiscountAmountMinorUnits > 0)
+                .GroupBy(static p => p.PromotionId)
+                .Select(g => new PromotionBudgetLineDto(
+                    g.Key,
+                    g.Sum(static item => item.DiscountAmountMinorUnits),
+                    string.IsNullOrWhiteSpace(g.First().CurrencyCode) ? snapshot.CurrencyCode : g.First().CurrencyCode))];
+
+    private async Task CompensateCheckoutBestEffortAsync(
         Guid orderGroupId,
-        Guid reservationId,
+        Guid? reservationId,
+        bool couponRedeemed,
+        Guid? couponRedemptionId,
+        bool promotionBudgetsReserved,
+        string reason,
         CancellationToken cancellationToken,
         Exception? triggeringException = null)
     {
-        CheckoutTelemetry.CompensatingFailedPaymentInit(logger, orderGroupId, reservationId);
-        try
+        if (reservationId.HasValue)
         {
-            Result<ReservationOperationResultDto> release = await inventoryGateway
-                .ReleaseReservationAsync(reservationId, "PaymentInitiationFailed", cancellationToken)
-                .ConfigureAwait(false);
-            if (release.IsFailure || !release.Value.Succeeded)
+            CheckoutTelemetry.CompensatingFailedPaymentInit(logger, orderGroupId, reservationId.Value);
+            try
             {
-                CheckoutTelemetry.SyncCompensationReleaseFailed(logger, orderGroupId, reservationId, triggeringException);
+                Result<ReservationOperationResultDto> release = await inventoryGateway
+                    .ReleaseReservationAsync(reservationId.Value, reason, cancellationToken)
+                    .ConfigureAwait(false);
+                if (release.IsFailure || !release.Value.Succeeded)
+                {
+                    CheckoutTelemetry.SyncCompensationReleaseFailed(logger, orderGroupId, reservationId.Value, triggeringException);
+                }
+            }
+            catch (Exception releaseEx)
+            {
+                CheckoutTelemetry.SyncCompensationReleaseFailed(logger, orderGroupId, reservationId.Value, releaseEx);
             }
         }
-        catch (Exception releaseEx)
+
+        if (promotionBudgetsReserved)
         {
-            CheckoutTelemetry.SyncCompensationReleaseFailed(logger, orderGroupId, reservationId, releaseEx);
+            try
+            {
+                Result<ReleasePromotionBudgetsResultDto> releaseBudgets = await pricingGateway
+                    .ReleasePromotionBudgetsAsync(new ReleasePromotionBudgetsRequestDto(orderGroupId, reason), cancellationToken)
+                    .ConfigureAwait(false);
+                if (releaseBudgets.IsFailure)
+                {
+                    CheckoutTelemetry.SyncCompensationPricingRevertFailed(logger, orderGroupId, "promotion_budgets", triggeringException);
+                }
+            }
+            catch (Exception promoEx)
+            {
+                CheckoutTelemetry.SyncCompensationPricingRevertFailed(logger, orderGroupId, "promotion_budgets", promoEx);
+            }
+        }
+
+        if (couponRedeemed)
+        {
+            try
+            {
+                Result<RevertCouponRedemptionResultDto> revertCoupon = await pricingGateway
+                    .RevertCouponRedemptionAsync(
+                        new RevertCouponRedemptionRequestDto(orderGroupId, reason, RedemptionId: couponRedemptionId),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                if (revertCoupon.IsFailure)
+                {
+                    CheckoutTelemetry.SyncCompensationPricingRevertFailed(logger, orderGroupId, "coupon", triggeringException);
+                }
+            }
+            catch (Exception couponEx)
+            {
+                CheckoutTelemetry.SyncCompensationPricingRevertFailed(logger, orderGroupId, "coupon", couponEx);
+            }
         }
     }
 

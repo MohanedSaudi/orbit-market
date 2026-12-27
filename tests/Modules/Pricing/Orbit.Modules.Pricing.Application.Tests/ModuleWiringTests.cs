@@ -70,6 +70,8 @@ public sealed class ModuleWiringTests
         Assert.Equal(typeof(CouponExhaustedIntegrationEvent), couponExhaustedType);
         Assert.True(registry.TryResolve(PricingEventTypes.PromotionExpired, 1, out Type? promotionExpiredType));
         Assert.Equal(typeof(PromotionExpiredIntegrationEvent), promotionExpiredType);
+        Assert.True(registry.TryResolve(PricingEventTypes.PromotionBudgetExhausted, 1, out Type? promotionBudgetExhaustedType));
+        Assert.Equal(typeof(PromotionBudgetExhaustedIntegrationEvent), promotionBudgetExhaustedType);
         Assert.True(registry.TryResolve(CatalogEventTypes.ProductPublished, 1, out Type? publishedType));
         Assert.Equal(typeof(ProductPublishedIntegrationEvent), publishedType);
         Assert.True(registry.TryResolve(OrderingEventTypes.OrderGroupPlaced, 1, out Type? placedType));

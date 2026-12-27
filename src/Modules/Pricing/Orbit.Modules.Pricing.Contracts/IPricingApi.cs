@@ -33,4 +33,10 @@ public interface IPricingApi
         CancellationToken cancellationToken) =>
         Task.FromException<ReservePromotionBudgetsResultDto>(
             new NotSupportedException("ReservePromotionBudgetsAsync is not implemented by this IPricingApi double."));
+
+    Task<ReleasePromotionBudgetsResultDto> ReleasePromotionBudgetsAsync(
+        ReleasePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken) =>
+        Task.FromException<ReleasePromotionBudgetsResultDto>(
+            new NotSupportedException("ReleasePromotionBudgetsAsync is not implemented by this IPricingApi double."));
 }

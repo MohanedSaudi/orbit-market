@@ -402,6 +402,76 @@ public sealed class AtomicCouponCounterAndHandlersTests
         Assert.Equal(PromotionErrors.UsageAlreadyExists, duplicate.Error);
     }
 
+    [Fact]
+    public async Task ReservePromotionBudgetsCommandHandler_WhenBudgetJustExhausted_EnqueuesPromotionBudgetExhaustedEvent()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        InMemoryPromotionRepository promoRepo = new();
+        StubAtomicCouponCounter counter = new();
+        RecordingPricingOutbox outbox = new();
+        PromotionId promoId = PromotionId.New(clock);
+        Guid storeId = Guid.CreateVersion7(BaseTime);
+        Guid orderGroupId = Guid.CreateVersion7(BaseTime);
+        Guid buyerId = Guid.CreateVersion7(BaseTime);
+
+        counter.NextReservePromotionResult = AtomicPromotionBudgetReserveResult.Success(
+        [
+            new ReservedPromotionBudgetSnapshot(
+                promoId, storeId, Money.FromMinorUnits(100_000, Currency.Egp).Value, 100_000, 100_000),
+        ]);
+
+        ReservePromotionBudgetsCommandHandler handler = new(promoRepo, counter, clock, outbox);
+        Result<ReservePromotionBudgetsResultDto> result = await handler.HandleAsync(
+            new ReservePromotionBudgetsCommand(orderGroupId, buyerId, [new PromotionBudgetLineDto(promoId.Value, 100_000, "EGP")]),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value.Succeeded);
+        EnqueuedOutboxMessage exhaustedMsg = Assert.Single(outbox.Messages);
+        Assert.Equal(PricingEventTypes.PromotionBudgetExhausted, exhaustedMsg.EventType);
+        PromotionBudgetExhaustedIntegrationEvent payload = Assert.IsType<PromotionBudgetExhaustedIntegrationEvent>(exhaustedMsg.Payload);
+        Assert.Equal(promoId.Value, payload.PromotionId);
+        Assert.Equal(storeId, payload.StoreId);
+        Assert.Equal(100_000, payload.TotalBudgetMinorUnits);
+        Assert.Equal(100_000, payload.SpentBudgetMinorUnits);
+        Assert.Equal("EGP", payload.CurrencyCode);
+    }
+
+    [Fact]
+    public async Task RevertCouponRedemptionCommandHandler_WhenPromotionBudgetsOnly_RevertsOnlyPromotionsAndKeepsCoupon()
+    {
+        FakeTimeProvider clock = new(BaseTime);
+        InMemoryCouponRepository couponRepo = new();
+        InMemoryPromotionRepository promoRepo = new();
+        StubAtomicCouponCounter counter = new();
+        Guid storeId = Guid.CreateVersion7(BaseTime);
+        Guid orderGroupId = Guid.CreateVersion7(BaseTime);
+        Guid buyerId = Guid.CreateVersion7(BaseTime);
+
+        CouponRedemption redemption = CouponRedemption.Create(
+            CouponId.New(clock), storeId, "SAVE20", buyerId, orderGroupId,
+            Money.FromMinorUnits(20_000, Currency.Egp).Value, clock).Value;
+        couponRepo.AddRedemption(redemption);
+
+        PromotionBudgetUsage usage = PromotionBudgetUsage.Create(
+            PromotionId.New(clock), storeId, orderGroupId, buyerId,
+            Money.FromMinorUnits(10_000, Currency.Egp).Value, clock).Value;
+        promoRepo.AddBudgetUsage(usage);
+
+        RevertCouponRedemptionCommandHandler handler = new(
+            couponRepo, promoRepo, counter, clock, NullLogger<RevertCouponRedemptionCommandHandler>.Instance);
+
+        Result<RevertCouponRedemptionResultDto> result = await handler.HandleAsync(
+            new RevertCouponRedemptionCommand(orderGroupId, "CheckoutFailed", StoreId: null, RedemptionId: null, PromotionBudgetsOnly: true),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, result.Value.RevertedCouponCount);
+        Assert.Equal(1, result.Value.RevertedPromotionBudgetCount);
+        Assert.Equal(CouponRedemptionStatus.Redeemed, redemption.Status);
+        Assert.Equal(PromotionBudgetUsageStatus.Reverted, usage.Status);
+    }
+
     private static ConsumeContext<T> CreateConsumeContext<T>(T message)
         where T : class =>
         new(

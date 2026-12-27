@@ -37,6 +37,9 @@ internal static partial class PricingTelemetry
     public static readonly Counter<long> PromotionBudgetReverts =
         Meter.CreateCounter<long>("pricing.promotions.budget_reverts", description: "Vendor promotion budget reverts processed.");
 
+    public static readonly Counter<long> PromotionBudgetsExhausted =
+        Meter.CreateCounter<long>("pricing.promotions.budgets_exhausted", description: "Vendor promotions that reached their total budget cap.");
+
     public static readonly Counter<long> PromotionsCreated =
         Meter.CreateCounter<long>("pricing.promotions.created", description: "Vendor promotions and campaign opt-ins created.");
 
@@ -188,4 +191,15 @@ internal static partial class PricingTelemetry
         string targetKind,
         string errorCode,
         string errorDescription);
+
+    [LoggerMessage(
+        EventId = 6215,
+        Level = LogLevel.Warning,
+        Message = "Promotion {PromotionId} (store {StoreId}) exhausted its total budget cap of {TotalBudgetMinorUnits} {CurrencyCode}.")]
+    public static partial void PromotionBudgetExhausted(
+        ILogger logger,
+        Guid promotionId,
+        Guid storeId,
+        long totalBudgetMinorUnits,
+        string currencyCode);
 }

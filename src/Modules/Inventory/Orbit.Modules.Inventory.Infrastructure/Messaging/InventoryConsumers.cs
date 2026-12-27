@@ -29,6 +29,7 @@ public static class InventoryConsumers
 
         services.AddScoped<IIntegrationEventHandler<ProductPublishedIntegrationEvent>, OnProductPublishedHandler>();
         services.AddScoped<IIntegrationEventHandler<ProductUnpublishedIntegrationEvent>, OnProductUnpublishedHandler>();
+        services.AddScoped<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>, OnOrderGroupPlacedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<LineCancelledIntegrationEvent>, OnLineCancelledHandler>();
         services.AddScoped<IIntegrationEventHandler<VendorSuspendedIntegrationEvent>, OnVendorSuspendedHandler>();
@@ -53,6 +54,7 @@ public static class InventoryConsumers
             publisherModule: "ordering",
             routingKeys:
             [
+                OrderingEventTypes.OrderGroupPlaced,
                 OrderingEventTypes.OrderCancelled,
                 OrderingEventTypes.LineCancelled,
             ]));
@@ -88,6 +90,7 @@ public static class InventoryConsumers
 
         registry.Register<ProductPublishedIntegrationEvent>(CatalogEventTypes.ProductPublished, version: 1);
         registry.Register<ProductUnpublishedIntegrationEvent>(CatalogEventTypes.ProductUnpublished, version: 1);
+        registry.Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, version: 1);
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
         registry.Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, version: 1);
         registry.Register<VendorSuspendedIntegrationEvent>(VendorEventTypes.VendorSuspended, version: 1);

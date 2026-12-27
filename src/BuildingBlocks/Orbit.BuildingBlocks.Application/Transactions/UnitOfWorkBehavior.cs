@@ -88,6 +88,49 @@ public static class UnitOfWorkServiceCollectionExtensions
     }
 }
 
+/// <summary>Registers best-effort rollback callbacks executed when the active command's <see cref="IUnitOfWorkTransaction.CommitAsync"/> fails.</summary>
+public interface IUnitOfWorkRollbackHooks
+{
+    void OnRollback(Func<CancellationToken, Task> compensation);
+}
+
+internal sealed class UnitOfWorkRollbackHooks : IUnitOfWorkRollbackHooks
+{
+    private readonly AsyncLocal<RollbackFrame?> _current = new();
+
+    public void OnRollback(Func<CancellationToken, Task> compensation)
+    {
+        ArgumentNullException.ThrowIfNull(compensation);
+        _current.Value?.Callbacks.Add(compensation);
+    }
+
+    internal RollbackFrame PushFrame() => _current.Value = new RollbackFrame(_current.Value);
+
+    internal void DiscardFrame(RollbackFrame frame) => _current.Value = frame.Parent;
+
+    internal async Task ExecuteAndPopAsync(RollbackFrame frame, CancellationToken cancellationToken)
+    {
+        _current.Value = frame.Parent;
+        for (int i = frame.Callbacks.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                await frame.Callbacks[i](cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Best-effort compensation must never mask the commit fault or block remaining hooks.
+            }
+        }
+    }
+
+    internal sealed class RollbackFrame(RollbackFrame? parent)
+    {
+        public RollbackFrame? Parent { get; } = parent;
+        public List<Func<CancellationToken, Task>> Callbacks { get; } = [];
+    }
+}
+
 /// <summary>Wraps the command handler in a transaction and commits only successful results.</summary>
 internal sealed class UnitOfWorkBehavior<TRequest, TResponse>(
     IServiceProvider serviceProvider,
@@ -102,16 +145,35 @@ internal sealed class UnitOfWorkBehavior<TRequest, TResponse>(
     {
         ArgumentNullException.ThrowIfNull(continuation);
         IUnitOfWork unitOfWork = unitOfWorkResolver.Resolve(typeof(TRequest), serviceProvider);
+        UnitOfWorkRollbackHooks? rollbackHooks = serviceProvider.GetService<IUnitOfWorkRollbackHooks>() as UnitOfWorkRollbackHooks;
         IUnitOfWorkTransaction transaction = await unitOfWork.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            TResponse response = await continuation(cancellationToken).ConfigureAwait(false);
-            if (response.IsSuccess)
+            UnitOfWorkRollbackHooks.RollbackFrame? frame = rollbackHooks?.PushFrame();
+            try
             {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            }
+                TResponse response = await continuation(cancellationToken).ConfigureAwait(false);
+                if (response.IsSuccess)
+                {
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                }
 
-            return response;
+                if (rollbackHooks is not null && frame is not null)
+                {
+                    rollbackHooks.DiscardFrame(frame);
+                }
+
+                return response;
+            }
+            catch
+            {
+                if (rollbackHooks is not null && frame is not null)
+                {
+                    await rollbackHooks.ExecuteAndPopAsync(frame, CancellationToken.None).ConfigureAwait(false);
+                }
+
+                throw;
+            }
         }
     }
 }

@@ -71,4 +71,12 @@ internal static partial class CheckoutTelemetry
     [LoggerMessage(EventId = 5107, Level = LogLevel.Warning,
         Message = "Auto-voided late payment authorization for OrderGroup {OrderGroupId}, PaymentIntent {PaymentIntentId}.")]
     public static partial void LateAuthorizationVoided(ILogger logger, Guid orderGroupId, Guid paymentIntentId);
+
+    [LoggerMessage(EventId = 5108, Level = LogLevel.Error,
+        Message = "Failed to revert {TargetKind} during synchronous checkout rollback for OrderGroup {OrderGroupId}.")]
+    public static partial void SyncCompensationPricingRevertFailed(
+        ILogger logger,
+        Guid orderGroupId,
+        string targetKind,
+        Exception? exception);
 }

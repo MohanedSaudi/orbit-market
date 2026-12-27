@@ -272,6 +272,18 @@ public sealed class CheckoutCommissionFreezeTests
                 ErrorCode: null,
                 ErrorDescription: null,
                 FailedSkuId: null)));
+
+        public Task<Result<RedeemCouponResultDto>> RedeemCouponAsync(RedeemCouponRequestDto request, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success(new RedeemCouponResultDto(true, Guid.CreateVersion7(), 1, null, false, null, null)));
+
+        public Task<Result<RevertCouponRedemptionResultDto>> RevertCouponRedemptionAsync(RevertCouponRedemptionRequestDto request, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success(new RevertCouponRedemptionResultDto(1, 0)));
+
+        public Task<Result<ReservePromotionBudgetsResultDto>> ReservePromotionBudgetsAsync(ReservePromotionBudgetsRequestDto request, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success(new ReservePromotionBudgetsResultDto(true, [], null, null, null)));
+
+        public Task<Result<ReleasePromotionBudgetsResultDto>> ReleasePromotionBudgetsAsync(ReleasePromotionBudgetsRequestDto request, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success(new ReleasePromotionBudgetsResultDto(0)));
     }
 
     private sealed class StubInventoryGateway(DateTimeOffset now) : IInventoryCheckoutGateway

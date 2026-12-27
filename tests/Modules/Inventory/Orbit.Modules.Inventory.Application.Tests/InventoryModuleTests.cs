@@ -41,6 +41,7 @@ public sealed class InventoryModuleTests
         Assert.True(registry.TryResolve(InventoryEventTypes.ReservationExpired, 1, out _));
         Assert.True(registry.TryResolve(InventoryEventTypes.StockLow, 1, out _));
         Assert.True(registry.TryResolve(CatalogEventTypes.ProductPublished, 1, out _));
+        Assert.True(registry.TryResolve(OrderingEventTypes.OrderGroupPlaced, 1, out _));
         Assert.True(registry.TryResolve(OrderingEventTypes.OrderCancelled, 1, out _));
         Assert.True(registry.TryResolve(OrderingEventTypes.LineCancelled, 1, out _));
     }
@@ -89,6 +90,7 @@ public sealed class InventoryModuleTests
 
         Assert.Contains(services, static d => d.ServiceType == typeof(IInventoryApi));
         Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<ProductPublishedIntegrationEvent>));
+        Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>));
         Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<OrderCancelledIntegrationEvent>));
         Assert.Contains(services, static d => d.ServiceType == typeof(IIntegrationEventHandler<LineCancelledIntegrationEvent>));
         Assert.Contains(services, static d => d.ServiceType == typeof(IExpiredReservationBatchClaimer));

@@ -15,10 +15,35 @@ internal sealed class PricingGateway(
     public Task<Result<PriceCartResultDto>> PriceCartAsync(
         PriceCartRequestDto request,
         CancellationToken cancellationToken) =>
+        ExecuteAsync((api, ct) => api.PriceCartAsync(request, ct), cancellationToken);
+
+    public Task<Result<RedeemCouponResultDto>> RedeemCouponAsync(
+        RedeemCouponRequestDto request,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync((api, ct) => api.RedeemCouponAsync(request, ct), cancellationToken);
+
+    public Task<Result<RevertCouponRedemptionResultDto>> RevertCouponRedemptionAsync(
+        RevertCouponRedemptionRequestDto request,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync((api, ct) => api.RevertCouponRedemptionAsync(request, ct), cancellationToken);
+
+    public Task<Result<ReservePromotionBudgetsResultDto>> ReservePromotionBudgetsAsync(
+        ReservePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync((api, ct) => api.ReservePromotionBudgetsAsync(request, ct), cancellationToken);
+
+    public Task<Result<ReleasePromotionBudgetsResultDto>> ReleasePromotionBudgetsAsync(
+        ReleasePromotionBudgetsRequestDto request,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync((api, ct) => api.ReleasePromotionBudgetsAsync(request, ct), cancellationToken);
+
+    private Task<Result<T>> ExecuteAsync<T>(
+        Func<IPricingApi, CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken) =>
         pricingApi is null
-            ? Task.FromResult(Result.Failure<PriceCartResultDto>(CheckoutErrors.GatewayUnavailable(GatewayName)))
+            ? Task.FromResult(Result.Failure<T>(CheckoutErrors.GatewayUnavailable(GatewayName)))
             : resiliencePolicy.ExecuteAsync(
                 GatewayName,
-                ct => pricingApi.PriceCartAsync(request, ct),
+                ct => operation(pricingApi, ct),
                 cancellationToken);
 }

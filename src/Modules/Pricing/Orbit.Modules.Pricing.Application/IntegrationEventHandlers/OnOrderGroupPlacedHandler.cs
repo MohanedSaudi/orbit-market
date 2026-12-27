@@ -134,7 +134,8 @@ internal sealed class OnOrderGroupPlacedHandler(
         ReservePromotionBudgetsCommandHandler reserver = new(
             promotionRepository,
             atomicCouponCounter,
-            timeProvider);
+            timeProvider,
+            outbox);
 
         Result<ReservePromotionBudgetsResultDto> result = await reserver
             .HandleAsync(

@@ -29,7 +29,8 @@ internal sealed class RevertCouponRedemptionCommandHandler(
             request.Reason,
             request.StoreId,
             request.RedemptionId,
-            cancellationToken);
+            cancellationToken,
+            request.PromotionBudgetsOnly);
     }
 
     internal async Task<Result<RevertCouponRedemptionResultDto>> RevertInCurrentTransactionAsync(
@@ -37,7 +38,8 @@ internal sealed class RevertCouponRedemptionCommandHandler(
         string reason,
         Guid? storeId,
         Guid? redemptionId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool promotionBudgetsOnly = false)
     {
         using Activity? activity = PricingTelemetry.ActivitySource.StartActivity("pricing.revert_coupon_redemption");
         activity?.SetTag("orbit.pricing.order_group_id", orderGroupId);
@@ -52,7 +54,7 @@ internal sealed class RevertCouponRedemptionCommandHandler(
         string normalizedReason = reason.Trim();
 
         List<CouponRedemption> couponRedemptions = [];
-        if (redemptionId.HasValue && redemptionId.Value != Guid.Empty)
+        if (!promotionBudgetsOnly && redemptionId.HasValue && redemptionId.Value != Guid.Empty)
         {
             CouponRedemption? single = await couponRepository
                 .GetRedemptionByIdAsync(CouponRedemptionId.From(redemptionId.Value), cancellationToken)
@@ -68,7 +70,7 @@ internal sealed class RevertCouponRedemptionCommandHandler(
                 couponRedemptions.Add(single);
             }
         }
-        else if (orderGroupId != Guid.Empty)
+        else if (!promotionBudgetsOnly && orderGroupId != Guid.Empty)
         {
             IReadOnlyList<CouponRedemption> active = await couponRepository
                 .GetActiveRedemptionsByOrderGroupAsync(orderGroupId, storeId, cancellationToken)

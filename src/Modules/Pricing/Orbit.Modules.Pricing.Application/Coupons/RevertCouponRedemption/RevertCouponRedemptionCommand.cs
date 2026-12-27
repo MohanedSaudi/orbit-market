@@ -7,4 +7,5 @@ internal sealed record RevertCouponRedemptionCommand(
     Guid OrderGroupId,
     string Reason,
     Guid? StoreId = null,
-    Guid? RedemptionId = null) : ICommand<RevertCouponRedemptionResultDto>;
+    Guid? RedemptionId = null,
+    bool PromotionBudgetsOnly = false) : ICommand<RevertCouponRedemptionResultDto>;
