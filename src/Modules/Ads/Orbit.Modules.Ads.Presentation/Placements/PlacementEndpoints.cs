@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Presentation.Idempotency;
+using Orbit.BuildingBlocks.Presentation.Security;
 using Orbit.Modules.Ads.Application.Placements.BookPlacement;
 using Orbit.Modules.Ads.Application.Placements.CancelPlacement;
 using Orbit.Modules.Ads.Application.Placements.GetActivePlacements;
@@ -55,6 +56,7 @@ internal static class PlacementEndpoints
         adsGroup.MapPost("/stores/{storeId:guid}/placements/bookings", BookPlacementAsync)
             .RequireAuthorization(AdsPolicies.Authenticated)
             .RequireIdempotencyKey()
+            .RequireFailClosedRevocationCheck()
             .WithName("BookPlacement")
             .Produces<BookPlacementResult>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)

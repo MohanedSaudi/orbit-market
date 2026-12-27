@@ -49,6 +49,9 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
             table.HasCheckConstraint(
                 "ck_campaigns_schedule_valid",
                 "(schedule_starts_at IS NULL AND schedule_ends_at IS NULL) OR (schedule_starts_at IS NOT NULL AND schedule_ends_at IS NOT NULL AND schedule_ends_at > schedule_starts_at)");
+            table.HasCheckConstraint(
+                "ck_campaigns_quality_score_valid",
+                "quality_score IS NULL OR (quality_score > 0 AND quality_score <= 1.0000)");
         });
 
         builder.HasKey(x => x.Id);
@@ -138,6 +141,10 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
         builder.Property(x => x.PauseReason)
             .HasColumnName("pause_reason")
             .HasMaxLength(Campaign.MaxPauseReasonLength);
+
+        builder.Property<decimal?>("QualityScore")
+            .HasColumnName("quality_score")
+            .HasPrecision(5, 4);
 
         builder.Property(x => x.CreatedAt)
             .HasColumnName("created_at")

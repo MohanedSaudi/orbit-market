@@ -26,11 +26,11 @@ public sealed class AdsConcurrencyAndFraudIntegrationTests(AdsIntegrationFixture
 
         (CampaignId campaignId, Guid storeId, Guid productId) = await fixture.SeedCampaignAsync(
             bidMinor: 300L, dailyLimitMinor: 300L, walletMinor: 100_000L, lowThresholdMinor: 99_800L, ct);
-        string token = fixture.SignToken(campaignId, storeId, productId, 300L);
+        string[] tokens = [.. Enumerable.Range(0, 50).Select(_ => fixture.SignToken(campaignId, storeId, productId, 300L))];
 
         Result<RecordClickResult>[] results = await AdsIntegrationFixture.RunSynchronizedAsync(
             50,
-            i => fixture.SendAsync(new RecordClickCommand(token, $"buyer-{i}", "Mozilla/5.0 Chrome/126.0", $"ip-{i}"), ct),
+            i => fixture.SendAsync(new RecordClickCommand(tokens[i], $"buyer-{i}", "Mozilla/5.0 Chrome/126.0", $"ip-{i}"), ct),
             ct);
 
         Result<RecordClickResult> winner = Assert.Single(results, static r => r.IsSuccess && r.Value.Charged);

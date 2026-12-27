@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 using Npgsql;
 
@@ -79,7 +80,10 @@ public static class AdsModule
 
         services.TryAddSingleton<BotSignatureStore>();
         services.TryAddSingleton(_ => new ClickDeduplicationPolicy());
-        services.TryAddSingleton<IClickTokenSigner>(_ => CreateClickTokenSigner(configuration));
+        EnsureClickSigningKeyConfiguredForHost(services, configuration);
+        services.TryAddSingleton(sp => new ClickSigningKeyMaterial(ResolveClickSigningKeyBytes(configuration, sp.GetService<IHostEnvironment>())));
+        services.TryAddSingleton<IClickTokenSigner>(sp => new HmacClickTokenSigner(sp.GetRequiredService<ClickSigningKeyMaterial>().KeyBytes));
+        services.TryAddSingleton<IClickTelemetryHasher>(sp => new HmacClickTelemetryHasher(sp.GetRequiredService<ClickSigningKeyMaterial>().KeyBytes));
         services.AddScoped<IClickDedupStore, PostgresClickDedupStore>();
         services.AddScoped<IClickFraudFilter, ClickFraudFilter>();
         services.AddScoped<IAtomicBudgetCounter, AtomicBudgetCounter>();
@@ -131,12 +135,34 @@ public static class AdsModule
         return registry;
     }
 
-    private static HmacClickTokenSigner CreateClickTokenSigner(IConfiguration? configuration)
+    private sealed class ClickSigningKeyMaterial(byte[] keyBytes)
+    {
+        public byte[] KeyBytes => keyBytes;
+    }
+
+    private static void EnsureClickSigningKeyConfiguredForHost(IServiceCollection services, IConfiguration? configuration)
+    {
+        if (services.Any(static d => d.ServiceType == typeof(IClickTokenSigner)))
+        {
+            return;
+        }
+
+        IHostEnvironment? hostEnv = services.LastOrDefault(static d => d.ServiceType == typeof(IHostEnvironment))?.ImplementationInstance as IHostEnvironment;
+        string? envName = ResolveEnvironmentName(configuration, hostEnv);
+        if (envName is not null && !IsDevOrTesting(envName))
+        {
+            _ = ResolveClickSigningKeyBytes(configuration, hostEnv);
+        }
+    }
+
+    private static byte[] ResolveClickSigningKeyBytes(IConfiguration? configuration, IHostEnvironment? hostEnvironment)
     {
         string? configuredKey = configuration?["Ads:ClickTokenSigningKey"];
         if (string.IsNullOrWhiteSpace(configuredKey))
         {
-            return new HmacClickTokenSigner(RandomNumberGenerator.GetBytes(32));
+            return IsDevOrTesting(ResolveEnvironmentName(configuration, hostEnvironment))
+                ? RandomNumberGenerator.GetBytes(32)
+                : throw new InvalidOperationException("Ads:ClickTokenSigningKey must be configured (>=32 bytes) outside Development and Testing.");
         }
 
         byte[] keyBytes;
@@ -153,6 +179,17 @@ public static class AdsModule
             keyBytes = Encoding.UTF8.GetBytes(configuredKey);
         }
 
-        return new HmacClickTokenSigner(keyBytes);
+        return keyBytes.Length >= 32
+            ? keyBytes
+            : throw new InvalidOperationException("Ads:ClickTokenSigningKey must be at least 32 bytes.");
     }
+
+    private static string? ResolveEnvironmentName(IConfiguration? configuration, IHostEnvironment? hostEnvironment) =>
+        hostEnvironment?.EnvironmentName ?? configuration?["ASPNETCORE_ENVIRONMENT"] ?? configuration?["DOTNET_ENVIRONMENT"]
+        ?? configuration?["environment"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+
+    private static bool IsDevOrTesting(string? environmentName) =>
+        string.IsNullOrWhiteSpace(environmentName)
+        || string.Equals(environmentName, Environments.Development, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(environmentName, "Testing", StringComparison.OrdinalIgnoreCase);
 }

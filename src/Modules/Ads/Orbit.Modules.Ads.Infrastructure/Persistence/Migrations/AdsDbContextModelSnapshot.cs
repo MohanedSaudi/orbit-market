@@ -19,6 +19,7 @@ namespace Orbit.Modules.Ads.Infrastructure.Persistence.Migrations
             BuildAdsModel(modelBuilder);
             AddIdempotencyRecords(modelBuilder);
             AddAdClicksAndDedup(modelBuilder);
+            AddCampaignQualityScore(modelBuilder);
 #pragma warning restore 612, 618
         }
 
@@ -94,6 +95,18 @@ namespace Orbit.Modules.Ads.Infrastructure.Persistence.Migrations
                     b.HasKey("DedupKey");
                     b.HasIndex("ExpiresAt").HasDatabaseName("ix_click_dedup_keys_expires_at");
                     b.ToTable("click_dedup_keys", "ads");
+                });
+        }
+
+        internal static void AddCampaignQualityScore(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity("Orbit.Modules.Ads.Domain.Campaigns.Campaign", b =>
+                {
+                    b.Property<decimal?>("QualityScore").HasPrecision(5, 4).HasColumnType("numeric(5,4)").HasColumnName("quality_score");
+                    b.ToTable("campaigns", "ads", t =>
+                        {
+                            t.HasCheckConstraint("ck_campaigns_quality_score_valid", "quality_score IS NULL OR (quality_score > 0 AND quality_score <= 1.0000)");
+                        });
                 });
         }
 

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.BuildingBlocks.Presentation.Idempotency;
+using Orbit.BuildingBlocks.Presentation.Security;
 using Orbit.Modules.Ads.Application.Wallet.GetAdWalletOverview;
 using Orbit.Modules.Ads.Application.Wallet.TopUpAdWallet;
 using Orbit.Modules.Ads.Application.Wallet.TransferFromSalesBalance;
@@ -42,6 +43,7 @@ internal static class WalletEndpoints
         adsGroup.MapPost("/stores/{storeId:guid}/wallet/top-ups", TopUpWalletAsync)
             .RequireAuthorization(AdsPolicies.Authenticated)
             .RequireIdempotencyKey()
+            .RequireFailClosedRevocationCheck()
             .WithName("TopUpAdWallet")
             .Produces<TopUpAdWalletResult>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -53,6 +55,7 @@ internal static class WalletEndpoints
         adsGroup.MapPost("/stores/{storeId:guid}/wallet/transfers", TransferFromSalesBalanceAsync)
             .RequireAuthorization(AdsPolicies.Authenticated)
             .RequireIdempotencyKey()
+            .RequireFailClosedRevocationCheck()
             .WithName("TransferFromSalesBalance")
             .Produces<TransferFromSalesBalanceResult>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)

@@ -115,7 +115,6 @@ internal sealed partial class AdsApi(
 
     private static List<AuctionCandidate> BuildCandidates(IReadOnlyList<AuctionCandidateRecord> records)
     {
-        // Quality scores are not yet persisted in the ads schema; use a neutral baseline so bids rank fairly.
         QualityScore defaultScore = QualityScore.Create(DefaultQualityScoreValue).Value;
         HashSet<Guid> seenCampaignIds = [];
         Currency? auctionCurrency = null;
@@ -163,12 +162,22 @@ internal sealed partial class AdsApi(
                 continue;
             }
 
+            QualityScore candidateScore = defaultScore;
+            if (record.QualityScore is { } persistedScore)
+            {
+                Result<QualityScore> scoreResult = QualityScore.Create(persistedScore);
+                if (scoreResult.IsSuccess)
+                {
+                    candidateScore = scoreResult.Value;
+                }
+            }
+
             candidates.Add(new AuctionCandidate(
                 CampaignId.From(record.CampaignId),
                 record.StoreId,
                 productId,
                 bidResult.Value,
-                defaultScore));
+                candidateScore));
         }
 
         return candidates;
