@@ -23,6 +23,15 @@ internal interface IClickFraudFilter
         CancellationToken cancellationToken);
 }
 
+internal interface IClickTelemetryHasher
+{
+    string ComputeIpHash(string remoteIp);
+
+    string ComputeSessionFingerprint(string remoteIp, string? userAgent);
+
+    bool TryVerifySignedSessionCookie(string? cookieValue, out string sessionId);
+}
+
 internal sealed record AtomicBudgetSpendResult(
     bool IsSuccess,
     Error? Error,

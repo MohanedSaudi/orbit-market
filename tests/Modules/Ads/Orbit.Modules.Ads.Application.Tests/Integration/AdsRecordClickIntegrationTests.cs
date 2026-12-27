@@ -154,12 +154,10 @@ public sealed class AdsRecordClickIntegrationTests : IAsyncLifetime
             lowBalanceThresholdMinor: 99_800L, // Triggers AdWalletLow on the 1 winning click
             ct);
 
-        string token = SignToken(signer, campaignId, storeId, productId, 300L, clock);
-
         Task<Result<RecordClickResult>>[] tasks = Enumerable.Range(0, 50)
             .Select(i => DispatchClickAsync(
                 provider,
-                new RecordClickCommand(token, $"concurrent-sess-{i}", "Mozilla/5.0 Safari/605.1", $"ip-{i}"),
+                new RecordClickCommand(SignToken(signer, campaignId, storeId, productId, 300L, clock), $"concurrent-sess-{i}", "Mozilla/5.0 Safari/605.1", $"ip-{i}"),
                 ct))
             .ToArray();
 
@@ -272,18 +270,17 @@ public sealed class AdsRecordClickIntegrationTests : IAsyncLifetime
             ct);
 
         string tokenA = SignToken(signer, campaignA, storeA, productA, 200L, clock);
-        string tokenB = SignToken(signer, campaignB, storeB, productB, 350L, clock);
 
         // 3 valid clicks + 1 duplicate on Campaign A; 2 valid clicks on Campaign B
         Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(tokenA, "a-1", "Mozilla/5.0", null), ct)).Value.Charged);
         Assert.False((await DispatchClickAsync(provider, new RecordClickCommand(tokenA, "a-1", "Mozilla/5.0", null), ct)).Value.Charged);
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(tokenA, "a-2", "Mozilla/5.0", null), ct)).Value.Charged);
+        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(SignToken(signer, campaignA, storeA, productA, 200L, clock), "a-2", "Mozilla/5.0", null), ct)).Value.Charged);
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(tokenA, "a-3", "Mozilla/5.0", null), ct)).Value.Charged);
+        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(SignToken(signer, campaignA, storeA, productA, 200L, clock), "a-3", "Mozilla/5.0", null), ct)).Value.Charged);
 
-        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(tokenB, "b-1", "Mozilla/5.0", null), ct)).Value.Charged);
-        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(tokenB, "b-2", "Mozilla/5.0", null), ct)).Value.Charged);
+        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(SignToken(signer, campaignB, storeB, productB, 350L, clock), "b-1", "Mozilla/5.0", null), ct)).Value.Charged);
+        Assert.True((await DispatchClickAsync(provider, new RecordClickCommand(SignToken(signer, campaignB, storeB, productB, 350L, clock), "b-2", "Mozilla/5.0", null), ct)).Value.Charged);
 
         // 1. Run hourly AdSpendSettlementJob (AR-07)
         AdSpendSettlementJob settlementJob = new(

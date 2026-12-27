@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -8,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Ads.Application.Clicks;
 using Orbit.Modules.Ads.Application.Clicks.RecordClick;
 
 namespace Orbit.Modules.Ads.Presentation.Clicks;
@@ -44,12 +43,13 @@ internal static class ClickEndpoints
         RecordAdClickRequest? request,
         ClaimsPrincipal user,
         IDispatcher dispatcher,
+        IClickTelemetryHasher telemetryHasher,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
-        string sessionId = ResolveSessionId(request, user, httpContext);
         string? userAgent = Truncate(httpContext.Request.Headers.UserAgent.FirstOrDefault(), MaxUserAgentLength);
-        string? ipHash = ComputeIpHash(httpContext);
+        string sessionId = ResolveSessionId(request, user, httpContext, userAgent, telemetryHasher);
+        string? ipHash = ComputeIpHash(httpContext, telemetryHasher);
 
         RecordClickCommand command = new(
             request?.ClickToken ?? string.Empty,
@@ -70,35 +70,32 @@ internal static class ClickEndpoints
         return Results.Ok(new RecordAdClickResponse(accepted, result.Value.Charged));
     }
 
-    private static string ResolveSessionId(
+    internal static string ResolveSessionId(
         RecordAdClickRequest? request,
         ClaimsPrincipal user,
-        HttpContext httpContext)
+        HttpContext httpContext,
+        string? userAgent,
+        IClickTelemetryHasher telemetryHasher)
     {
-        string? candidate = request?.SessionId;
-        if (string.IsNullOrWhiteSpace(candidate))
-        {
-            candidate = httpContext.Request.Headers["X-Session-Id"].FirstOrDefault();
-        }
+        _ = request;
 
-        if (string.IsNullOrWhiteSpace(candidate))
+        string candidate;
+        if (user.Identity?.IsAuthenticated == true && AdsClaimsHelper.TryGetUserId(user, out Guid actorUserId))
         {
-            candidate = httpContext.Request.Cookies["orbit_session"];
+            candidate = $"u:{actorUserId:N}";
         }
-
-        if (string.IsNullOrWhiteSpace(candidate) && AdsClaimsHelper.TryGetUserId(user, out Guid actorUserId))
+        else if (httpContext.Request.Cookies.TryGetValue("orbit_session", out string? rawCookie)
+            && telemetryHasher.TryVerifySignedSessionCookie(rawCookie, out string verifiedSessionId))
         {
-            candidate = actorUserId.ToString("N");
+            candidate = $"c:{verifiedSessionId}";
         }
-
-        if (string.IsNullOrWhiteSpace(candidate))
+        else
         {
-            candidate = httpContext.TraceIdentifier;
-        }
-
-        if (string.IsNullOrWhiteSpace(candidate))
-        {
-            candidate = httpContext.Connection.Id;
+            string remoteIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            string uaOrConn = !string.IsNullOrWhiteSpace(userAgent)
+                ? userAgent
+                : (!string.IsNullOrWhiteSpace(httpContext.Connection.Id) ? httpContext.Connection.Id : httpContext.TraceIdentifier);
+            candidate = $"fp:{telemetryHasher.ComputeSessionFingerprint(remoteIp, uaOrConn)}";
         }
 
         string trimmed = candidate.Trim();
@@ -116,15 +113,11 @@ internal static class ClickEndpoints
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 
-    private static string? ComputeIpHash(HttpContext httpContext)
+    internal static string? ComputeIpHash(HttpContext httpContext, IClickTelemetryHasher telemetryHasher)
     {
         string? remoteIp = httpContext.Connection.RemoteIpAddress?.ToString();
-        if (string.IsNullOrWhiteSpace(remoteIp))
-        {
-            return null;
-        }
-
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(remoteIp));
-        return Convert.ToHexStringLower(hash);
+        return string.IsNullOrWhiteSpace(remoteIp)
+            ? null
+            : telemetryHasher.ComputeIpHash(remoteIp);
     }
 }

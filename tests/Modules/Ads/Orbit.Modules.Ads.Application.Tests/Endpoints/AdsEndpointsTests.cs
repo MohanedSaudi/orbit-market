@@ -26,6 +26,7 @@ using Orbit.Modules.Ads.Domain.Campaigns;
 using Orbit.Modules.Ads.Domain.Clicks;
 using Orbit.Modules.Ads.Domain.Placements;
 using Orbit.Modules.Ads.Domain.Wallet;
+using Orbit.Modules.Ads.Infrastructure.Fraud;
 using Orbit.Modules.Ads.Presentation;
 using Orbit.Modules.Vendors.Contracts;
 using Orbit.Modules.Vendors.Contracts.Dtos;
@@ -741,6 +742,7 @@ public sealed class AdsEndpointsTests
             builder.Services.AddSingleton<ISalesBalanceTransferGateway, FakeSalesBalanceTransferGateway>();
             builder.Services.AddSingleton<IExpiredPlacementBatchClaimer>(new FakeExpiredPlacementBatchClaimer([]));
             builder.Services.AddSingleton<IClickTokenSigner>(new HmacClickTokenSigner(ClickSigningKey));
+            builder.Services.AddSingleton<IClickTelemetryHasher>(new HmacClickTelemetryHasher(ClickSigningKey));
             builder.Services.AddSingleton<IClickFraudFilter>(fraudFilter);
             builder.Services.AddSingleton<IAtomicBudgetCounter, StubAtomicBudgetCounter>();
             builder.Services.AddSingleton<IAtomicWalletDebit, StubAtomicWalletDebit>();

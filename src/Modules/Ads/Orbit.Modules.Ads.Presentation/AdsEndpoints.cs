@@ -105,11 +105,7 @@ internal static class AdsClaimsHelper
             return null;
         }
 
-        IVendorsApi? vendorsApi = httpContext.RequestServices.GetService<IVendorsApi>();
-        if (vendorsApi is null)
-        {
-            return null;
-        }
+        IVendorsApi vendorsApi = httpContext.RequestServices.GetRequiredService<IVendorsApi>();
 
         bool isMember = await vendorsApi
             .IsStoreMemberAsync(storeId, actorUserId, cancellationToken)

@@ -17,7 +17,8 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
             c.store_id AS StoreId,
             c.bid_max_cpc_minor_units AS MaxCpcMinorUnits,
             c.bid_currency AS CurrencyCode,
-            c.targeting_product_ids::text AS TargetingProductIdsJson
+            c.targeting_product_ids::text AS TargetingProductIdsJson,
+            c.quality_score AS QualityScore
         FROM ads.campaigns c
         INNER JOIN ads.ad_wallets w ON w.store_id = c.store_id
         WHERE c.status = 'Active'
@@ -33,8 +34,8 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
               OR EXISTS (
                   SELECT 1
                   FROM jsonb_array_elements_text(c.targeting_keywords) AS kw
-                  WHERE @QueryNormalized LIKE '%' || LOWER(kw) || '%'
-                     OR LOWER(kw) LIKE '%' || @QueryNormalized || '%'
+                  WHERE @QueryNormalized LIKE '%' || REPLACE(REPLACE(REPLACE(LOWER(kw), '\', '\\'), '%', '\%'), '_', '\_') || '%' ESCAPE '\'
+                     OR LOWER(kw) LIKE '%' || @QueryLikePattern || '%' ESCAPE '\'
               )
           )
         ORDER BY c.bid_max_cpc_minor_units DESC, c.id ASC;
@@ -190,6 +191,7 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
         string? queryNormalized = string.IsNullOrWhiteSpace(query)
             ? null
             : query.Trim().ToLowerInvariant();
+        string? queryLikePattern = queryNormalized is null ? null : EscapeLikePattern(queryNormalized);
         string? categoryIdText = categoryId.HasValue && categoryId.Value != Guid.Empty
             ? categoryId.Value.ToString("D")
             : null;
@@ -207,6 +209,7 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
                     AsOfUtc = asOfUtc,
                     CategoryIdText = categoryIdText,
                     QueryNormalized = queryNormalized,
+                    QueryLikePattern = queryLikePattern,
                 },
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
 
@@ -352,6 +355,12 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
         return [.. rows.Select(static row => row.ToDto())];
     }
 
+    internal static string EscapeLikePattern(string value) =>
+        value
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+
     private static Guid[] ParseGuidArray(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -376,13 +385,15 @@ internal sealed class DapperAdsReadStore(IDbConnectionFactory connectionFactory)
         public long MaxCpcMinorUnits { get; init; }
         public string CurrencyCode { get; init; } = string.Empty;
         public string? TargetingProductIdsJson { get; init; }
+        public decimal? QualityScore { get; init; }
 
         public AuctionCandidateRecord ToRecord() => new(
             CampaignId,
             StoreId,
             MaxCpcMinorUnits,
             CurrencyCode,
-            ParseGuidArray(TargetingProductIdsJson));
+            ParseGuidArray(TargetingProductIdsJson),
+            QualityScore);
     }
 
     private sealed class PlacementSlotRow

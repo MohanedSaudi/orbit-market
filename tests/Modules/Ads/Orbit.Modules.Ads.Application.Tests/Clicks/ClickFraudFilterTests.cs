@@ -75,6 +75,8 @@ public sealed class ClickFraudFilterTests
         ClickDeduplicationPolicy policy = new(TimeSpan.FromMinutes(15));
         ClickFraudFilter filter = new(new BotSignatureStore(), policy, dedupStore);
         ClickTokenPayload payload = SamplePayload(clock);
+        ClickTokenPayload payload2 = SamplePayload(clock, payload.CampaignId, payload.ProductId);
+        ClickTokenPayload payload3 = SamplePayload(clock, payload.CampaignId, payload.ProductId);
 
         ClickFraudDecision first = await filter.EvaluateAsync(
             payload,
@@ -91,14 +93,14 @@ public sealed class ClickFraudFilterTests
             TestContext.Current.CancellationToken);
 
         ClickFraudDecision differentSession = await filter.EvaluateAsync(
-            payload,
+            payload2,
             "sess-B",
             "Mozilla/5.0 Chrome/126.0",
             BaseTime.AddMinutes(5),
             TestContext.Current.CancellationToken);
 
         ClickFraudDecision afterWindow = await filter.EvaluateAsync(
-            payload,
+            payload3,
             "sess-A",
             "Mozilla/5.0 Chrome/126.0",
             BaseTime.AddMinutes(16),

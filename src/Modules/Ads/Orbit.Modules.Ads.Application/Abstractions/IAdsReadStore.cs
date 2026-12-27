@@ -7,7 +7,8 @@ internal sealed record AuctionCandidateRecord(
     Guid StoreId,
     long MaxCpcMinorUnits,
     string CurrencyCode,
-    IReadOnlyList<Guid> ProductIds);
+    IReadOnlyList<Guid> ProductIds,
+    decimal? QualityScore = null);
 
 internal interface IAdsReadStore
 {
