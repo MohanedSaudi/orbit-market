@@ -67,6 +67,14 @@ internal sealed class SetPriceCommandHandler(
 
         if (!request.IsAdmin)
         {
+            bool isActive = await vendorsApi
+                .IsStoreActiveAsync(priceList.StoreId, cancellationToken)
+                .ConfigureAwait(false);
+            if (!isActive)
+            {
+                return Result.Failure<SkuPriceDto>(PriceErrors.UnauthorizedStoreAction);
+            }
+
             bool isMember = await vendorsApi
                 .IsStoreMemberAsync(priceList.StoreId, request.ActorUserId, cancellationToken)
                 .ConfigureAwait(false);

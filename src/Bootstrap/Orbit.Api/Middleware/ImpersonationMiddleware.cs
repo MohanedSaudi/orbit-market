@@ -245,24 +245,30 @@ internal sealed partial class ImpersonationMiddleware(
             return;
         }
 
-        List<Claim> dualClaims =
-        [
-            new("sub", normalizedSubject),
-            new(ImpersonationMiddlewareDefaults.SubjectIdClaim, normalizedSubject),
-            new(ImpersonationMiddlewareDefaults.ActorIdClaim, normalizedActor),
-            new(ImpersonationMiddlewareDefaults.ActorClaim, JsonSerializer.Serialize(new { sub = normalizedActor })),
-            new(ImpersonationMiddlewareDefaults.ImpersonationIdClaim, normalizedImpId),
-            new(ClaimTypes.Role, "Buyer"),
-            new("roles", "Buyer"),
-        ];
+        bool isStopEndpoint = HttpMethods.IsPost(method) &&
+            context.Request.Path.Equals("/api/v1/identity/impersonation/stop", StringComparison.OrdinalIgnoreCase);
 
-        if (!string.IsNullOrWhiteSpace(subjectUserId))
+        if (!isStopEndpoint)
         {
-            dualClaims.Add(new Claim(ImpersonationMiddlewareDefaults.SubjectUserIdClaim, subjectUserId.Trim()));
-        }
+            List<Claim> dualClaims =
+            [
+                new("sub", normalizedSubject),
+                new(ImpersonationMiddlewareDefaults.SubjectIdClaim, normalizedSubject),
+                new(ImpersonationMiddlewareDefaults.ActorIdClaim, normalizedActor),
+                new(ImpersonationMiddlewareDefaults.ActorClaim, JsonSerializer.Serialize(new { sub = normalizedActor })),
+                new(ImpersonationMiddlewareDefaults.ImpersonationIdClaim, normalizedImpId),
+                new(ClaimTypes.Role, "Buyer"),
+                new("roles", "Buyer"),
+            ];
 
-        string authType = context.User.Identity.AuthenticationType ?? "Bearer";
-        context.User = new ClaimsPrincipal(new ClaimsIdentity(dualClaims, authType, nameType: "name", roleType: ClaimTypes.Role));
+            if (!string.IsNullOrWhiteSpace(subjectUserId))
+            {
+                dualClaims.Add(new Claim(ImpersonationMiddlewareDefaults.SubjectUserIdClaim, subjectUserId.Trim()));
+            }
+
+            string authType = context.User.Identity.AuthenticationType ?? "Bearer";
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(dualClaims, authType, nameType: "name", roleType: ClaimTypes.Role));
+        }
 
         try
         {

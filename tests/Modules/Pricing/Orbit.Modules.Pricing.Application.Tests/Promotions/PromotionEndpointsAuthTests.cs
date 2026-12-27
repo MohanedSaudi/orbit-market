@@ -11,6 +11,7 @@ using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.Modules.Pricing.Application.Abstractions;
 using Orbit.Modules.Pricing.Contracts.Dtos;
 using Orbit.Modules.Pricing.Presentation;
+using Orbit.Modules.Vendors.Contracts;
 
 namespace Orbit.Modules.Pricing.Application.Tests.Promotions;
 
@@ -70,13 +71,17 @@ public sealed class PromotionEndpointsAuthTests
     }
 
     [Fact]
-    public async Task ListPromotions_AuthenticatedWithActiveOnlyFalse_ReturnsOkAndIncludesInactive()
+    public async Task ListPromotions_AuthenticatedWithActiveOnlyFalse_ReturnsOkForAdmin_AndForbiddenForNonMember()
     {
         StubPricingReadStore readStore = new();
         await using WebApplication app = BuildApp(readStore);
         RouteEndpoint endpoint = GetListPromotionsEndpoint(app);
 
-        (int status, string body) = await InvokeAsync(app, endpoint, "?activeOnly=false", authenticated: true);
+        (int nonMemberStatus, _) = await InvokeAsync(app, endpoint, "?activeOnly=false", authenticated: true, role: "Buyer");
+        Assert.Equal(StatusCodes.Status403Forbidden, nonMemberStatus);
+        Assert.Equal(0, readStore.ListCalls);
+
+        (int status, string body) = await InvokeAsync(app, endpoint, "?activeOnly=false", authenticated: true, role: "Admin");
         Assert.Equal(StatusCodes.Status200OK, status);
         Assert.False(readStore.LastActiveOnly);
         PromotionDto[]? items = JsonSerializer.Deserialize<PromotionDto[]>(body, WebJson);
@@ -89,6 +94,7 @@ public sealed class PromotionEndpointsAuthTests
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.Services.AddSingleton<TimeProvider>(new FixedTimeProvider(BaseTime));
         builder.Services.AddSingleton<IPricingReadStore>(readStore);
+        builder.Services.AddSingleton<IVendorsApi>(new StubVendorsApi());
         builder.Services.AddOrbitDispatcher(options =>
             options.RegisterServicesFromAssemblyContaining<IPricingReadStore>());
         builder.Services.AddAuthorization();
@@ -111,7 +117,8 @@ public sealed class PromotionEndpointsAuthTests
         WebApplication app,
         RouteEndpoint endpoint,
         string queryString,
-        bool authenticated)
+        bool authenticated,
+        string? role = null)
     {
         using IServiceScope scope = app.Services.CreateScope();
         await using MemoryStream bodyStream = new();
@@ -123,9 +130,20 @@ public sealed class PromotionEndpointsAuthTests
         context.Request.Method = "GET";
         context.Request.Path = "/api/v1/pricing/promotions";
         context.Request.QueryString = new QueryString(queryString);
-        context.User = authenticated
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Guid.CreateVersion7(BaseTime).ToString("D"))], "Test"))
-            : new ClaimsPrincipal(new ClaimsIdentity());
+        if (authenticated)
+        {
+            List<Claim> claims = [new Claim("sub", Guid.CreateVersion7(BaseTime).ToString("D"))];
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+        }
+        else
+        {
+            context.User = new ClaimsPrincipal(new ClaimsIdentity());
+        }
 
         await endpoint.RequestDelegate!(context);
         bodyStream.Position = 0;

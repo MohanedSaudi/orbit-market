@@ -32,13 +32,15 @@ internal static class CouponEndpoints
             .RequireAuthorization(PricingPolicies.Authenticated)
             .WithName("ListCoupons")
             .Produces<IReadOnlyList<CouponDto>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/coupons/{couponId:guid}", GetCouponAsync)
             .RequireAuthorization(PricingPolicies.Authenticated)
             .WithName("GetCoupon")
             .Produces<CouponDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPut("/coupons/{couponId:guid}", UpdateCouponAsync)
@@ -113,12 +115,20 @@ internal static class CouponEndpoints
         Guid? storeId,
         bool? activeOnly,
         int? limit,
+        ClaimsPrincipal user,
         IDispatcher dispatcher,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
+        if (!PricingClaimsHelper.TryGetUserId(user, out Guid actorUserId))
+        {
+            return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+        }
+
         Result<IReadOnlyList<CouponDto>> result = await dispatcher
-            .SendAsync(new ListCouponsQuery(storeId, activeOnly ?? true, limit ?? 50), cancellationToken)
+            .SendAsync(
+                new ListCouponsQuery(storeId, activeOnly ?? true, limit ?? 50, actorUserId, PricingClaimsHelper.IsAdmin(user)),
+                cancellationToken)
             .ConfigureAwait(false);
 
         return PricingClaimsHelper.ToHttpResult(result, httpContext);
@@ -126,12 +136,18 @@ internal static class CouponEndpoints
 
     private static async Task<IResult> GetCouponAsync(
         Guid couponId,
+        ClaimsPrincipal user,
         IDispatcher dispatcher,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
+        if (!PricingClaimsHelper.TryGetUserId(user, out Guid actorUserId))
+        {
+            return PricingClaimsHelper.UnauthenticatedProblem(httpContext);
+        }
+
         Result<CouponDto> result = await dispatcher
-            .SendAsync(new GetCouponQuery(couponId), cancellationToken)
+            .SendAsync(new GetCouponQuery(couponId, actorUserId, PricingClaimsHelper.IsAdmin(user)), cancellationToken)
             .ConfigureAwait(false);
 
         return PricingClaimsHelper.ToHttpResult(result, httpContext);

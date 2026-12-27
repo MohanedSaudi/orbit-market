@@ -46,6 +46,20 @@ internal sealed class VendorsApi(
         return isActive;
     }
 
-    public Task<bool> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken) =>
-        storeReadRepository.IsStoreMemberAsync(storeId, userId, cancellationToken);
+    public async Task<bool> IsStoreMemberAsync(Guid storeId, Guid userId, CancellationToken cancellationToken)
+    {
+        if (storeId == Guid.Empty || userId == Guid.Empty)
+        {
+            return false;
+        }
+
+        if (!await IsStoreActiveAsync(storeId, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        return await storeReadRepository
+            .IsStoreMemberAsync(storeId, userId, cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

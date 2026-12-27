@@ -5,10 +5,14 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Pricing.Application.Abstractions;
 using Orbit.Modules.Pricing.Contracts.Dtos;
 using Orbit.Modules.Pricing.Domain.Promotions;
+using Orbit.Modules.Vendors.Contracts;
 
 namespace Orbit.Modules.Pricing.Application.Promotions.GetPromotion;
 
-internal sealed record GetPromotionQuery(Guid PromotionId) : IQuery<PromotionDto>;
+internal sealed record GetPromotionQuery(
+    Guid PromotionId,
+    Guid ActorUserId = default,
+    bool IsAdmin = false) : IQuery<PromotionDto>;
 
 internal sealed class GetPromotionQueryValidator : AbstractValidator<GetPromotionQuery>
 {
@@ -19,7 +23,8 @@ internal sealed class GetPromotionQueryValidator : AbstractValidator<GetPromotio
 }
 
 internal sealed class GetPromotionQueryHandler(
-    IPricingReadStore readStore) : IQueryHandler<GetPromotionQuery, PromotionDto>
+    IPricingReadStore readStore,
+    IVendorsApi vendorsApi) : IQueryHandler<GetPromotionQuery, PromotionDto>
 {
     public async Task<Result<PromotionDto>> HandleAsync(
         GetPromotionQuery request,
@@ -31,6 +36,15 @@ internal sealed class GetPromotionQueryHandler(
             .GetPromotionByIdAsync(request.PromotionId, cancellationToken)
             .ConfigureAwait(false);
 
-        return promotion is null ? PromotionErrors.NotFound : Result.Success(promotion);
+        if (promotion is null)
+        {
+            return PromotionErrors.NotFound;
+        }
+
+        Result auth = await PromotionMapper
+            .EnsureStoreAuthorizationAsync(vendorsApi, promotion.StoreId, request.ActorUserId, request.IsAdmin, cancellationToken)
+            .ConfigureAwait(false);
+
+        return auth.IsFailure ? auth.Error : Result.Success(promotion);
     }
 }

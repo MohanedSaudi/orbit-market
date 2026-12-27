@@ -1,6 +1,8 @@
+using System.Net;
 using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -98,15 +100,43 @@ else
 builder.Services.AddSingleton<SessionRevocationMiddleware>();
 builder.Services.AddSingleton<ImpersonationMiddleware>();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    IConfigurationSection fwd = builder.Configuration.GetSection("ForwardedHeaders");
+    options.ForwardLimit = fwd.GetValue<int?>("ForwardLimit") ?? 1;
+    foreach (string proxy in fwd.GetSection("KnownProxies").Get<string[]>() ?? [])
+    {
+        if (IPAddress.TryParse(proxy, out IPAddress? ip))
+        {
+            options.KnownProxies.Add(ip);
+        }
+    }
+
+    foreach (string network in fwd.GetSection("KnownNetworks").Get<string[]>() ?? [])
+    {
+        if (System.Net.IPNetwork.TryParse(network, out System.Net.IPNetwork parsed))
+        {
+            options.KnownIPNetworks.Add(parsed);
+        }
+    }
+});
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter(IdentityPolicies.RegistrationRateLimit, limiter =>
+    options.AddPolicy(IdentityPolicies.RegistrationRateLimit, httpContext =>
     {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiter.QueueLimit = 0;
+        string clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: clientIp,
+            factory: static _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0,
+            });
     });
 });
 
@@ -144,6 +174,7 @@ builder.Services.AddAdminDlqReplay();
 
 WebApplication app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseApiObservability();
 app.UseExceptionHandler();
 app.UseRateLimiter();

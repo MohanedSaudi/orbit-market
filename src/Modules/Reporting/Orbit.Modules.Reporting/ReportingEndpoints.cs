@@ -40,6 +40,11 @@ internal static class ReportingClaimsHelper
 
     public static bool IsAdmin(ClaimsPrincipal user) => user.IsInRole("Admin");
 
+    public static bool IsFinance(ClaimsPrincipal user) => user.IsInRole("Finance");
+
+    public static bool IsVendor(ClaimsPrincipal user) =>
+        user.IsInRole("VendorOwner") || user.IsInRole("VendorStaff");
+
     public static IResult Problem(Error error, HttpContext httpContext) =>
         Results.Problem(ProblemDetailsMapper.ToProblemDetails(
             error,
@@ -133,6 +138,7 @@ public static class ReportingEndpoints
         group.MapFinanceTrialBalanceEndpoint();
         group.MapRebuildProjectionEndpoint();
         group.MapExportReportEndpoint();
+        group.MapDownloadExportEndpoint();
 
         return group;
     }

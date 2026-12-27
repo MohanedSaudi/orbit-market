@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
+using System.Net;
 
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -21,6 +23,28 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.AddBffObservability();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    IConfigurationSection fwd = builder.Configuration.GetSection("ForwardedHeaders");
+    options.ForwardLimit = fwd.GetValue<int?>("ForwardLimit") ?? 1;
+    foreach (string proxy in fwd.GetSection("KnownProxies").Get<string[]>() ?? [])
+    {
+        if (IPAddress.TryParse(proxy, out IPAddress? ip))
+        {
+            options.KnownProxies.Add(ip);
+        }
+    }
+
+    foreach (string network in fwd.GetSection("KnownNetworks").Get<string[]>() ?? [])
+    {
+        if (System.Net.IPNetwork.TryParse(network, out System.Net.IPNetwork parsed))
+        {
+            options.KnownIPNetworks.Add(parsed);
+        }
+    }
+});
 
 builder.Services.Configure<BffOptions>(builder.Configuration.GetSection(BffOptions.SectionName));
 builder.Services.Configure<BffSessionOptions>(builder.Configuration.GetSection($"{BffOptions.SectionName}:Session"));
@@ -184,6 +208,7 @@ builder.Services.AddReverseProxy()
 
 WebApplication app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseBffObservability();
 app.UseMiddleware<BffSecurityHeadersMiddleware>();
 app.UseMiddleware<BffCsrfMiddleware>();

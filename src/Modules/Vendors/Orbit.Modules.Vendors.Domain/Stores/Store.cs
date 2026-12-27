@@ -127,6 +127,11 @@ internal sealed class Store : AggregateRoot<StoreId>
             return StoreErrors.UnauthorizedStoreAction;
         }
 
+        if (!IsActive)
+        {
+            return StoreErrors.StoreSuspended;
+        }
+
         if (settings is null)
         {
             return StoreErrors.SettingsRequired;

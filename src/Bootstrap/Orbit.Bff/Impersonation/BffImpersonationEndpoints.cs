@@ -246,6 +246,16 @@ internal static class BffImpersonationEndpoints
         {
             BffTelemetry.ImpersonationAuditFailures.Add(1);
             BffLog.ImpersonationAuditWriteFailed(logger, impContext.ImpersonationId, impContext.ActorSubjectId, impContext.SubjectKeycloakId, ex);
+            await NotifyDownstreamStopBestEffortAsync(
+                sessionKey,
+                authResult.Ticket,
+                impContext,
+                "AuditUnavailable",
+                tokenRefreshService,
+                httpClientFactory,
+                impOptions,
+                configuration,
+                CancellationToken.None);
             return Problem(
                 StatusCodes.Status503ServiceUnavailable,
                 "https://orbit.market/problems/impersonation-audit-unavailable",

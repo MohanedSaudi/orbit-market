@@ -22,6 +22,14 @@ internal static class PromotionMapper
             return Result.Success();
         }
 
+        bool isActive = await vendorsApi
+            .IsStoreActiveAsync(storeId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!isActive)
+        {
+            return PromotionErrors.UnauthorizedStoreAction;
+        }
+
         bool isMember = await vendorsApi
             .IsStoreMemberAsync(storeId, actorUserId, cancellationToken)
             .ConfigureAwait(false);

@@ -19,6 +19,14 @@ internal static class CouponMapper
             return Result.Success();
         }
 
+        bool isActive = await vendorsApi
+            .IsStoreActiveAsync(storeId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!isActive)
+        {
+            return CouponErrors.UnauthorizedStoreAction;
+        }
+
         bool isMember = await vendorsApi
             .IsStoreMemberAsync(storeId, actorUserId, cancellationToken)
             .ConfigureAwait(false);

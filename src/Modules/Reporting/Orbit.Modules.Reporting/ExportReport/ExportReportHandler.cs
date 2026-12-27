@@ -3,11 +3,60 @@ using Microsoft.Extensions.Logging;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Reporting.Exports;
+using Orbit.Modules.Vendors.Contracts;
 
 namespace Orbit.Modules.Reporting.ExportReport;
 
+internal static class ReportingExportAuthorizer
+{
+    private static readonly Error ExportForbiddenError =
+        Error.Forbidden("Reporting.ExportForbidden", "Caller is not authorized for the requested reporting export.");
+
+    public static async Task<Result> AuthorizeAsync(
+        ReportExportDataset dataset,
+        Guid? storeId,
+        Guid actorUserId,
+        bool isAdmin,
+        bool isFinance,
+        bool isVendor,
+        IVendorsApi vendorsApi,
+        CancellationToken cancellationToken)
+    {
+        if (isAdmin)
+        {
+            return Result.Success();
+        }
+
+        switch (dataset)
+        {
+            case ReportExportDataset.AdminGmv:
+                return ExportForbiddenError;
+
+            case ReportExportDataset.FinanceTrialBalance:
+                return isFinance ? Result.Success() : ExportForbiddenError;
+
+            case ReportExportDataset.VendorSales:
+            case ReportExportDataset.PromoRedemptions:
+            case ReportExportDataset.ReviewSummary:
+                if (!isVendor || !storeId.HasValue || storeId.Value == Guid.Empty || actorUserId == Guid.Empty)
+                {
+                    return ExportForbiddenError;
+                }
+
+                bool isMember = await vendorsApi
+                    .IsStoreMemberAsync(storeId.Value, actorUserId, cancellationToken)
+                    .ConfigureAwait(false);
+                return isMember ? Result.Success() : ExportForbiddenError;
+
+            default:
+                return ExportForbiddenError;
+        }
+    }
+}
+
 internal sealed class ExportReportHandler(
     IReportExportScheduler scheduler,
+    IVendorsApi vendorsApi,
     TimeProvider timeProvider,
     ILogger<ExportReportHandler> logger)
     : ICommandHandler<ExportReportRequest, ExportReportResponse>
@@ -31,6 +80,22 @@ internal sealed class ExportReportHandler(
         if (dataset == ReportExportDataset.VendorSales && (!request.StoreId.HasValue || request.StoreId.Value == Guid.Empty))
         {
             return Error.Validation("Reporting.StoreIdRequired", "StoreId is required for vendor_sales exports.");
+        }
+
+        Result authResult = await ReportingExportAuthorizer
+            .AuthorizeAsync(
+                dataset,
+                request.StoreId,
+                request.ActorUserId,
+                request.IsAdmin,
+                request.IsFinance,
+                request.IsVendor,
+                vendorsApi,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (authResult.IsFailure)
+        {
+            return authResult.Error;
         }
 
         DateTimeOffset now = timeProvider.GetUtcNow();
