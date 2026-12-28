@@ -84,6 +84,10 @@ module "workloads" {
   postgres_fqdn               = module.postgres.fqdn
   redis_hostname              = module.redis.hostname
   redis_ssl_port              = module.redis.ssl_port
+  environment                 = var.environment
+  tenant_id                   = module.vault.key_vault.tenant_id
+  ingress_subnet_name         = module.network.subnet_names["ingress"]
+  custom_domain_name          = var.custom_domain_name
 }
 
 module "edge_cdn" {
@@ -94,6 +98,9 @@ module "edge_cdn" {
   bff_origin_host_name = var.bff_origin_host_name
   custom_domain_name   = var.custom_domain_name
   tags                 = local.tags
+  location             = azurerm_resource_group.prod.location
+
+  bff_private_link_service_id = var.bff_private_link_service_id
 }
 
 module "observability" {

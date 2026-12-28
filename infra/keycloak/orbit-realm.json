@@ -78,7 +78,7 @@
     "ES256",
     "RS256"
   ],
-  "webAuthnPolicyRpId": "localhost",
+  "webAuthnPolicyRpId": "${env.ORBIT_WEBAUTHN_RP_ID:localhost}",
   "webAuthnPolicyAttestationConveyancePreference": "none",
   "webAuthnPolicyAuthenticatorAttachment": "not specified",
   "webAuthnPolicyRequireResidentKey": "No",
@@ -90,7 +90,7 @@
     "ES256",
     "RS256"
   ],
-  "webAuthnPolicyPasswordlessRpId": "localhost",
+  "webAuthnPolicyPasswordlessRpId": "${env.ORBIT_WEBAUTHN_RP_ID:localhost}",
   "webAuthnPolicyPasswordlessAttestationConveyancePreference": "none",
   "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
   "webAuthnPolicyPasswordlessRequireResidentKey": "Yes",
@@ -103,41 +103,50 @@
   },
   "roles": {
     "realm": [
+      { "name": "mfa-required", "description": "Composite marker requiring MFA enrollment and challenge" },
       {
         "name": "Buyer",
         "description": "Marketplace buyer account"
       },
       {
         "name": "VendorOwner",
-        "description": "Store owner with payout and staff management privileges"
+        "description": "Store owner with payout and staff management privileges",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "VendorStaff",
-        "description": "Store staff member with catalog and fulfillment permissions"
+        "description": "Store staff member with catalog and fulfillment permissions",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "Admin",
-        "description": "Platform administrator"
+        "description": "Platform administrator",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "Support",
-        "description": "Customer support agent"
+        "description": "Customer support agent",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "SupportAgent",
-        "description": "Tier-1 customer support agent"
+        "description": "Tier-1 customer support agent",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "SeniorSupport",
-        "description": "Tier-2 senior support agent"
+        "description": "Tier-2 senior support agent",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "Moderator",
-        "description": "Content and review moderator"
+        "description": "Content and review moderator",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       },
       {
         "name": "Finance",
-        "description": "Finance officer for payouts and reconciliation"
+        "description": "Finance officer for payouts and reconciliation",
+        "composite": true, "composites": { "realm": ["mfa-required"] }
       }
     ]
   },
@@ -259,9 +268,13 @@
           "priority": 30,
           "userSetupAllowed": false,
           "authenticatorFlow": true
-        }
+        },
+        { "flowAlias": "orbit-privileged-mfa", "requirement": "CONDITIONAL", "priority": 40, "userSetupAllowed": false, "authenticatorFlow": true }
       ]
     },
+    { "alias": "orbit-privileged-mfa", "description": "Require MFA enrollment and challenge for privileged roles", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [{ "authenticator": "conditional-user-role", "authenticatorConfig": "orbit-privileged-mfa-role-config", "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false, "authenticatorFlow": false }, { "flowAlias": "orbit-privileged-mfa-enforce", "requirement": "REQUIRED", "priority": 20, "userSetupAllowed": false, "authenticatorFlow": true }] },
+    { "alias": "orbit-privileged-mfa-enforce", "description": "Challenge enrolled WebAuthn/OTP or force OTP enrollment", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [{ "authenticator": "webauthn-authenticator", "requirement": "ALTERNATIVE", "priority": 10, "userSetupAllowed": false, "authenticatorFlow": false }, { "flowAlias": "orbit-privileged-otp-required", "requirement": "ALTERNATIVE", "priority": 20, "userSetupAllowed": false, "authenticatorFlow": true }] },
+    { "alias": "orbit-privileged-otp-required", "description": "Force OTP challenge or CONFIGURE_TOTP enrollment", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [{ "authenticator": "auth-otp-form", "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false, "authenticatorFlow": false }] },
     {
       "alias": "orbit-enrolled-mfa",
       "description": "Require MFA at login when user has OTP or WebAuthn enrolled",
@@ -269,6 +282,7 @@
       "topLevel": false,
       "builtIn": false,
       "authenticationExecutions": [
+        { "authenticator": "conditional-user-role", "authenticatorConfig": "orbit-non-privileged-role-config", "requirement": "REQUIRED", "priority": 5, "userSetupAllowed": false, "authenticatorFlow": false },
         {
           "authenticator": "conditional-user-configured",
           "requirement": "REQUIRED",
@@ -354,7 +368,9 @@
         "loa-condition-level": "2",
         "loa-max-age": "300"
       }
-    }
+    },
+    { "alias": "orbit-privileged-mfa-role-config", "config": { "condUserRole": "mfa-required", "negate": "false" } },
+    { "alias": "orbit-non-privileged-role-config", "config": { "condUserRole": "mfa-required", "negate": "true" } }
   ],
   "clients": [
     {
@@ -373,26 +389,26 @@
       "fullScopeAllowed": true,
       "frontchannelLogout": false,
       "redirectUris": [
-        "http://localhost:5000/signin-oidc",
-        "https://localhost:5001/signin-oidc",
+        "${env.ORBIT_BFF_ORIGIN:http://localhost:5000}/signin-oidc",
+        "${env.ORBIT_BFF_ORIGIN_HTTPS:https://localhost:5001}/signin-oidc",
         "http://orbit-bff/signin-oidc",
         "https://orbit-bff/signin-oidc"
       ],
       "webOrigins": [
-        "http://localhost:5000",
-        "https://localhost:5001"
+        "${env.ORBIT_BFF_ORIGIN:http://localhost:5000}",
+        "${env.ORBIT_BFF_ORIGIN_HTTPS:https://localhost:5001}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "access.token.lifespan": "300",
         "acr.loa.map": "{\"1\":1,\"2\":2}",
         "default.acr.values": "1",
-        "backchannel.logout.url": "http://host.docker.internal:5000/bff/backchannel-logout",
+        "backchannel.logout.url": "${env.ORBIT_BFF_BACKCHANNEL_LOGOUT_URL:http://host.docker.internal:5000/bff/backchannel-logout}",
         "backchannel.logout.session.required": "true",
         "backchannel.logout.revoke.offline.tokens": "true",
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false",
-        "post.logout.redirect.uris": "http://localhost:5000/signout-callback-oidc##https://localhost:5001/signout-callback-oidc"
+        "post.logout.redirect.uris": "${env.ORBIT_BFF_POST_LOGOUT_REDIRECT_URIS:http://localhost:5000/signout-callback-oidc##https://localhost:5001/signout-callback-oidc}"
       },
       "protocolMappers": [
         {

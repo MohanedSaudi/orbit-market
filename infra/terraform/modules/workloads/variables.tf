@@ -41,3 +41,8 @@ variable "redis_hostname" {
 variable "redis_ssl_port" {
   type = number
 }
+
+variable "environment" { type = string }
+variable "tenant_id" { type = string }
+variable "ingress_subnet_name" { type = string }
+variable "custom_domain_name" { type = string }

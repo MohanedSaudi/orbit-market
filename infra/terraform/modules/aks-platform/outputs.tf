@@ -11,6 +11,8 @@ output "kube_config" {
   sensitive = true
 }
 
+output "acr" { value = azurerm_container_registry.this }
+
 output "acr_login_server" {
   value = azurerm_container_registry.this.login_server
 }

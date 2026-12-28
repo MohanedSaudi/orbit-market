@@ -23,6 +23,8 @@ export function parseArgs(argv) {
     resourceGroup: process.env.ORBIT_PG_RESOURCE_GROUP ?? '',
     sourceServer: process.env.ORBIT_PG_SOURCE_SERVER ?? '',
     restoredServer: process.env.ORBIT_PG_RESTORED_SERVER ?? '',
+    subnet: process.env.ORBIT_PG_SUBNET_ID ?? '', privateDnsZone: process.env.ORBIT_PG_PRIVATE_DNS_ZONE_ID ?? '',
+    restoredDbName: process.env.ORBIT_PG_RESTORED_DB ?? 'orbit_market', restoredDbUser: process.env.ORBIT_PG_RESTORED_USER ?? 'postgres',
     apiUrl: process.env.ORBIT_API_URL ?? '',
     workerUrl: process.env.ORBIT_WORKER_URL ?? '',
     bffUrl: process.env.ORBIT_BFF_URL ?? '',
@@ -60,6 +62,10 @@ export function parseArgs(argv) {
       case '--restored-server':
         opts.restoredServer = next();
         break;
+      case '--subnet': opts.subnet = next(); break;
+      case '--private-dns-zone': opts.privateDnsZone = next(); break;
+      case '--restored-db-name': opts.restoredDbName = next(); break;
+      case '--restored-db-user': opts.restoredDbUser = next(); break;
       case '--api-url':
         opts.apiUrl = next().replace(/\/+$/, '');
         break;
@@ -190,7 +196,7 @@ export function assertHealthPayload(statusCode, bodyText, endpointPath) {
   }
 }
 
-export function buildRestorePlan({ mode, resourceGroup, sourceServer, restoredServer, restoreTargetUtc }) {
+export function buildRestorePlan({ mode, resourceGroup, sourceServer, restoredServer, restoreTargetUtc, subnet = '', privateDnsZone = '' }) {
   const restoreIso = restoreTargetUtc.toISOString();
   if (mode === 'azure') {
     if (!resourceGroup || !sourceServer) {
@@ -212,6 +218,8 @@ export function buildRestorePlan({ mode, resourceGroup, sourceServer, restoredSe
         sourceServer,
         '--restore-time',
         restoreIso,
+        ...(subnet ? ['--subnet', subnet] : []),
+        ...(privateDnsZone ? ['--private-dns-zone', privateDnsZone] : []),
       ],
       restoredServer: targetName,
       restoreTimeUtc: restoreIso,
@@ -519,7 +527,20 @@ async function runLocalDockerDrill(opts) {
   }
 }
 
-async function runAzureDrill(opts) {
+export function verifyRestoredAzureServer(opts, plan, { runCmdFn = runCmd } = {}) {
+  const restoredHost = runCmdFn('az', ['postgres', 'flexible-server', 'show', '--resource-group', opts.resourceGroup, '--name', plan.restoredServer, '--query', 'fullyQualifiedDomainName', '-o', 'tsv']).trim();
+  if (!restoredHost || restoredHost === opts.sourceServer || restoredHost.startsWith(`${opts.sourceServer}.`) || !restoredHost.startsWith(plan.restoredServer)) {
+    throw new Error(`Invalid restored server host "${restoredHost}"; refusing live source/apiUrl-only verification.`);
+  }
+  const conn = `host=${restoredHost} port=5432 dbname=${opts.restoredDbName} user=${opts.restoredDbUser} sslmode=require`;
+  const inRecovery = runCmdFn('psql', [conn, '-v', 'ON_ERROR_STOP=1', '-tAc', 'SELECT pg_is_in_recovery();']);
+  if (inRecovery !== 'f') throw new Error(`Restored server ${restoredHost} is still in recovery (${inRecovery}).`);
+  const [debits, credits] = runCmdFn('psql', [conn, '-v', 'ON_ERROR_STOP=1', '-v', `currency=${opts.currency}`, '-tAc', "SELECT COALESCE(SUM(debit_minor),0) || ':' || COALESCE(SUM(credit_minor),0) FROM payments.ledger_lines WHERE currency = :'currency';"]).split(':').map(Number);
+  assertTrialBalancePayload({ currencyCode: opts.currency, totalDebitsMinorUnits: debits, totalCreditsMinorUnits: credits }, opts.currency);
+  return { passed: true, restoredHost, sqlTrialBalance: { currency: opts.currency, totalDebitsMinorUnits: debits, totalCreditsMinorUnits: credits } };
+}
+
+export async function runAzureDrill(opts) {
   const faultUtc = opts.faultTimeUtc ? new Date(opts.faultTimeUtc) : new Date();
   const restoreTargetUtc = opts.restoreTimeUtc
     ? new Date(opts.restoreTimeUtc)
@@ -531,6 +552,8 @@ async function runAzureDrill(opts) {
     sourceServer: opts.sourceServer,
     restoredServer: opts.restoredServer,
     restoreTargetUtc,
+    subnet: opts.subnet,
+    privateDnsZone: opts.privateDnsZone,
   });
 
   if (opts.dryRun) {
@@ -551,6 +574,8 @@ async function runAzureDrill(opts) {
       }),
     };
   }
+
+  if (!opts.confirmDestructiveDrill) throw new Error('Azure non-dry-run PITR drill requires --confirm-destructive-drill.');
 
   const restoreStartedUtc = new Date();
   runCmd(plan.command[0], plan.command.slice(1));
@@ -590,15 +615,19 @@ async function runAzureDrill(opts) {
     rpoMaxMinutes: opts.rpoMaxMinutes,
     rtoMaxMinutes: opts.rtoMaxMinutes,
   });
+  const restoredDbCheck = verifyRestoredAzureServer(opts, plan);
   const httpChecks = await runHttpSmokeChecks(opts);
 
   return {
     mode: 'azure',
     restoredServer: plan.restoredServer,
+    restoredHost: restoredDbCheck.restoredHost,
     restoreTargetUtc: restoreTargetUtc.toISOString(),
     faultUtc: faultUtc.toISOString(),
+    restoredDbCheck,
     httpChecks,
     ...sla,
+    passed: sla.passed && restoredDbCheck.passed,
   };
 }
 

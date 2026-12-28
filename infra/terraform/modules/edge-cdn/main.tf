@@ -40,6 +40,15 @@ resource "azurerm_cdn_frontdoor_origin" "bff" {
   https_port                     = 443
   priority                       = 1
   weight                         = 1000
+
+  dynamic "private_link" {
+    for_each = var.bff_private_link_service_id == null ? [] : [var.bff_private_link_service_id]
+    content {
+      location               = var.location
+      private_link_target_id = private_link.value
+      request_message        = "Orbit Front Door Private Link to internal BFF"
+    }
+  }
 }
 
 resource "azurerm_cdn_frontdoor_rule_set" "cairo_cache" {
@@ -119,7 +128,7 @@ resource "azurerm_cdn_frontdoor_firewall_policy" "this" {
       match_variable     = "RequestUri"
       operator           = "Contains"
       negation_condition = false
-      match_values       = ["/auth/", "/otp/", "/checkout/"]
+      match_values       = ["/api/v1/ordering/checkout", "/bff/login", "/bff/register", "/otp/"]
       transforms         = ["Lowercase"]
     }
   }

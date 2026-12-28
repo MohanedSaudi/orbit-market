@@ -34,6 +34,21 @@ locals {
       otel_service = "orbit-bff"
     }
   }
+  app_secret_envs = {
+    api    = { ConnectionStrings__orbit = "orbit-db-connection", ConnectionStrings__redis = "redis-connection", ConnectionStrings__rabbitmq = "rabbitmq-connection", ORBIT_ADMIN_API_CLIENT_SECRET = "orbit-admin-api-client-secret", Identity__Keycloak__AdminClientSecret = "orbit-admin-api-client-secret" }
+    worker = { ConnectionStrings__orbit = "orbit-db-connection", ConnectionStrings__orbit-jobs = "orbit-jobs-db-connection", ConnectionStrings__redis = "redis-connection", ConnectionStrings__rabbitmq = "rabbitmq-connection" }
+    bff    = { ConnectionStrings__redis = "redis-connection", ORBIT_BFF_CLIENT_SECRET = "orbit-bff-client-secret", Bff__Oidc__ClientSecret = "orbit-bff-client-secret" }
+  }
+  kv_secret_specs = {
+    "orbit-prod"      = { secret_name = "orbit-app-secrets", objects = [["orbit-db-connection", "orbit-db-connection"], ["orbit-jobs-db-connection", "orbit-jobs-db-connection"], ["redis-connection", "redis-connection"], ["rabbitmq-connection", "rabbitmq-connection"], ["orbit-bff-client-secret", "orbit-bff-client-secret"], ["orbit-admin-api-client-secret", "orbit-admin-api-client-secret"], ["ORBIT_BFF_CLIENT_SECRET", "orbit-bff-client-secret"], ["ORBIT_ADMIN_API_CLIENT_SECRET", "orbit-admin-api-client-secret"], ["KC_DB_PASSWORD", "keycloak-db-password"]] }
+    "orbit-messaging" = { secret_name = "orbit-rabbitmq-secrets", objects = [["RABBITMQ_ERLANG_COOKIE", "rabbitmq-erlang-cookie"], ["RABBITMQ_DEFAULT_PASS", "rabbitmq-default-pass"]] }
+  }
+}
+
+resource "kubernetes_manifest" "kv_secrets" {
+  for_each   = local.kv_secret_specs
+  manifest   = { apiVersion = "secrets-store.csi.x-k8s.io/v1", kind = "SecretProviderClass", metadata = { name = "orbit-kv-secrets", namespace = each.key }, spec = { provider = "azure", parameters = { usePodIdentity = "false", clientID = var.workload_identity_client_id, keyvaultName = var.key_vault_name, tenantId = var.tenant_id, objects = yamlencode({ array = [for o in distinct([for p in each.value.objects : p[1]]) : yamlencode({ objectName = o, objectType = "secret" })] }) }, secretObjects = [{ secretName = each.value.secret_name, type = "Opaque", data = [for p in each.value.objects : { objectName = p[1], key = p[0] }] }] } }
+  depends_on = [kubernetes_namespace_v1.prod, kubernetes_namespace_v1.messaging]
 }
 
 resource "kubernetes_namespace_v1" "prod" {
@@ -162,6 +177,23 @@ resource "kubernetes_deployment_v1" "apps" {
             name  = "KeyVault__Name"
             value = var.key_vault_name
           }
+          dynamic "env" {
+            for_each = local.app_secret_envs[each.key]
+            content {
+              name = env.key
+              value_from {
+                secret_key_ref {
+                  name = "orbit-app-secrets"
+                  key  = env.value
+                }
+              }
+            }
+          }
+          security_context {
+            run_as_non_root            = true
+            allow_privilege_escalation = false
+            capabilities { drop = ["ALL"] }
+          }
 
           resources {
             requests = {
@@ -220,6 +252,8 @@ resource "kubernetes_service_v1" "apps" {
   metadata {
     name      = "orbit-${each.key}"
     namespace = kubernetes_namespace_v1.prod.metadata[0].name
+
+    annotations = each.key == "bff" ? { "service.beta.kubernetes.io/azure-load-balancer-internal" = "true", "service.beta.kubernetes.io/azure-load-balancer-internal-subnet" = var.ingress_subnet_name, "service.beta.kubernetes.io/azure-pls-create" = "true", "service.beta.kubernetes.io/azure-pls-name" = "pls-orbit-bff-${var.environment}" } : {}
   }
 
   spec {
@@ -340,6 +374,7 @@ resource "kubernetes_deployment_v1" "keycloak" {
           port {
             container_port = 8080
           }
+          port { container_port = 9000 }
 
           env {
             name  = "KC_DB"
@@ -348,6 +383,40 @@ resource "kubernetes_deployment_v1" "keycloak" {
           env {
             name  = "KC_DB_URL"
             value = "jdbc:postgresql://${var.postgres_fqdn}:5432/keycloak?sslmode=require"
+          }
+          dynamic "env" {
+            for_each = { KC_HEALTH_ENABLED = "true", ORBIT_WEBAUTHN_RP_ID = var.custom_domain_name, ORBIT_BFF_ORIGIN = "https://${var.custom_domain_name}", ORBIT_BFF_ORIGIN_HTTPS = "https://${var.custom_domain_name}", ORBIT_BFF_BACKCHANNEL_LOGOUT_URL = "http://orbit-bff.${kubernetes_namespace_v1.prod.metadata[0].name}.svc.cluster.local/bff/backchannel-logout", ORBIT_BFF_POST_LOGOUT_REDIRECT_URIS = "https://${var.custom_domain_name}/signout-callback-oidc" }
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+          env_from {
+            secret_ref { name = "orbit-app-secrets" }
+          }
+          resources {
+            requests = { cpu = "500m", memory = "1Gi" }
+            limits   = { cpu = "2000m", memory = "2Gi" }
+          }
+          security_context {
+            run_as_non_root            = true
+            run_as_user                = 1000
+            allow_privilege_escalation = false
+            capabilities { drop = ["ALL"] }
+          }
+          readiness_probe {
+            http_get {
+              path = "/health/ready"
+              port = 9000
+            }
+            initial_delay_seconds = 20
+          }
+          liveness_probe {
+            http_get {
+              path = "/health/live"
+              port = 9000
+            }
+            initial_delay_seconds = 30
           }
 
           volume_mount {
@@ -497,6 +566,7 @@ resource "kubernetes_stateful_set_v1" "rabbitmq" {
 
       spec {
         service_account_name = kubernetes_service_account_v1.rabbitmq.metadata[0].name
+        security_context { fs_group = 999 }
 
         node_selector = {
           "orbit.market/pool" = "messaging"
@@ -548,6 +618,27 @@ resource "kubernetes_stateful_set_v1" "rabbitmq" {
           env {
             name  = "RABBITMQ_NODENAME"
             value = "rabbit@$(MY_POD_NAME).rabbitmq-headless.${kubernetes_namespace_v1.messaging.metadata[0].name}.svc.cluster.local"
+          }
+          env_from {
+            secret_ref { name = "orbit-rabbitmq-secrets" }
+          }
+          resources {
+            requests = { cpu = "500m", memory = "1Gi" }
+            limits   = { cpu = "2000m", memory = "2Gi" }
+          }
+          security_context {
+            run_as_non_root            = true
+            run_as_user                = 999
+            allow_privilege_escalation = false
+            capabilities { drop = ["ALL"] }
+          }
+          readiness_probe {
+            exec { command = ["rabbitmq-diagnostics", "-q", "check_running"] }
+            initial_delay_seconds = 20
+          }
+          liveness_probe {
+            exec { command = ["rabbitmq-diagnostics", "-q", "ping"] }
+            initial_delay_seconds = 30
           }
 
           volume_mount {

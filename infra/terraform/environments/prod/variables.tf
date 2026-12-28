@@ -64,6 +64,11 @@ variable "bff_origin_host_name" {
   default = "origin.orbitmarket.example"
 }
 
+variable "bff_private_link_service_id" {
+  type    = string
+  default = null
+}
+
 variable "log_analytics_workspace_sku" {
   type    = string
   default = "PerGB2018"

@@ -215,7 +215,7 @@ public sealed class OrbitWorkerWiringTests
         JsonElement[] clients = [.. root.GetProperty("clients").EnumerateArray()];
         JsonElement bffClient = clients.Single(static c => c.GetProperty("clientId").GetString() == "orbit-bff");
         Assert.Equal(
-            "http://host.docker.internal:5000/bff/backchannel-logout",
+            "${env.ORBIT_BFF_BACKCHANNEL_LOGOUT_URL:http://host.docker.internal:5000/bff/backchannel-logout}",
             bffClient.GetProperty("attributes").GetProperty("backchannel.logout.url").GetString());
 
         JsonElement[] mappers = [.. bffClient.GetProperty("protocolMappers").EnumerateArray()];
