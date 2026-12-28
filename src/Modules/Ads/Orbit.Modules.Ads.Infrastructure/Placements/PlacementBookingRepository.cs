@@ -10,6 +10,21 @@ internal sealed class PlacementBookingRepository(AdsDbContext dbContext) : IPlac
     public Task<PlacementSlot?> GetSlotByIdAsync(PlacementSlotId slotId, CancellationToken cancellationToken) =>
         dbContext.PlacementSlots.FirstOrDefaultAsync(s => s.Id == slotId, cancellationToken);
 
+    public async Task<PlacementSlot?> GetSlotByIdForUpdateAsync(
+        PlacementSlotId slotId,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.Database
+            .ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM ads.placement_slots WHERE id = {slotId.Value} FOR UPDATE",
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return await dbContext.PlacementSlots
+            .FirstOrDefaultAsync(s => s.Id == slotId, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task<PlacementSlot?> GetSlotByCodeAsync(string code, CancellationToken cancellationToken)
     {
         string normalized = (code ?? string.Empty).Trim().ToLowerInvariant();

@@ -39,6 +39,9 @@ internal sealed class InMemoryPlacementBookingRepository : IPlacementBookingRepo
     public Task<PlacementSlot?> GetSlotByIdAsync(PlacementSlotId slotId, CancellationToken cancellationToken) =>
         Task.FromResult(_slots.FirstOrDefault(s => s.Id == slotId));
 
+    public Task<PlacementSlot?> GetSlotByIdForUpdateAsync(PlacementSlotId slotId, CancellationToken cancellationToken) =>
+        GetSlotByIdAsync(slotId, cancellationToken);
+
     public Task<PlacementSlot?> GetSlotByCodeAsync(string code, CancellationToken cancellationToken) =>
         Task.FromResult(_slots.FirstOrDefault(s => string.Equals(s.Code, code, StringComparison.OrdinalIgnoreCase)));
 

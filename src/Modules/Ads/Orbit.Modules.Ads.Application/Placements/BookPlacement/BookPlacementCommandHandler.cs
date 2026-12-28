@@ -44,7 +44,7 @@ internal sealed class BookPlacementCommandHandler(
 
         PlacementSlotId slotId = PlacementSlotId.From(request.SlotId);
         PlacementSlot? slot = await bookingRepository
-            .GetSlotByIdAsync(slotId, cancellationToken)
+            .GetSlotByIdForUpdateAsync(slotId, cancellationToken)
             .ConfigureAwait(false);
         if (slot is null)
         {
