@@ -177,12 +177,26 @@ public sealed class OrderToEscrowEndToEndFixture : IAsyncLifetime
         Clock.SetUtcNow(BaseUtcNow);
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         List<(string Schema, string Table)> tables = [.. await conn.QueryAsync<(string, string)>(new CommandDefinition(
-            "SELECT schemaname, tablename FROM pg_tables WHERE schemaname = ANY(@Schemas) AND tablename <> '__ef_migrations_history';",
+            "SELECT schemaname, tablename FROM pg_tables WHERE schemaname = ANY(@Schemas) AND tablename <> '__ef_migrations_history' ORDER BY schemaname, tablename;",
             new { Schemas = OutboxModules }, cancellationToken: ct)).ConfigureAwait(false)];
-        if (tables.Count > 0)
+        if (tables.Count == 0)
         {
-            string sql = "TRUNCATE TABLE " + string.Join(", ", tables.Select(t => $"\"{t.Schema}\".\"{t.Table}\"")) + " RESTART IDENTITY CASCADE;";
-            await conn.ExecuteAsync(new CommandDefinition(sql, cancellationToken: ct)).ConfigureAwait(false);
+            return;
+        }
+
+        string sql = "TRUNCATE TABLE " + string.Join(", ", tables.Select(t => $"\"{t.Schema}\".\"{t.Table}\"")) + " RESTART IDENTITY CASCADE;";
+        const int maxAttempts = 5;
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await conn.ExecuteAsync(new CommandDefinition(sql, cancellationToken: ct)).ConfigureAwait(false);
+                return;
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.DeadlockDetected && attempt < maxAttempts)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100 * attempt), ct).ConfigureAwait(false);
+            }
         }
     }
 

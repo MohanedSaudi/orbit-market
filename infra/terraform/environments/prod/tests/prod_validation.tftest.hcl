@@ -117,4 +117,20 @@ run "verify_zero_downtime_and_data_ha_policies" {
     condition     = length(module.observability.slo_rule_group.rule) >= 4
     error_message = "Observability must define multi-window SLO burn-rate and latency alert rules."
   }
+
+  # 8. ORB-134 prod hardening assertions
+  assert {
+    condition = alltrue([
+      contains(keys(module.workloads.secret_provider_classes), "orbit-prod"), contains(keys(module.workloads.secret_provider_classes), "orbit-messaging"),
+      alltrue([for k in ["ConnectionStrings__orbit", "ConnectionStrings__redis", "ConnectionStrings__rabbitmq", "ORBIT_ADMIN_API_CLIENT_SECRET"] : contains([for e in module.workloads.app_deployments["api"].spec[0].template[0].spec[0].container[0].env : e.name], k)]),
+      contains([for e in module.workloads.app_deployments["worker"].spec[0].template[0].spec[0].container[0].env : e.name], "ConnectionStrings__orbit-jobs"), contains([for e in module.workloads.app_deployments["bff"].spec[0].template[0].spec[0].container[0].env : e.name], "ORBIT_BFF_CLIENT_SECRET"),
+      module.workloads.keycloak_deployment.spec[0].template[0].spec[0].container[0].security_context[0].run_as_non_root == true, module.workloads.rabbitmq_statefulset.spec[0].template[0].spec[0].container[0].security_context[0].run_as_non_root == true,
+      length(module.workloads.keycloak_deployment.spec[0].template[0].spec[0].container[0].readiness_probe) == 1, length(module.workloads.rabbitmq_statefulset.spec[0].template[0].spec[0].container[0].readiness_probe) == 1,
+      module.workloads.bff_service.metadata[0].annotations["service.beta.kubernetes.io/azure-load-balancer-internal"] == "true", module.network.subnets["private_endpoints"].private_endpoint_network_policies == "Enabled",
+      module.aks_platform.acr.public_network_access_enabled == false, module.observability.grafana.public_network_access_enabled == false, module.redis.cache.replicas_per_primary == 2, module.redis.cache.redis_configuration[0].rdb_backup_enabled == true,
+      alltrue([for p in ["/api/v1/ordering/checkout", "/bff/login"] : contains(module.edge_cdn.waf_policy.custom_rule[0].match_condition[0].match_values, p) && anytrue([for r in module.observability.slo_rule_group.rule : strcontains(r.expression, p)])]),
+      alltrue([for s in ["mfa-required", "$${env.ORBIT_WEBAUTHN_RP_ID", "$${env.ORBIT_BFF_BACKCHANNEL_LOGOUT_URL"] : strcontains(module.workloads.keycloak_realm_config_map.data["orbit-realm.json"], s)]),
+    ])
+    error_message = "ORB-134 prod hardening assertions failed."
+  }
 }
