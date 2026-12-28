@@ -64,7 +64,7 @@ jobs:
       - name: Fast and architecture tests
         run: |
           dotnet test --filter "Category!=Integration" --no-build -c Release \
-            --ignore-exit-code 8 \
+            --minimum-expected-tests 1 \
             --results-directory TestResults/fast \
             --report-xunit-trx
 
@@ -151,10 +151,14 @@ jobs:
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
         run: |
-          dotnet test --filter "Category=Integration" --no-build -c Release \
-            --ignore-exit-code 8 \
-            --results-directory TestResults/integration \
-            --report-xunit-trx
+          set -euo pipefail
+          mapfile -t projects < <(grep -rlE 'Trait\("Category",\s*"Integration"\)' tests --include='*.cs' \
+            | xargs -r -n1 dirname | xargs -r -I{} bash -c 'd="{}"; while [ "$d" != "tests" ] && [ "$d" != "." ]; do f=("$d"/*.csproj); [ -e "${f[0]}" ] && echo "${f[0]}" && break; d=$(dirname "$d"); done' | sort -u)
+          [ "${#projects[@]}" -gt 0 ] || { echo "::error::No integration test projects found."; exit 1; }
+          for proj in "${projects[@]}"; do
+            dotnet test --project "${proj}" --filter "Category=Integration" --no-build -c Release \
+              --minimum-expected-tests 1 --results-directory TestResults/integration --report-xunit-trx
+          done
 
       - name: Upload integration test results
         if: always()

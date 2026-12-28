@@ -1,9 +1,8 @@
-# Orbit starter pack
+# Orbit Market
 
-Unzip into the root of your repository (it creates AGENTS.md, .agents/, docs/).
+Modular monolith marketplace on **.NET 10 LTS** (Minimal APIs, EF Core writes, Dapper reads, PostgreSQL 18, RabbitMQ, Redis, Hangfire, Keycloak, Aspire) and **Angular Nx** (`web/orbit-web`: storefront, vendor-portal, admin-portal, Arabic RTL + English).
 
-1. Open docs/prompts/01-gemini-planning-prompt.md and paste the prompt into Gemini (in Antigravity or the web app). Answer its questions, let it write docs/plans/gemini/.
-2. Run docs/prompts/02-compare-plans-prompt.md to compare it with docs/plans/claude-sprint-plan.md and produce docs/plans/reconciled-plan.md.
-3. Decide the open conflicts yourself, then freeze the plan.
-4. Implement task by task: docs/prompts/03-implementer-prompt-and-task-card.md with a cheap model, strong model only where the card says so.
-Keep AGENTS.md short and put the rules that matter into architecture tests.
+- Build & format: `dotnet restore --locked-mode && dotnet format --verify-no-changes && dotnet build -warnaserror`
+- Tests & local gate: `dotnet test --filter "Category!=Integration" --minimum-expected-tests 1` | `node scripts/verify-pr.mjs`
+- Frontend: `pnpm --dir web/orbit-web nx affected -t lint test build`
+- Docs: `AGENTS.md` | `docs/spec/README.md` | `docs/spec/07-decisions.md` | `docs/adr/`

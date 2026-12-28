@@ -1,4 +1,5 @@
 using System.CodeDom.Compiler;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 using ArchUnitNET.Domain;
@@ -6,6 +7,9 @@ using ArchUnitNET.Domain.Extensions;
 using ArchUnitNET.Fluent;
 
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
+
+using Assembly = System.Reflection.Assembly;
+using Type = System.Type;
 
 namespace Orbit.ArchitectureTests;
 
@@ -71,6 +75,37 @@ public sealed class NamingConventionTests(ArchitectureFixture fixture)
 
         fixture.CheckRule(rule);
     }
+
+    [Fact]
+    public void AllSourceProjects_ShouldBeLoadedIntoArchitecture()
+    {
+        Assert.NotEmpty(fixture.SourceProjects);
+        Assert.Equal(fixture.SourceProjects.Count, fixture.ProductionAssemblies.Count);
+        SourceProject unbuilt = new("Orbit.Modules.Unbuilt.Domain", "Unbuilt.csproj", "Unbuilt.csproj", [], []);
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => ArchitectureFixture.LoadProductionAssemblies([unbuilt], "Debug", (_, _) => null));
+        Assert.Contains("Orbit.Modules.Unbuilt.Domain", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ModuleLayerClasses_ShouldBeInternal()
+    {
+        // Minimal Infrastructure allowlist: DI (*Module), consumers (*Consumers), Hangfire (*Job, *JobResult), IOptions (*Options).
+        string[] allowedInfra = ["Module", "Consumers", "Job", "JobResult", "Options"];
+        Assert.Empty(
+            from a in fixture.ProductionAssemblies
+            let name = a.GetName().Name
+            where name is not null && ArchitectureFixture.TryParseModule(name, out _, out string? layer) && layer is "Domain" or "Application" or "Infrastructure"
+            from t in ArchitectureFixture.GetLoadableTypes(a)
+            where t.IsClass && t.IsPublic && !IsGeneratedOrEfDesignType(t)
+                  && !(name.EndsWith(".Infrastructure", StringComparison.Ordinal) && allowedInfra.Any(s => t.Name.EndsWith(s, StringComparison.Ordinal)))
+            select $"{name}: {t.FullName} must be internal");
+    }
+
+    private static bool IsGeneratedOrEfDesignType(Type t) =>
+        t.Name.Contains('<', StringComparison.Ordinal) || t.IsDefined(typeof(CompilerGeneratedAttribute), false) || t.IsDefined(typeof(GeneratedCodeAttribute), false)
+        || t.Namespace?.Contains(".Migrations", StringComparison.Ordinal) == true
+        || t.BaseType?.FullName is "Microsoft.EntityFrameworkCore.Migrations.Migration" or "Microsoft.EntityFrameworkCore.Infrastructure.ModelSnapshot"
+        || t.GetInterfaces().Any(i => i.IsGenericType && string.Equals(i.GetGenericTypeDefinition().FullName, "Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory`1", StringComparison.Ordinal));
 
     private static bool IsClosedHierarchyBase(Class type, HashSet<string> baseTypesWithSameAssemblySubtypes)
     {
