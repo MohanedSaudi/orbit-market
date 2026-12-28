@@ -24,6 +24,12 @@ internal sealed class UserSessionRepository(IdentityDbContext dbContext) : IUser
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<UserSession>> GetAllByUserIdAsync(UserId userId, CancellationToken cancellationToken) =>
+        await dbContext.UserSessions
+            .Where(x => x.UserId == userId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task AddAsync(UserSession session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);

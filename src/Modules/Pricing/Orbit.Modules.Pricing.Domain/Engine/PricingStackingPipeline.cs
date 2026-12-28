@@ -38,7 +38,7 @@ internal static class PricingStackingPipeline
         List<MutableApplied> appliedGoods = [];
         List<CouponLineExclusion> exclusions = [];
 
-        PricingContext baseContext = BuildContext(lines, null, shippingByStore, currency, evaluatedAt, request, guardrails.BlockedCategoryIds, useExactNetAsUnit: false);
+        PricingContext baseContext = BuildContext(lines, null, shippingByStore, currency, evaluatedAt, request, guardrails.BlockedCategoryIds);
 
         Result itemResult = ApplyItemPromotions(promotions, baseContext, bySku, lineDiscounts, couponBlocked, appliedGoods);
         if (itemResult.IsFailure)
@@ -179,7 +179,7 @@ internal static class PricingStackingPipeline
         IReadOnlySet<Guid>? blockedCategories, Dictionary<SkuId, ResolvedCartLine> bySku,
         HashSet<SkuId> couponBlocked, List<MutableApplied> appliedGoods)
     {
-        PricingContext context = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories, useExactNetAsUnit: false);
+        PricingContext context = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories);
         Dictionary<Guid, (PromotionCandidate Promo, DiscountOutcome Outcome)> bestByStore = [];
         List<PromotionCandidate> stackables = [];
 
@@ -231,7 +231,7 @@ internal static class PricingStackingPipeline
 
         foreach (PromotionCandidate promo in OrderDeterministic(stackables))
         {
-            PricingContext currentContext = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories, useExactNetAsUnit: false);
+            PricingContext currentContext = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories);
             if (promo.Specification is not null && !promo.Specification.IsSatisfiedBy(currentContext))
             {
                 continue;
@@ -273,7 +273,7 @@ internal static class PricingStackingPipeline
 
         if (coupon.Specification is not null)
         {
-            PricingContext specContext = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories, useExactNetAsUnit: true);
+            PricingContext specContext = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, blockedCategories);
             Result specResult = coupon.Specification.Evaluate(specContext);
             if (specResult.IsFailure)
             {
@@ -442,7 +442,7 @@ internal static class PricingStackingPipeline
         Currency currency, DateTimeOffset evaluatedAt, PricingPromotionsRequest request,
         Dictionary<Guid, long> shippingDiscounts, List<AppliedDiscount> finalized)
     {
-        PricingContext context = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, null, useExactNetAsUnit: true);
+        PricingContext context = BuildContext(lines, lineDiscounts, shippingByStore, currency, evaluatedAt, request, null);
         Dictionary<Guid, (PromotionCandidate Promo, long Amount)> bestByStore = [];
         List<PromotionCandidate> stackables = [];
 
@@ -556,7 +556,7 @@ internal static class PricingStackingPipeline
     private static PricingContext BuildContext(
         IReadOnlyList<ResolvedCartLine> lines, Dictionary<SkuId, long>? lineDiscounts,
         IReadOnlyDictionary<Guid, Money> shippingByStore, Currency currency, DateTimeOffset evaluatedAt,
-        PricingPromotionsRequest request, IReadOnlySet<Guid>? blockedCategories, bool useExactNetAsUnit)
+        PricingPromotionsRequest request, IReadOnlySet<Guid>? blockedCategories)
     {
         List<PricingLine> pricingLines = new(lines.Count);
         foreach (ResolvedCartLine line in lines)
@@ -573,15 +573,16 @@ internal static class PricingStackingPipeline
             }
 
             long remaining = Math.Max(0L, line.GrossAmount.MinorUnits - lineDiscounts[line.SkuId]);
-            if (useExactNetAsUnit)
-            {
-                pricingLines.Add(new PricingLine(line.SkuId, line.StoreId, line.CategoryId, Quantity.CreatePositive(1).Value, Money.FromMinorUnits(remaining, currency).Value, line.IsFlashSale));
-            }
-            else
-            {
-                long effectiveUnit = remaining / line.Quantity.Value;
-                pricingLines.Add(new PricingLine(line.SkuId, line.StoreId, line.CategoryId, line.Quantity, Money.FromMinorUnits(effectiveUnit, currency).Value, line.IsFlashSale));
-            }
+            long effectiveUnit = remaining / line.Quantity.Value;
+            Money exactLineAmount = Money.FromMinorUnits(remaining, currency).Value;
+            pricingLines.Add(new PricingLine(
+                line.SkuId,
+                line.StoreId,
+                line.CategoryId,
+                line.Quantity,
+                Money.FromMinorUnits(effectiveUnit, currency).Value,
+                line.IsFlashSale,
+                exactLineAmount));
         }
 
         return new PricingContext(evaluatedAt, currency, pricingLines, request.IsFirstOrder, request.BuyerSegments, shippingByStore);

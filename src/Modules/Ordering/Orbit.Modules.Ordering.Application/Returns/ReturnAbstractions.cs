@@ -85,6 +85,9 @@ internal static partial class ReturnUseCaseErrors
     public static readonly Error ReturnActionDenied =
         Error.Forbidden("Ordering.ReturnActionDenied", "Caller is not an active member of the return request's store.");
 
+    public static readonly Error ReturnNotReceived =
+        Error.Conflict("Ordering.ReturnNotReceived", "Return cannot be completed before the return shipment has been received.");
+
     public static readonly Error InvalidStatusFilter =
         Error.Validation(
             "Ordering.InvalidReturnStatusFilter",

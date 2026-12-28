@@ -196,6 +196,9 @@ public sealed class OnOrderConfirmedHandlerTests
         public Task<PendingShipment?> GetBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken) =>
             Task.FromResult(Items.FirstOrDefault(item => item.SubOrderId == subOrderId));
 
+        public Task<IReadOnlyList<PendingShipment>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PendingShipment>>([.. Items.Where(item => item.BuyerId == buyerId)]);
+
         public Task AddAsync(PendingShipment pendingShipment, CancellationToken cancellationToken)
         {
             Items.Add(pendingShipment);

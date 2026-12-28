@@ -410,6 +410,14 @@ public sealed class CatalogReadCopyConsumersTests
                 state.CategoryId,
                 state.StockAggregateVersion));
         }
+
+        public Task<ListingReadCopyUpdateResult> ApplyReviewPublishedAsync(
+            Guid productId,
+            Guid storeId,
+            Guid reviewId,
+            int rating,
+            CancellationToken cancellationToken)
+            => Task.FromResult(new ListingReadCopyUpdateResult(ListingReadCopyUpdateStatus.Updated, productId, storeId, null, 1));
     }
 
     private sealed class RecordingListingCacheInvalidator : IListingCacheInvalidator

@@ -30,4 +30,11 @@ internal interface IListingReadCopyRepository
         int availableAfter,
         long aggregateVersion,
         CancellationToken cancellationToken);
+
+    Task<ListingReadCopyUpdateResult> ApplyReviewPublishedAsync(
+        Guid productId,
+        Guid storeId,
+        Guid reviewId,
+        int rating,
+        CancellationToken cancellationToken);
 }

@@ -11,6 +11,12 @@ internal sealed class PendingShipmentRepository(FulfillmentDbContext dbContext) 
         dbContext.PendingShipments
             .SingleOrDefaultAsync(p => p.SubOrderId == subOrderId, cancellationToken);
 
+    public async Task<IReadOnlyList<PendingShipment>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
+        await dbContext.PendingShipments
+            .Where(p => p.BuyerId == buyerId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(PendingShipment pendingShipment, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pendingShipment);

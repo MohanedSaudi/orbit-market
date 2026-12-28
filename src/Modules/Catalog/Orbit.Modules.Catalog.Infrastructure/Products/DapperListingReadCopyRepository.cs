@@ -53,6 +53,18 @@ internal sealed class DapperListingReadCopyRepository(
         WHERE id = @SkuId;
         """;
 
+    private const string UpdateProductRatingSql = """
+        UPDATE "catalog".products
+        SET rating_average = ROUND(((rating_average * rating_count) + @Rating)::numeric / (rating_count + 1), 2),
+            rating_count = rating_count + 1
+        WHERE id = @ProductId
+          AND store_id = @StoreId
+        RETURNING id AS ProductId,
+                  store_id AS StoreId,
+                  category_id AS CategoryId,
+                  rating_count AS StockAggregateVersion;
+        """;
+
     public async Task<ListingReadCopyUpdateResult> ApplyPriceChangeAsync(
         Guid skuId,
         Guid storeId,
@@ -164,6 +176,24 @@ internal sealed class DapperListingReadCopyRepository(
             row.StoreId,
             row.CategoryId,
             persistedVersion);
+    }
+
+    public async Task<ListingReadCopyUpdateResult> ApplyReviewPublishedAsync(
+        Guid productId,
+        Guid storeId,
+        Guid reviewId,
+        int rating,
+        CancellationToken cancellationToken)
+    {
+        _ = reviewId;
+        SkuContextRow? row = await QuerySingleOrDefaultAsync<SkuContextRow>(
+            UpdateProductRatingSql,
+            new { ProductId = productId, StoreId = storeId, Rating = rating },
+            cancellationToken).ConfigureAwait(false);
+
+        return row is null
+            ? new ListingReadCopyUpdateResult(ListingReadCopyUpdateStatus.NotFound, null, null, null, 0)
+            : new ListingReadCopyUpdateResult(ListingReadCopyUpdateStatus.Updated, row.ProductId, row.StoreId, row.CategoryId, row.StockAggregateVersion);
     }
 
     private async Task<T?> QuerySingleOrDefaultAsync<T>(

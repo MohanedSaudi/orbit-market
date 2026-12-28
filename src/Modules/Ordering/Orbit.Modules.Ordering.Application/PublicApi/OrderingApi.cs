@@ -66,12 +66,22 @@ internal sealed class OrderingApi(ISubOrderRepository subOrderRepository) : IOrd
             ]);
     }
 
-    public Task<bool> HasBuyerDeliveredSkuAsync(
+    public async Task<bool> HasBuyerDeliveredSkuAsync(
         Guid buyerId,
         Guid skuId,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(buyerId != Guid.Empty && skuId != Guid.Empty && false);
+        if (buyerId == Guid.Empty || skuId == Guid.Empty)
+        {
+            return false;
+        }
+
+        IReadOnlyList<SubOrder> subOrders = await subOrderRepository
+            .GetByBuyerIdAsync(buyerId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return subOrders.Any(so =>
+            so.Status is SubOrderStatus.Delivered or SubOrderStatus.Completed
+            && so.Lines.Any(line => line.SkuId == skuId && !line.IsCancelled));
     }
 }

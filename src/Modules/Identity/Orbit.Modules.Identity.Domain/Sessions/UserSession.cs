@@ -207,6 +207,12 @@ internal sealed class UserSession : AggregateRoot<UserSessionId>
         return Result.Success();
     }
 
+    public void ScrubPii()
+    {
+        DeviceInfo = null;
+        IpAddress = null;
+    }
+
     private void RevokeInternal(string reason, DateTimeOffset now, TimeProvider timeProvider)
     {
         Status = SessionStatus.Revoked;

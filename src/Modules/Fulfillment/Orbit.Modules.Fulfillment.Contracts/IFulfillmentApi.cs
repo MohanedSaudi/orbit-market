@@ -8,6 +8,10 @@ public interface IFulfillmentApi
         Guid subOrderId,
         CancellationToken cancellationToken);
 
+    Task<ShipmentDto?> GetReturnShipmentBySubOrderIdAsync(
+        Guid subOrderId,
+        CancellationToken cancellationToken);
+
     Task<PendingShipmentDto?> GetPendingShipmentBySubOrderIdAsync(
         Guid subOrderId,
         CancellationToken cancellationToken);

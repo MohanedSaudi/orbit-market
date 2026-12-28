@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Fulfillment.Contracts;
+using Orbit.Modules.Fulfillment.Contracts.Dtos;
 using Orbit.Modules.Identity.Contracts;
 using Orbit.Modules.Identity.Contracts.Dtos;
 using Orbit.Modules.Inventory.Contracts;
@@ -22,6 +24,26 @@ using Orbit.Modules.Vendors.Contracts.Dtos;
 using Testcontainers.PostgreSql;
 
 namespace Orbit.Modules.Ordering.IntegrationTests.Fixtures;
+
+public sealed class ControllableFulfillmentApi : IFulfillmentApi
+{
+    private readonly Dictionary<Guid, ShipmentDto> _returnShipments = [];
+
+    public void Reset() => _returnShipments.Clear();
+
+    public void MarkReturnReceived(Guid subOrderId, Guid storeId, DateTimeOffset now) =>
+        _returnShipments[subOrderId] = new ShipmentDto(
+            Guid.CreateVersion7(), subOrderId, storeId, "Return", "ReturnReceived", "BOSTA", "RET-INT-1", now, null, []);
+
+    public Task<ShipmentDto?> GetShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+        => Task.FromResult<ShipmentDto?>(null);
+
+    public Task<ShipmentDto?> GetReturnShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+        => Task.FromResult(_returnShipments.TryGetValue(subOrderId, out ShipmentDto? dto) ? dto : null);
+
+    public Task<PendingShipmentDto?> GetPendingShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+        => Task.FromResult<PendingShipmentDto?>(null);
+}
 
 [CollectionDefinition(Name)]
 public sealed class OrderingIntegrationSuite : ICollectionFixture<OrderingIntegrationFixture>
@@ -357,6 +379,8 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
 
     public ControllableVendorsApi VendorsApi { get; } = new();
 
+    public ControllableFulfillmentApi FulfillmentApi { get; } = new();
+
     public string ConnectionString { get; private set; } = string.Empty;
 
     public IServiceProvider Services => _serviceProvider!;
@@ -382,6 +406,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         services.AddSingleton<IInventoryApi>(InventoryApi);
         services.AddSingleton<IPaymentsApi>(PaymentsApi);
         services.AddSingleton<IVendorsApi>(VendorsApi);
+        services.AddSingleton<IFulfillmentApi>(FulfillmentApi);
         services.AddOrbitPersistence();
         services.AddOrderingModule(cs);
         services.AddOrderingConsumers();
@@ -418,6 +443,7 @@ public sealed class OrderingIntegrationFixture : IAsyncLifetime
         InventoryApi.Reset();
         PaymentsApi.Reset();
         VendorsApi.Reset();
+        FulfillmentApi.Reset();
         await using NpgsqlConnection conn = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(false);
         await conn.ExecuteAsync(new CommandDefinition(
             "TRUNCATE TABLE ordering.cart_items, ordering.carts, ordering.return_requests, ordering.order_lines, ordering.sub_orders, ordering.order_groups, ordering.vendor_store_statuses, ordering.outbox_messages, ordering.inbox_messages, ordering.idempotency_records;",

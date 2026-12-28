@@ -9,6 +9,7 @@ using Orbit.Modules.Reviews.Contracts.IntegrationEvents;
 namespace Orbit.Modules.Catalog.Application.IntegrationEventHandlers;
 
 internal sealed class OnReviewPublishedHandler(
+    IListingReadCopyRepository readCopyRepository,
     IListingCacheInvalidator cacheInvalidator,
     ILogger<OnReviewPublishedHandler> logger,
     IConsumerPostCommitScheduler? postCommitScheduler = null) : IIntegrationEventHandler<ReviewPublishedIntegrationEvent>
@@ -38,13 +39,27 @@ internal sealed class OnReviewPublishedHandler(
                 "ReviewPublished event has empty identifiers or out-of-range Rating (1..5).");
         }
 
+        ListingReadCopyUpdateResult update = await readCopyRepository
+            .ApplyReviewPublishedAsync(message.ProductId, message.StoreId, message.ReviewId, message.Rating, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (update.Status == ListingReadCopyUpdateStatus.NotFound)
+        {
+            ListingReadCopyTelemetry.ReadCopyConsumerEvents.Add(
+                1,
+                new KeyValuePair<string, object?>("event_type", EventType),
+                new KeyValuePair<string, object?>("outcome", "not_found"));
+            ListingReadCopyTelemetry.ReadCopyEventProcessed(logger, EventType, context.EventId, message.ReviewId, null, "not_found");
+            return;
+        }
+
         await ListingCacheInvalidationHelper
             .ScheduleOrInvalidateAsync(
                 cacheInvalidator,
                 postCommitScheduler,
-                message.ProductId,
-                message.StoreId,
-                categoryId: null,
+                update.ProductId ?? message.ProductId,
+                update.StoreId ?? message.StoreId,
+                update.CategoryId,
                 cancellationToken)
             .ConfigureAwait(false);
 

@@ -14,6 +14,8 @@ using Microsoft.Extensions.Options;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
+using Orbit.Modules.Fulfillment.Contracts;
+using Orbit.Modules.Fulfillment.Contracts.Dtos;
 using Orbit.Modules.Ordering.Application.Abstractions;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Application.Returns;
@@ -113,7 +115,8 @@ public sealed class ReturnHandlersAndEndpointsTests
         Assert.Equal("Approved", approvedBody.Status);
         Assert.Single(saved.DomainEvents, e => e is ReturnApprovedDomainEvent);
 
-        // 6. Vendor store member completes return -> 200 OK, SubOrder -> Returned, ReturnCompleted raised once
+        // 6. Vendor store member completes return after ReturnReceived -> 200 OK, SubOrder -> Returned, ReturnCompleted raised once
+        host.FulfillmentApi.MarkReturnReceived(subOrder.Id.Value, storeId);
         saved.ClearDomainEvents();
         using HttpResponseMessage completeRes = await host.SendAsAsync(
             HttpMethod.Post,
@@ -289,13 +292,15 @@ public sealed class ReturnHandlersAndEndpointsTests
             FakeTimeProvider clock,
             FakeSubOrderRepository subOrders,
             FakeReturnRequestRepository returns,
-            FakeVendorsStoreGateway vendorsGateway)
+            FakeVendorsStoreGateway vendorsGateway,
+            FakeFulfillmentApi fulfillmentApi)
         {
             _app = app;
             Clock = clock;
             SubOrders = subOrders;
             Returns = returns;
             VendorsGateway = vendorsGateway;
+            FulfillmentApi = fulfillmentApi;
             Client = app.GetTestClient();
         }
 
@@ -308,6 +313,8 @@ public sealed class ReturnHandlersAndEndpointsTests
         public FakeReturnRequestRepository Returns { get; }
 
         public FakeVendorsStoreGateway VendorsGateway { get; }
+
+        public FakeFulfillmentApi FulfillmentApi { get; }
 
         public Task<HttpResponseMessage> SendAsAsync(
             HttpMethod method,
@@ -337,12 +344,14 @@ public sealed class ReturnHandlersAndEndpointsTests
             var returns = new FakeReturnRequestRepository();
             var returnReadRepo = new FakeReturnReadRepository(returns);
             var vendorsGateway = new FakeVendorsStoreGateway();
+            var fulfillmentApi = new FakeFulfillmentApi();
 
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddSingleton<ISubOrderRepository>(subOrders);
             builder.Services.AddSingleton<IReturnRequestRepository>(returns);
             builder.Services.AddSingleton<IReturnReadRepository>(returnReadRepo);
             builder.Services.AddSingleton<IVendorsStoreGateway>(vendorsGateway);
+            builder.Services.AddSingleton<IFulfillmentApi>(fulfillmentApi);
             builder.Services.AddSingleton<IOrderingUnitOfWork, NoOpUnitOfWork>();
             builder.Services.AddModuleUnitOfWork<IOrderingUnitOfWork, IOrderingUnitOfWork>();
             builder.Services.AddOrbitDispatcher(options =>
@@ -361,7 +370,7 @@ public sealed class ReturnHandlersAndEndpointsTests
             app.MapOrderingEndpoints();
 
             await app.StartAsync(ct).ConfigureAwait(false);
-            return new ReturnEndpointTestHost(app, clock, subOrders, returns, vendorsGateway);
+            return new ReturnEndpointTestHost(app, clock, subOrders, returns, vendorsGateway, fulfillmentApi);
         }
 
         public async ValueTask DisposeAsync()
@@ -369,6 +378,24 @@ public sealed class ReturnHandlersAndEndpointsTests
             Client.Dispose();
             await _app.DisposeAsync().ConfigureAwait(false);
         }
+    }
+
+    private sealed class FakeFulfillmentApi : IFulfillmentApi
+    {
+        private readonly Dictionary<Guid, ShipmentDto> _returns = [];
+
+        public void MarkReturnReceived(Guid subOrderId, Guid storeId) =>
+            _returns[subOrderId] = new ShipmentDto(
+                Guid.CreateVersion7(), subOrderId, storeId, "Return", "ReturnReceived", "BOSTA", "RET-1", BaseTime, null, []);
+
+        public Task<ShipmentDto?> GetShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+            => Task.FromResult<ShipmentDto?>(null);
+
+        public Task<ShipmentDto?> GetReturnShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+            => Task.FromResult(_returns.TryGetValue(subOrderId, out ShipmentDto? dto) ? dto : null);
+
+        public Task<PendingShipmentDto?> GetPendingShipmentBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken)
+            => Task.FromResult<PendingShipmentDto?>(null);
     }
 
     private sealed class NoOpUnitOfWork : IOrderingUnitOfWork

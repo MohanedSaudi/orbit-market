@@ -187,6 +187,7 @@ public sealed class RequestAccountDeletionAndAnonymizeTests
             fakeClaimer,
             host.Profiles,
             host.Sessions,
+            host.SecurityIncidents,
             host.KeycloakSessionClient,
             host.KeycloakRoleSynchronizer,
             host.SessionRevocationStore,

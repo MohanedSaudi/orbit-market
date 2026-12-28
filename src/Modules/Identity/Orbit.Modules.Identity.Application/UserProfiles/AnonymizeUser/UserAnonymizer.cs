@@ -5,6 +5,7 @@ using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.Observability;
 using Orbit.Modules.Identity.Application.Roles;
 using Orbit.Modules.Identity.Application.Sessions;
+using Orbit.Modules.Identity.Domain.Security;
 using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 
@@ -18,6 +19,7 @@ internal static class UserAnonymizer
         UserId userId,
         IUserProfileRepository userProfileRepository,
         IUserSessionRepository userSessionRepository,
+        ISecurityIncidentRepository securityIncidentRepository,
         IKeycloakSessionClient keycloakSessionClient,
         IKeycloakRoleSynchronizer keycloakRoleSynchronizer,
         ISessionRevocationStore sessionRevocationStore,
@@ -61,17 +63,28 @@ internal static class UserAnonymizer
             return disableResult;
         }
 
-        IReadOnlyList<UserSession> activeSessions = await userSessionRepository
-            .GetActiveByUserIdAsync(profile.Id, cancellationToken)
+        IReadOnlyList<UserSession> allSessions = await userSessionRepository
+            .GetAllByUserIdAsync(profile.Id, cancellationToken)
             .ConfigureAwait(false);
 
-        List<string> revokedSids = new(activeSessions.Count);
-        foreach (UserSession session in activeSessions)
+        List<string> revokedSids = new(allSessions.Count);
+        foreach (UserSession session in allSessions)
         {
-            if (session.Revoke(AnonymizedRevocationReason, timeProvider).IsSuccess)
+            if (session.Status == SessionStatus.Active
+                && session.Revoke(AnonymizedRevocationReason, timeProvider).IsSuccess)
             {
                 revokedSids.Add(session.KeycloakSessionId);
             }
+
+            session.ScrubPii();
+        }
+
+        IReadOnlyList<SecurityIncident> incidents = await securityIncidentRepository
+            .GetByUserIdAsync(profile.Id, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (SecurityIncident incident in incidents)
+        {
+            incident.ScrubPii();
         }
 
         DateTimeOffset now = timeProvider.GetUtcNow();

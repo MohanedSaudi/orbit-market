@@ -121,4 +121,7 @@ internal sealed class PendingShipment : Entity<PendingShipmentId>
         BookedAt = timeProvider.GetUtcNow();
         return Result.Success();
     }
+
+    public void AnonymizeShippingAddress() =>
+        ShippingAddress = ShippingAddress.Anonymized(ShippingAddress.CountryCode);
 }

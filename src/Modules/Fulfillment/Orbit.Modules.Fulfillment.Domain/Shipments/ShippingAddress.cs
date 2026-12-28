@@ -122,4 +122,13 @@ internal sealed record ShippingAddress
             normalizedPostal,
             normalizedCountry));
     }
+
+    public static ShippingAddress Anonymized(string countryCode = "EG")
+    {
+        string normalizedCountry = string.IsNullOrWhiteSpace(countryCode) || countryCode.Trim().Length != 2
+            ? "EG"
+            : countryCode.Trim().ToUpperInvariant();
+
+        return new ShippingAddress("ANONYMIZED", "ANONYMIZED", "ANONYMIZED", null, "ANONYMIZED", "ANON", null, normalizedCountry);
+    }
 }
