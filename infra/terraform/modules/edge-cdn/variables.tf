@@ -14,6 +14,12 @@ variable "custom_domain_name" {
   type = string
 }
 
+variable "location" { type = string }
+variable "bff_private_link_service_id" {
+  type    = string
+  default = null
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

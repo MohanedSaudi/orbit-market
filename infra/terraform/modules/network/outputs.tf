@@ -6,6 +6,9 @@ output "subnet_ids" {
   value = { for k, s in azurerm_subnet.this : k => s.id }
 }
 
+output "subnets" { value = azurerm_subnet.this }
+output "subnet_names" { value = { for k, s in azurerm_subnet.this : k => s.name } }
+
 output "private_dns_zone_ids" {
   value = { for k, z in azurerm_private_dns_zone.this : k => z.id }
 }

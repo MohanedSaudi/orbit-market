@@ -18,7 +18,7 @@ locals {
     }
     private_endpoints = {
       address_prefixes                              = [var.subnet_cidrs.private_endpoints]
-      private_endpoint_network_policies             = "Disabled"
+      private_endpoint_network_policies             = "Enabled"
       private_link_service_network_policies_enabled = true
       delegation                                    = null
     }

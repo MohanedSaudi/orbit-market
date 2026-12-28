@@ -639,6 +639,19 @@ public sealed partial class IdentityTestFixture : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Found, loginResp.StatusCode);
 
         Uri bffCallbackUri = loginResp.Headers.Location!;
+        if (bffCallbackUri.AbsolutePath.Contains("/login-actions/", StringComparison.Ordinal))
+        {
+            using HttpResponseMessage totpPage = await SendWithCookiesAsync(kcBrowser, HttpMethod.Get, bffCallbackUri.ToString(), null, kcCookies, ct).ConfigureAwait(false);
+            Assert.Equal(HttpStatusCode.OK, totpPage.StatusCode);
+            string totpHtml = await totpPage.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            string totpSecret = ExtractHiddenInputValue(totpHtml, "totpSecret");
+            using HttpResponseMessage enrollResp = await SendWithCookiesAsync(
+                kcBrowser, HttpMethod.Post, ExtractFormAction(totpHtml),
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["totp"] = ComputeTotpCode(totpSecret, DateTimeOffset.UtcNow), ["totpSecret"] = totpSecret, ["userLabel"] = "BffIntegrationDevice" }),
+                kcCookies, ct).ConfigureAwait(false);
+            Assert.Equal(HttpStatusCode.Found, enrollResp.StatusCode);
+            bffCallbackUri = enrollResp.Headers.Location!;
+        }
         Assert.StartsWith(BffRedirectUri, bffCallbackUri.ToString(), StringComparison.Ordinal);
 
         using HttpResponseMessage callbackResp = await bffClient.GetAsync(

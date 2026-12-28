@@ -10,6 +10,8 @@ import {
   computeRestoreTargetUtc,
   evaluateRpoRto,
   parseArgs,
+  runAzureDrill,
+  verifyRestoredAzureServer,
 } from './pitr-restore-drill.mjs';
 
 test('parseArgs sets safe R1 defaults for local-docker mode', () => {
@@ -197,4 +199,19 @@ test('buildRestorePlan constructs azure CLI restore command and requires staging
     '--restore-time',
     '2026-12-07T12:00:00.000Z',
   ]);
+});
+
+test('runAzureDrill requires --confirm-destructive-drill in non-dry-run mode', async () => {
+  await assert.rejects(() => runAzureDrill(parseArgs(['--mode', 'azure', '--resource-group', 'rg-1', '--source-server', 'psql-src'])), /--confirm-destructive-drill/i);
+});
+test('parseArgs and buildRestorePlan include --subnet and --private-dns-zone when provided', () => {
+  const opts = parseArgs(['--mode', 'azure', '--resource-group', 'rg-1', '--source-server', 'psql-src', '--subnet', '/subs/1/subnets/pg', '--private-dns-zone', '/subs/1/zones/pg']);
+  assert.deepEqual(buildRestorePlan({ ...opts, restoreTargetUtc: new Date('2026-12-07T12:00:00.000Z') }).command.slice(-4), ['--subnet', '/subs/1/subnets/pg', '--private-dns-zone', '/subs/1/zones/pg']);
+});
+test('verifyRestoredAzureServer targets restored host and rejects live source/apiUrl-only pass', () => {
+  const opts = parseArgs(['--mode', 'azure', '--resource-group', 'rg-1', '--source-server', 'psql-src', '--restored-server', 'psql-rst', '--api-url', 'https://live-api.orbit.example']);
+  assert.throws(() => verifyRestoredAzureServer(opts, { restoredServer: 'psql-rst' }, { runCmdFn: () => 'psql-src.postgres.database.azure.com' }), /restored.*host|source/i);
+  const calls = [];
+  const res = verifyRestoredAzureServer(opts, { restoredServer: 'psql-rst' }, { runCmdFn: (cmd, args) => { calls.push([cmd, ...args].join(' ')); return cmd === 'az' ? 'psql-rst.postgres.database.azure.com' : (args.at(-1).includes('pg_is_in_recovery') ? 'f' : '25000:25000'); } });
+  assert.ok(res.passed && res.restoredHost === 'psql-rst.postgres.database.azure.com' && calls.some((c) => c.includes('psql') && c.includes('psql-rst.postgres.database.azure.com')));
 });
