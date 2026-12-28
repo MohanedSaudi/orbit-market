@@ -20,7 +20,7 @@ import {
   UpdateCampaignStatusRequest,
 } from './ads.models';
 
-function createIdempotencyKey(): string {
+export function createIdempotencyKey(): string {
   if (
     typeof globalThis.crypto !== 'undefined' &&
     typeof globalThis.crypto.randomUUID === 'function'
@@ -43,17 +43,19 @@ export class AdsApiClient {
   topUpWallet(
     storeId: string,
     request: TopUpAdWalletRequest,
+    idempotencyKey = createIdempotencyKey(),
   ): Observable<TopUpAdWalletResponse> {
     return this.bffHttp.post<TopUpAdWalletResponse, TopUpAdWalletRequest>(
       `api/v1/ads/stores/${encodeURIComponent(storeId.trim())}/wallet/top-ups`,
       request,
-      { headers: { 'Idempotency-Key': createIdempotencyKey() } },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
     );
   }
 
   transferFromSalesBalance(
     storeId: string,
     request: TransferFromSalesBalanceRequest,
+    idempotencyKey = createIdempotencyKey(),
   ): Observable<TransferFromSalesBalanceResponse> {
     return this.bffHttp.post<
       TransferFromSalesBalanceResponse,
@@ -61,7 +63,7 @@ export class AdsApiClient {
     >(
       `api/v1/ads/stores/${encodeURIComponent(storeId.trim())}/wallet/transfers`,
       request,
-      { headers: { 'Idempotency-Key': createIdempotencyKey() } },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
     );
   }
 
@@ -90,11 +92,12 @@ export class AdsApiClient {
   bookPlacement(
     storeId: string,
     request: BookPlacementRequest,
+    idempotencyKey = createIdempotencyKey(),
   ): Observable<BookPlacementResponse> {
     return this.bffHttp.post<BookPlacementResponse, BookPlacementRequest>(
       `api/v1/ads/stores/${encodeURIComponent(storeId.trim())}/placements/bookings`,
       request,
-      { headers: { 'Idempotency-Key': createIdempotencyKey() } },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
     );
   }
 

@@ -1,25 +1,35 @@
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
-import { PricingTranslationKey } from '@orbit-web/shared/i18n';
+import {
+  formatMinorDecimal,
+  getCurrencyMinorDecimals,
+  PricingTranslationKey,
+} from '@orbit-web/shared/i18n';
 
-const EGP_DECIMAL_PATTERN = /^\d+(\.\d{1,2})?$/;
-
-export function formatMinorUnitsToEgp(minorUnits: number): string {
-  return (minorUnits / 100).toFixed(2);
+export function formatMinorUnitsToEgp(
+  minorUnits: number,
+  currencyCode = 'EGP',
+): string {
+  return formatMinorDecimal(minorUnits, currencyCode);
 }
 
-export function parseEgpToMinorUnits(raw: string): number | null {
+export function parseEgpToMinorUnits(
+  raw: string,
+  currencyCode = 'EGP',
+): number | null {
   const trimmed = raw.trim();
   if (!trimmed) {
     return null;
   }
-  if (!EGP_DECIMAL_PATTERN.test(trimmed)) {
+  const decimals = getCurrencyMinorDecimals(currencyCode);
+  const pattern = new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`);
+  if (!pattern.test(trimmed)) {
     return Number.NaN;
   }
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed < 0) {
     return Number.NaN;
   }
-  return Math.round(parsed * 100);
+  return Math.round(parsed * 10 ** decimals);
 }
 
 export function parseSkuIds(raw: string): readonly string[] {

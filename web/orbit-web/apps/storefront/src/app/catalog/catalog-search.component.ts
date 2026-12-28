@@ -17,7 +17,7 @@ import {
   PromotionDto,
 } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
-import { catchError, of, take } from 'rxjs';
+import { catchError, EMPTY, of, Subject, switchMap, take } from 'rxjs';
 import { AdBannerSlotComponent } from '../ads/ad-banner-slot.component';
 import { StorefrontAdsApiClient } from '../ads/ads.api';
 import { AdsClickTrackerService } from '../ads/ads-click-tracker.service';
@@ -119,7 +119,45 @@ export class CatalogSearchComponent implements OnInit {
     flattenProblemErrors(this.problem()),
   );
 
+  private readonly searchRequests$ = new Subject<SearchListingsParams>();
+  private readonly sponsoredRequests$ = new Subject<SearchListingsParams>();
+
   ngOnInit(): void {
+    this.searchRequests$
+      .pipe(
+        switchMap((params) =>
+          this.catalogApi.searchListings(params).pipe(
+            catchError((error: unknown) => {
+              this.problem.set(extractProblemDetails(error));
+              this.hasLoadError.set(true);
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        this.items.set(response.items);
+        this.nextCursor.set(response.nextCursor);
+        this.hasMore.set(response.hasMore);
+        this.loading.set(false);
+      });
+
+    this.sponsoredRequests$
+      .pipe(
+        switchMap((params) =>
+          this.adsApi
+            .getSponsoredSlots({ q: params.q, categoryId: params.categoryId })
+            .pipe(
+              take(1),
+              catchError(() => of([] as readonly SponsoredSlotDto[])),
+            ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((slots) => this.sponsoredSlots.set(slots));
+
     this.loadCategories();
     this.loadActivePromotions();
     this.fetchListings(null);
@@ -280,40 +318,8 @@ export class CatalogSearchComponent implements OnInit {
     this.problem.set(null);
     this.validationErrorKey.set(null);
 
-    this.loadSponsoredSlots(params);
-
-    this.catalogApi
-      .searchListings(params)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.items.set(response.items);
-          this.nextCursor.set(response.nextCursor);
-          this.hasMore.set(response.hasMore);
-          this.loading.set(false);
-        },
-        error: (error: unknown) => {
-          this.problem.set(extractProblemDetails(error));
-          this.hasLoadError.set(true);
-          this.loading.set(false);
-        },
-      });
-  }
-
-  private loadSponsoredSlots(params: SearchListingsParams): void {
-    this.adsApi
-      .getSponsoredSlots({
-        q: params.q,
-        categoryId: params.categoryId,
-      })
-      .pipe(
-        take(1),
-        catchError(() => of([] as readonly SponsoredSlotDto[])),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((slots) => {
-        this.sponsoredSlots.set(slots);
-      });
+    this.sponsoredRequests$.next(params);
+    this.searchRequests$.next(params);
   }
 
   private buildSearchParams(

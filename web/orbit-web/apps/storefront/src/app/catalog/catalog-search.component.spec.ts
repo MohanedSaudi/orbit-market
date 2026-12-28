@@ -516,4 +516,56 @@ describe('CatalogSearchComponent', () => {
     clickReq.flush({ accepted: true, charged: true });
     await fixture.whenStable();
   });
+
+  it('cancels stale in-flight search request via switchMap when a newer search is submitted', async () => {
+    const fixture = TestBed.createComponent(CatalogSearchComponent);
+    fixture.detectChanges();
+    flushInitialLoad(PAGE_1_RESPONSE, [], []);
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const input = el.querySelector<HTMLInputElement>(
+      '[data-testid="search-query-input"]',
+    );
+    const form = el.querySelector<HTMLFormElement>('form');
+    if (input && form) {
+      input.value = 'first';
+      input.dispatchEvent(new Event('input'));
+      form.dispatchEvent(new Event('submit'));
+    }
+    const firstReq = httpTesting.expectOne(
+      (r) =>
+        r.url === '/bff/api/v1/catalog/listings' &&
+        r.params.get('q') === 'first',
+    );
+    const firstSlots = httpTesting.expectOne(
+      (r) =>
+        r.url === '/bff/api/v1/ads/sponsored-slots' &&
+        r.params.get('q') === 'first',
+    );
+
+    if (input && form) {
+      input.value = 'second';
+      input.dispatchEvent(new Event('input'));
+      form.dispatchEvent(new Event('submit'));
+    }
+    expect(firstReq.cancelled).toBe(true);
+    expect(firstSlots.cancelled).toBe(true);
+
+    httpTesting
+      .expectOne(
+        (r) =>
+          r.url === '/bff/api/v1/catalog/listings' &&
+          r.params.get('q') === 'second',
+      )
+      .flush(PAGE_2_RESPONSE);
+    httpTesting
+      .expectOne(
+        (r) =>
+          r.url === '/bff/api/v1/ads/sponsored-slots' &&
+          r.params.get('q') === 'second',
+      )
+      .flush([]);
+    await fixture.whenStable();
+  });
 });

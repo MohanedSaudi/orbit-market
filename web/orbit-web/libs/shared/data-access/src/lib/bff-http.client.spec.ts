@@ -83,4 +83,34 @@ describe('BffHttpClient', () => {
 
     expect(responseBody).toEqual({ orderGroupId: 'og-1' });
   });
+
+  it('forwards BffRequestOptions headers on PUT and DELETE requests with credentials', () => {
+    client
+      .put(
+        'api/v1/ads/stores/s1/campaigns/c1/controls',
+        { maxCpcMinorUnits: 200 },
+        { headers: { 'Idempotency-Key': 'put-idem-1' } },
+      )
+      .subscribe();
+    const putReq = httpTesting.expectOne(
+      '/bff/api/v1/ads/stores/s1/campaigns/c1/controls',
+    );
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.withCredentials).toBe(true);
+    expect(putReq.request.headers.get('Idempotency-Key')).toBe('put-idem-1');
+    putReq.flush({});
+
+    client
+      .delete(
+        'api/identity/sessions/sess-2',
+        { reason: 'test' },
+        { headers: { 'X-Correlation-Id': 'corr-del-1' } },
+      )
+      .subscribe();
+    const delReq = httpTesting.expectOne('/bff/api/identity/sessions/sess-2');
+    expect(delReq.request.method).toBe('DELETE');
+    expect(delReq.request.withCredentials).toBe(true);
+    expect(delReq.request.headers.get('X-Correlation-Id')).toBe('corr-del-1');
+    delReq.flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

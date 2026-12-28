@@ -6,7 +6,10 @@ import {
   input,
 } from '@angular/core';
 import { PromotionDto } from '@orbit-web/shared/data-access';
-import { LocaleService } from '@orbit-web/shared/i18n';
+import {
+  getCurrencyMinorDecimals,
+  LocaleService,
+} from '@orbit-web/shared/i18n';
 
 @Component({
   selector: 'orbit-listing-promo-badge',
@@ -40,7 +43,11 @@ export class ListingPromoBadgeComponent {
       case 'Percentage':
         return isArabic ? `خصم ${rule.percentage}%` : `${rule.percentage}% OFF`;
       case 'FixedAmount': {
-        const major = ((rule.amountMinorUnits ?? 0) / 100).toFixed(0);
+        const decimals = getCurrencyMinorDecimals(rule.currencyCode);
+        const amount = (rule.amountMinorUnits ?? 0) / 10 ** decimals;
+        const major = Number.isInteger(amount)
+          ? amount.toFixed(0)
+          : amount.toFixed(decimals);
         return isArabic
           ? `خصم ${major} ${rule.currencyCode}`
           : `${major} ${rule.currencyCode} OFF`;

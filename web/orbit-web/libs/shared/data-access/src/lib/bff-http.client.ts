@@ -34,8 +34,10 @@ export class BffHttpClient {
   put<TResponse, TBody = unknown>(
     path: string,
     body: TBody,
+    options?: BffRequestOptions,
   ): Observable<TResponse> {
     return this.http.put<TResponse>(this.resolveBffUrl(path), body, {
+      headers: options?.headers,
       withCredentials: true,
     });
   }
@@ -43,9 +45,11 @@ export class BffHttpClient {
   delete<TResponse = void>(
     path: string,
     body?: unknown,
+    options?: BffRequestOptions,
   ): Observable<TResponse> {
     return this.http.delete<TResponse>(this.resolveBffUrl(path), {
       body,
+      headers: options?.headers,
       withCredentials: true,
     });
   }

@@ -13,7 +13,11 @@ import {
 } from '@angular/router';
 import { firstValueFrom, isObservable } from 'rxjs';
 import { authGuard, roleGuard } from './auth.guards';
-import { BffUser } from './auth.models';
+import {
+  BffUser,
+  DEFAULT_ORBIT_AUTH_CONFIG,
+  resolveMfaEnrollmentUrl,
+} from './auth.models';
 import { AuthService } from './auth.service';
 import { AuthStore } from './auth.store';
 import { BrowserNavigationService } from './browser-navigation.service';
@@ -183,5 +187,27 @@ describe('AuthStoreAndGuardsSpec', () => {
       : await Promise.resolve(vendorCheck);
     expect(vendorResult instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(vendorResult as UrlTree)).toBe('/account');
+  });
+
+  it('defaults mfaEnrollmentUrl to a relative path without localhost:8080 and resolves configured origins', () => {
+    expect(DEFAULT_ORBIT_AUTH_CONFIG.mfaEnrollmentUrl).toBe(
+      '/realms/orbit/account/#/security/signingin',
+    );
+    expect(DEFAULT_ORBIT_AUTH_CONFIG.mfaEnrollmentUrl).not.toContain(
+      'localhost:8080',
+    );
+    expect(
+      resolveMfaEnrollmentUrl(
+        '/realms/orbit/account/#/security/signingin',
+        'https://id.orbit.market/',
+      ),
+    ).toBe('https://id.orbit.market/realms/orbit/account/#/security/signingin');
+    expect(
+      resolveMfaEnrollmentUrl(
+        'https://sso.orbit.market/realms/orbit/account/#/security/signingin',
+      ),
+    ).toBe(
+      'https://sso.orbit.market/realms/orbit/account/#/security/signingin',
+    );
   });
 });

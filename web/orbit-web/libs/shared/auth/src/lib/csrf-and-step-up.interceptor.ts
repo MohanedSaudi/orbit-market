@@ -9,6 +9,17 @@ const INSUFFICIENT_AUTH_ERROR = 'insufficient_user_authentication';
 const INSUFFICIENT_AUTH_PROBLEM_SUFFIX = '/insufficient-user-authentication';
 const CSRF_HEADER_NAME = 'X-CSRF';
 const CSRF_HEADER_VALUE = '1';
+const CORRELATION_ID_HEADER_NAME = 'X-Correlation-Id';
+
+function createCorrelationId(): string {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.randomUUID === 'function'
+  ) {
+    return globalThis.crypto.randomUUID();
+  }
+  return `orbit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 interface StepUpChallenge {
   readonly acrValues: string;
@@ -76,13 +87,16 @@ export const csrfAndStepUpInterceptor: HttpInterceptorFn = (req, next) => {
   const config = inject(ORBIT_AUTH_CONFIG);
 
   const isBffRequest = req.url === '/bff' || req.url.startsWith('/bff/');
+  const headersToSet: Record<string, string> = {};
+  if (isBffRequest && !req.headers.has(CSRF_HEADER_NAME)) {
+    headersToSet[CSRF_HEADER_NAME] = CSRF_HEADER_VALUE;
+  }
+  if (isBffRequest && !req.headers.has(CORRELATION_ID_HEADER_NAME)) {
+    headersToSet[CORRELATION_ID_HEADER_NAME] = createCorrelationId();
+  }
   const outgoingRequest =
-    isBffRequest && !req.headers.has(CSRF_HEADER_NAME)
-      ? req.clone({
-          setHeaders: {
-            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
-          },
-        })
+    Object.keys(headersToSet).length > 0
+      ? req.clone({ setHeaders: headersToSet })
       : req;
 
   return next(outgoingRequest).pipe(

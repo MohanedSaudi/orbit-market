@@ -11,6 +11,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import {
+  AuthStore,
   csrfAndStepUpInterceptor,
   provideOrbitAuth,
 } from '@orbit-web/shared/auth';
@@ -411,10 +412,21 @@ describe('ProductEditorComponent', () => {
       ],
     }).compileComponents();
 
+    const authStore = TestBed.inject(AuthStore);
+    authStore.setAuthenticated({
+      sub: 'v-1',
+      email: 'vendor@orbit.eg',
+      name: 'Vendor',
+      sid: 'sid-1',
+      acr: '1',
+      authTime: '2026-12-05T10:00:00Z',
+      roles: ['VendorOwner'],
+    });
     const router = TestBed.inject(Router);
     const routedHttp = TestBed.inject(HttpTestingController);
-    await router.navigateByUrl('/catalog/stores/store-routed-7/products/new');
-    expect(router.url).toBe('/catalog/stores/store-routed-7/products/new');
+    const routedStoreId = '0195f1a2-0000-7000-8000-000000000007';
+    await router.navigateByUrl(`/catalog/stores/${routedStoreId}/products/new`);
+    expect(router.url).toBe(`/catalog/stores/${routedStoreId}/products/new`);
     routedHttp.verify();
   });
 });
