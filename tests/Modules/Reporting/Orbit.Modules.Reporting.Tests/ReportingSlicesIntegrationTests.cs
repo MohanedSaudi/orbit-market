@@ -138,7 +138,7 @@ public sealed class ReportingSlicesIntegrationTests
             ct);
         Assert.True(rebuildResult.IsSuccess);
         Assert.Equal(6, rebuildResult.Value.EventsReplayed);
-        Assert.Equal(4, rebuildResult.Value.RebuiltProjections.Count);
+        Assert.Equal(ReportingProjectionTargets.IndividualProjections.Count, rebuildResult.Value.RebuiltProjections.Count);
 
         Result<VendorDashboardResponse> vendorResult = await dispatcher.SendAsync(
             new VendorDashboardRequest(vendorId, metricDate, metricDate, "EGP"),
