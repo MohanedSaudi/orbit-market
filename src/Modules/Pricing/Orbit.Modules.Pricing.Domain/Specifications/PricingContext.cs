@@ -9,9 +9,11 @@ internal sealed record PricingLine(
     Guid CategoryId,
     Quantity Quantity,
     Money UnitPrice,
-    bool IsFlashSale = false)
+    bool IsFlashSale = false,
+    Money? ExactLineAmount = null)
 {
-    public Result<Money> GrossAmount => UnitPrice.Multiply(Quantity);
+    public Result<Money> GrossAmount =>
+        ExactLineAmount is not null ? Result.Success(ExactLineAmount) : UnitPrice.Multiply(Quantity);
 }
 
 internal sealed record PricingContext(

@@ -465,6 +465,13 @@ internal sealed class InMemoryUserSessionRepository(
         return Task.FromResult(active);
     }
 
+    public Task<IReadOnlyList<UserSession>> GetAllByUserIdAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<UserSession> all = [.. _sessions.Where(s => s.UserId == userId)];
+        return Task.FromResult(all);
+    }
+
     public Task AddAsync(UserSession session, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

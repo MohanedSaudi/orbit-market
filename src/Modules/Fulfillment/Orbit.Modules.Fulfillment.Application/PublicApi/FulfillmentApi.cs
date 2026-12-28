@@ -16,12 +16,22 @@ internal sealed class FulfillmentApi(
             .GetBySubOrderIdAsync(subOrderId, ShipmentDirection.Outbound, cancellationToken)
             .ConfigureAwait(false);
 
-        if (shipment is null)
-        {
-            return null;
-        }
+        return shipment is null ? null : MapShipmentDto(shipment);
+    }
 
-        return new ShipmentDto(
+    public async Task<ShipmentDto?> GetReturnShipmentBySubOrderIdAsync(
+        Guid subOrderId,
+        CancellationToken cancellationToken)
+    {
+        Shipment? shipment = await shipmentRepository
+            .GetBySubOrderIdAsync(subOrderId, ShipmentDirection.Return, cancellationToken)
+            .ConfigureAwait(false);
+
+        return shipment is null ? null : MapShipmentDto(shipment);
+    }
+
+    private static ShipmentDto MapShipmentDto(Shipment shipment) =>
+        new(
             shipment.Id.Value,
             shipment.SubOrderId,
             shipment.StoreId,
@@ -38,7 +48,6 @@ internal sealed class FulfillmentApi(
                 e.Description,
                 e.OccurredAt,
                 e.RecordedAt))]);
-    }
 
     public async Task<PendingShipmentDto?> GetPendingShipmentBySubOrderIdAsync(
         Guid subOrderId,

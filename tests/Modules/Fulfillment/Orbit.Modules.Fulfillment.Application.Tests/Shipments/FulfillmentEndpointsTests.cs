@@ -373,6 +373,9 @@ public sealed class FulfillmentEndpointsTests
         public Task<PendingShipment?> GetBySubOrderIdAsync(Guid subOrderId, CancellationToken cancellationToken) =>
             Task.FromResult(_pending.GetValueOrDefault(subOrderId));
 
+        public Task<IReadOnlyList<PendingShipment>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PendingShipment>>([.. _pending.Values.Where(p => p.BuyerId == buyerId)]);
+
         public Task AddAsync(PendingShipment pendingShipment, CancellationToken cancellationToken)
         {
             _pending[pendingShipment.SubOrderId] = pendingShipment;

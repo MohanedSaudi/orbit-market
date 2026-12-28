@@ -206,4 +206,6 @@ internal sealed class SecurityIncident : AggregateRoot<SecurityIncidentId>
         ResolutionNote = resolutionNote.Trim();
         return Result.Success();
     }
+
+    public void ScrubPii() => Event = Event.ScrubPii();
 }

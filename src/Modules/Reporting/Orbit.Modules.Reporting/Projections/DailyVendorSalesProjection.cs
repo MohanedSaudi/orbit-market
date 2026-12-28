@@ -105,6 +105,24 @@ internal sealed class DailyVendorSalesProjection : IDailyVendorSalesReader
         CancellationToken cancellationToken)
         => UpsertAsync(occurredAt, vendorId, currencyCode, 0, 1, 0, refundableMinorUnits, 0, 0, eventType, cancellationToken);
 
+    public Task ApplyLineCancelledAsync(
+        DateTimeOffset occurredAt,
+        Guid vendorId,
+        string currencyCode,
+        long lineNetMinorUnits,
+        string eventType,
+        CancellationToken cancellationToken)
+        => UpsertAsync(occurredAt, vendorId, currencyCode, 0, 0, 0, lineNetMinorUnits, 0, 0, eventType, cancellationToken);
+
+    public Task ApplyReturnCompletedAsync(
+        DateTimeOffset occurredAt,
+        Guid vendorId,
+        string currencyCode,
+        long refundMinorUnits,
+        string eventType,
+        CancellationToken cancellationToken)
+        => UpsertAsync(occurredAt, vendorId, currencyCode, 0, 0, 0, refundMinorUnits, 0, 0, eventType, cancellationToken);
+
     public Task ApplyCommissionChargedAsync(
         DateTimeOffset occurredAt,
         Guid vendorId,

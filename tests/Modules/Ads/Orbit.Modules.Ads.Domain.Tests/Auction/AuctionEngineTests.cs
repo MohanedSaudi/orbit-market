@@ -261,7 +261,8 @@ public sealed class AuctionEngineTests
         string tamperedPayload = $"{flipped}{parts[0][1..]}.{parts[1]}";
         Assert.Equal(AuctionErrors.InvalidClickToken, signer.Verify(tamperedPayload, BaseTime.AddMinutes(1)).Error);
 
-        string tamperedSig = $"{parts[0]}.{flipped}{parts[1][1..]}";
+        char flippedSig = parts[1][0] == 'A' ? 'B' : 'A';
+        string tamperedSig = $"{parts[0]}.{flippedSig}{parts[1][1..]}";
         Assert.Equal(AuctionErrors.InvalidClickToken, signer.Verify(tamperedSig, BaseTime.AddMinutes(1)).Error);
 
         Assert.Equal(AuctionErrors.InvalidClickToken, signer.Verify(string.Empty, BaseTime).Error);

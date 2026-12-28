@@ -70,4 +70,6 @@ internal sealed record SecurityEvent
             normalizedAgent,
             occurredAt.ToUniversalTime()));
     }
+
+    public SecurityEvent ScrubPii() => new(EventType, Summary, ipAddress: null, userAgent: null, OccurredAt);
 }

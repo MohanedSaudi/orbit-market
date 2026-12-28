@@ -28,6 +28,8 @@ public static class ReportingConsumers
         services.AddScoped<IIntegrationEventHandler<CheckoutStartedIntegrationEvent>, OnCheckoutStartedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderGroupPlacedIntegrationEvent>, OnOrderGroupPlacedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OnOrderCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<LineCancelledIntegrationEvent>, OnLineCancelledHandler>();
+        services.AddScoped<IIntegrationEventHandler<ReturnCompletedIntegrationEvent>, OnReturnCompletedHandler>();
         services.AddScoped<IIntegrationEventHandler<OrderCompletedIntegrationEvent>, OnOrderCompletedHandler>();
 
         services.AddScoped<IIntegrationEventHandler<PaymentCapturedIntegrationEvent>, OnPaymentCapturedHandler>();
@@ -55,6 +57,8 @@ public static class ReportingConsumers
                 OrderingEventTypes.CheckoutStarted,
                 OrderingEventTypes.OrderGroupPlaced,
                 OrderingEventTypes.OrderCancelled,
+                OrderingEventTypes.LineCancelled,
+                OrderingEventTypes.ReturnCompleted,
                 OrderingEventTypes.OrderCompleted,
             ]));
 
@@ -117,6 +121,8 @@ public static class ReportingConsumers
         registry.Register<CheckoutStartedIntegrationEvent>(OrderingEventTypes.CheckoutStarted, version: 1);
         registry.Register<OrderGroupPlacedIntegrationEvent>(OrderingEventTypes.OrderGroupPlaced, version: 1);
         registry.Register<OrderCancelledIntegrationEvent>(OrderingEventTypes.OrderCancelled, version: 1);
+        registry.Register<LineCancelledIntegrationEvent>(OrderingEventTypes.LineCancelled, version: 1);
+        registry.Register<ReturnCompletedIntegrationEvent>(OrderingEventTypes.ReturnCompleted, version: 1);
         registry.Register<OrderCompletedIntegrationEvent>(OrderingEventTypes.OrderCompleted, version: 1);
 
         registry.Register<PaymentCapturedIntegrationEvent>(PaymentsEventTypes.PaymentCaptured, version: 1);

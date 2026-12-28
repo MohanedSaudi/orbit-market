@@ -83,3 +83,33 @@ internal sealed class OnOrderCompletedHandler(DailyVendorSalesProjection vendorS
         await funnel.ApplyOrderCompletedAsync(msg.OccurredAt, context.EventType, cancellationToken).ConfigureAwait(false);
     }
 }
+
+internal sealed class OnLineCancelledHandler(DailyVendorSalesProjection vendorSales)
+    : IIntegrationEventHandler<LineCancelledIntegrationEvent>
+{
+    public async Task HandleAsync(ConsumeContext<LineCancelledIntegrationEvent> context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        using Activity? activity = ReportingTelemetry.ActivitySource.StartActivity("reporting.project.line_cancelled");
+        activity?.SetTag("orbit.event_id", context.EventId);
+
+        LineCancelledIntegrationEvent msg = context.Message;
+        await vendorSales.ApplyLineCancelledAsync(
+            msg.OccurredAt, msg.StoreId, msg.CurrencyCode, msg.LineNetMinorUnits, context.EventType, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class OnReturnCompletedHandler(DailyVendorSalesProjection vendorSales)
+    : IIntegrationEventHandler<ReturnCompletedIntegrationEvent>
+{
+    public async Task HandleAsync(ConsumeContext<ReturnCompletedIntegrationEvent> context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        using Activity? activity = ReportingTelemetry.ActivitySource.StartActivity("reporting.project.return_completed");
+        activity?.SetTag("orbit.event_id", context.EventId);
+
+        ReturnCompletedIntegrationEvent msg = context.Message;
+        await vendorSales.ApplyReturnCompletedAsync(
+            msg.OccurredAt, msg.StoreId, msg.CurrencyCode, msg.RefundMinorUnits, context.EventType, cancellationToken).ConfigureAwait(false);
+    }
+}

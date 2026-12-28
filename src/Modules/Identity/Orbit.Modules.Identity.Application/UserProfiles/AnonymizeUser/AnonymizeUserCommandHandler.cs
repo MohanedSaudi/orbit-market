@@ -8,6 +8,7 @@ using Orbit.BuildingBlocks.Domain;
 using Orbit.Modules.Identity.Application.Abstractions;
 using Orbit.Modules.Identity.Application.Observability;
 using Orbit.Modules.Identity.Application.Sessions;
+using Orbit.Modules.Identity.Domain.Security;
 using Orbit.Modules.Identity.Domain.Sessions;
 using Orbit.Modules.Identity.Domain.UserProfiles;
 
@@ -16,6 +17,7 @@ namespace Orbit.Modules.Identity.Application.UserProfiles.AnonymizeUser;
 internal sealed class AnonymizeUserCommandHandler(
     IUserProfileRepository userProfileRepository,
     IUserSessionRepository userSessionRepository,
+    ISecurityIncidentRepository securityIncidentRepository,
     IKeycloakSessionClient keycloakSessionClient,
     IKeycloakRoleSynchronizer keycloakRoleSynchronizer,
     ISessionRevocationStore sessionRevocationStore,
@@ -35,6 +37,7 @@ internal sealed class AnonymizeUserCommandHandler(
             UserId.From(request.UserId),
             userProfileRepository,
             userSessionRepository,
+            securityIncidentRepository,
             keycloakSessionClient,
             keycloakRoleSynchronizer,
             sessionRevocationStore,

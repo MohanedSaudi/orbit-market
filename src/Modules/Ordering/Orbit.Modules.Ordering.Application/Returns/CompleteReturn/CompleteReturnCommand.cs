@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Domain;
+using Orbit.Modules.Fulfillment.Contracts;
+using Orbit.Modules.Fulfillment.Contracts.Dtos;
 using Orbit.Modules.Ordering.Application.Orders;
 using Orbit.Modules.Ordering.Domain.Orders;
 using Orbit.Modules.Ordering.Domain.Returns;
@@ -16,7 +18,6 @@ internal sealed record CompleteReturnCommand(
     Guid ReturnRequestId,
     Guid ActorUserId,
     bool IsAdmin,
-    long? RefundAmountMinorUnits,
     string? ResolutionNote) : ICommand<ReturnRequestResponse>;
 
 internal sealed class CompleteReturnCommandValidator : AbstractValidator<CompleteReturnCommand>
@@ -25,9 +26,6 @@ internal sealed class CompleteReturnCommandValidator : AbstractValidator<Complet
     {
         RuleFor(x => x.ReturnRequestId).NotEmpty();
         RuleFor(x => x.ActorUserId).NotEmpty();
-        RuleFor(x => x.RefundAmountMinorUnits)
-            .GreaterThan(0)
-            .When(static x => x.RefundAmountMinorUnits.HasValue);
         RuleFor(x => x.ResolutionNote)
             .MaximumLength(ReturnRequest.MaxReasonLength)
             .When(static x => x.ResolutionNote is not null);
@@ -38,6 +36,7 @@ internal sealed class CompleteReturnCommandHandler(
     IReturnRequestRepository returnRequestRepository,
     ISubOrderRepository subOrderRepository,
     IVendorsStoreGateway vendorsGateway,
+    IFulfillmentApi fulfillmentApi,
     TimeProvider timeProvider,
     ILogger<CompleteReturnCommandHandler> logger)
     : ICommandHandler<CompleteReturnCommand, ReturnRequestResponse>
@@ -92,23 +91,22 @@ internal sealed class CompleteReturnCommandHandler(
             return Result.Failure<ReturnRequestResponse>(OrderUseCaseErrors.SubOrderNotFound);
         }
 
-        Money refundAmount;
-        if (request.RefundAmountMinorUnits.HasValue)
+        if (returnRequest.Status == ReturnStatus.Approved)
         {
-            Result<Money> refundMoneyResult = Money.FromMinorUnits(
-                request.RefundAmountMinorUnits.Value,
-                returnRequest.Currency);
-            if (refundMoneyResult.IsFailure)
+            ShipmentDto? returnShipment = await fulfillmentApi
+                .GetReturnShipmentBySubOrderIdAsync(returnRequest.SubOrderId.Value, cancellationToken)
+                .ConfigureAwait(false);
+            if (returnShipment is null || !string.Equals(returnShipment.Status, "ReturnReceived", StringComparison.Ordinal))
             {
-                return Result.Failure<ReturnRequestResponse>(refundMoneyResult.Error);
+                ReturnTelemetry.ReturnTransitionsCounter.Add(
+                    1,
+                    new KeyValuePair<string, object?>("action", "complete"),
+                    new KeyValuePair<string, object?>("outcome", "rejected"));
+                return Result.Failure<ReturnRequestResponse>(ReturnUseCaseErrors.ReturnNotReceived);
             }
+        }
 
-            refundAmount = refundMoneyResult.Value;
-        }
-        else
-        {
-            refundAmount = returnRequest.MaxRefundableAmount;
-        }
+        Money refundAmount = returnRequest.MaxRefundableAmount;
 
         Result completeResult = returnRequest.Complete(
             request.ActorUserId,

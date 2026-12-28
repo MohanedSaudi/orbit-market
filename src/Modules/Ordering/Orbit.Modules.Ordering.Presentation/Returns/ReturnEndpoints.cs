@@ -196,7 +196,6 @@ internal static class ReturnEndpoints
                     returnRequestId,
                     actorUserId,
                     user.IsInRole("Admin"),
-                    request?.RefundAmountMinorUnits,
                     request?.ResolutionNote),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -263,7 +262,5 @@ internal static class ReturnEndpoints
 
     internal sealed record RejectReturnRequest(string RejectionReason);
 
-    internal sealed record CompleteReturnRequest(
-        long? RefundAmountMinorUnits = null,
-        string? ResolutionNote = null);
+    internal sealed record CompleteReturnRequest(string? ResolutionNote = null);
 }

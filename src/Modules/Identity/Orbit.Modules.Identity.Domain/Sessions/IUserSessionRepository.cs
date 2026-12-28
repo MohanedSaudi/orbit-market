@@ -10,5 +10,7 @@ internal interface IUserSessionRepository
 
     Task<IReadOnlyList<UserSession>> GetActiveByUserIdAsync(UserId userId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<UserSession>> GetAllByUserIdAsync(UserId userId, CancellationToken cancellationToken);
+
     Task AddAsync(UserSession session, CancellationToken cancellationToken);
 }

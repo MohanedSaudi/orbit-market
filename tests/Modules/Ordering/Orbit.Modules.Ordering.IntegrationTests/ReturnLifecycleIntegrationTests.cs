@@ -67,18 +67,19 @@ public sealed class ReturnLifecycleIntegrationTests(OrderingIntegrationFixture f
         Assert.True(approved.IsSuccess);
         Assert.Equal("Approved", approved.Value.Status);
 
-        // Vendor completes with partial refund
+        // Vendor completes after return shipment is received (server-computed refund)
         fixture.Clock.Advance(TimeSpan.FromDays(2));
+        fixture.FulfillmentApi.MarkReturnReceived(subOrder.Id.Value, storeId, fixture.Clock.GetUtcNow());
         Result<ReturnRequestResponse> completed = await dispatcher.SendAsync(
-            new CompleteReturnCommand(returnId, vendorMemberId, IsAdmin: false, 12_000, "Confirmed hardware defect"),
+            new CompleteReturnCommand(returnId, vendorMemberId, IsAdmin: false, "Confirmed hardware defect"),
             ct);
         Assert.True(completed.IsSuccess);
         Assert.Equal("Completed", completed.Value.Status);
-        Assert.Equal(12_000, completed.Value.RefundMinorUnits);
+        Assert.Equal(subOrder.Total.MinorUnits, completed.Value.RefundMinorUnits);
 
         // Retry CompleteReturn -> Conflict and NO duplicate ReturnCompleted outbox message
         Result<ReturnRequestResponse> secondComplete = await dispatcher.SendAsync(
-            new CompleteReturnCommand(returnId, vendorMemberId, IsAdmin: false, 12_000, "Retry"),
+            new CompleteReturnCommand(returnId, vendorMemberId, IsAdmin: false, "Retry"),
             ct);
         Assert.True(secondComplete.IsFailure);
         Assert.Equal(ReturnErrors.AlreadyCompleted, secondComplete.Error);

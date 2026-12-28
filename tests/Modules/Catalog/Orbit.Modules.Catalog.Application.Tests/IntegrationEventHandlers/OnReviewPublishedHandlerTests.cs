@@ -23,6 +23,7 @@ public sealed class OnReviewPublishedHandlerTests
         RecordingCacheInvalidator invalidator = new();
 
         OnReviewPublishedHandler handler = new(
+            new StubListingReadCopyRepository(),
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
@@ -48,6 +49,7 @@ public sealed class OnReviewPublishedHandlerTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         RecordingCacheInvalidator invalidator = new();
         OnReviewPublishedHandler handler = new(
+            new StubListingReadCopyRepository(),
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
@@ -69,6 +71,7 @@ public sealed class OnReviewPublishedHandlerTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         RecordingCacheInvalidator invalidator = new();
         OnReviewPublishedHandler handler = new(
+            new StubListingReadCopyRepository(),
             invalidator,
             NullLogger<OnReviewPublishedHandler>.Instance);
 
@@ -89,6 +92,7 @@ public sealed class OnReviewPublishedHandlerTests
     {
         ServiceCollection services = new();
         services.AddLogging();
+        services.AddSingleton<IListingReadCopyRepository, StubListingReadCopyRepository>();
         services.AddSingleton<IListingCacheInvalidator, RecordingCacheInvalidator>();
         services.AddCatalogConsumers();
 
@@ -124,6 +128,18 @@ public sealed class OnReviewPublishedHandlerTests
             null,
             0,
             5);
+
+    private sealed class StubListingReadCopyRepository : IListingReadCopyRepository
+    {
+        public Task<ListingReadCopyUpdateResult> ApplyPriceChangeAsync(Guid skuId, Guid storeId, long newUnitPriceMinorUnits, string currencyCode, long aggregateVersion, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ListingReadCopyUpdateResult> ApplyStockAvailabilityAsync(Guid skuId, Guid storeId, int availableAfter, long aggregateVersion, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ListingReadCopyUpdateResult> ApplyReviewPublishedAsync(Guid productId, Guid storeId, Guid reviewId, int rating, CancellationToken cancellationToken)
+            => Task.FromResult(new ListingReadCopyUpdateResult(ListingReadCopyUpdateStatus.Updated, productId, storeId, null, 1));
+    }
 
     private sealed class RecordingCacheInvalidator : IListingCacheInvalidator
     {

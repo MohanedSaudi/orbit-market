@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orbit.BuildingBlocks.Application.Messaging;
 using Orbit.BuildingBlocks.Application.Transactions;
 using Orbit.BuildingBlocks.Infrastructure.Persistence;
+using Orbit.Modules.Fulfillment.Contracts;
 using Orbit.Modules.Fulfillment.Contracts.IntegrationEvents;
 using Orbit.Modules.Ordering.Application.Carts.ExpireCarts;
 using Orbit.Modules.Ordering.Application.Carts.GetCart;
@@ -29,6 +30,7 @@ public sealed class OrderingModuleRegistrationSanityTests
         services.AddLogging();
         services.AddOrbitPersistence();
         services.AddSingleton<IPricingApi>(new ControllablePricingApi());
+        services.AddSingleton<IFulfillmentApi>(new ControllableFulfillmentApi());
         services.AddOrderingModule("Host=localhost;Database=orbit_sanity;Username=orbit;Password=orbit");
 
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions
