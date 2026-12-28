@@ -1,4 +1,10 @@
-import { SupportedLocale } from '@orbit-web/shared/i18n';
+import {
+  formatMinorCurrency,
+  formatMinorDecimal,
+  getCurrencyMinorDecimals,
+  parseMajorToMinorCurrency,
+  SupportedLocale,
+} from '@orbit-web/shared/i18n';
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -186,53 +192,10 @@ export interface PlacementFeeEstimate {
   readonly reason: 'invalidRange' | 'belowMin' | 'aboveMax' | 'overlap' | null;
 }
 
-export function currencyDecimals(currencyCode: string): number {
-  const code = currencyCode.toUpperCase();
-  return code === 'KWD' || code === 'BHD' || code === 'OMR' ? 3 : 2;
-}
-
-export function formatMinorUnits(
-  minorUnits: number,
-  currencyCode: string,
-  locale: SupportedLocale,
-): string {
-  const code = currencyCode.toUpperCase();
-  const decimals = currencyDecimals(code);
-  const amount = minorUnits / Math.pow(10, decimals);
-  return new Intl.NumberFormat(locale === 'ar-EG' ? 'ar-EG' : 'en-US', {
-    style: 'currency',
-    currency: code,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amount);
-}
-
-export function parseMajorToMinorUnits(
-  raw: string,
-  currencyCode: string,
-): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+(?:\.\d{1,3})?$/.test(trimmed)) {
-    return null;
-  }
-  const decimals = currencyDecimals(currencyCode);
-  const [wholePart, fracPart = ''] = trimmed.split('.');
-  if (fracPart.length > decimals) {
-    return null;
-  }
-  const minor =
-    Number(wholePart) * Math.pow(10, decimals) +
-    Number(fracPart.padEnd(decimals, '0'));
-  return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
-}
-
-export function formatMinorToMajorInput(
-  minorUnits: number,
-  currencyCode: string,
-): string {
-  const decimals = currencyDecimals(currencyCode);
-  return (minorUnits / Math.pow(10, decimals)).toFixed(decimals);
-}
+export const currencyDecimals = getCurrencyMinorDecimals;
+export const formatMinorUnits = formatMinorCurrency;
+export const parseMajorToMinorUnits = parseMajorToMinorCurrency;
+export const formatMinorToMajorInput = formatMinorDecimal;
 
 export function isWalletLow(wallet: AdWalletDto | null): boolean {
   if (!wallet) {

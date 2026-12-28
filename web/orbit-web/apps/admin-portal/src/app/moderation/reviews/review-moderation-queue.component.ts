@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
 import { AdminReviewModerationApiClient } from './review-moderation.api';
@@ -144,6 +146,7 @@ import {
 export class ReviewModerationQueueComponent implements OnInit {
   private readonly api = inject(AdminReviewModerationApiClient);
   private readonly localeService = inject(LocaleService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly reviews = input<readonly PendingReviewItem[]>([]);
   readonly loadedReviews = signal<readonly PendingReviewItem[]>([]);
@@ -166,13 +169,16 @@ export class ReviewModerationQueueComponent implements OnInit {
   }
 
   loadPending(page = 1): void {
-    this.api.listPendingReviews(page, 20).subscribe({
-      next: (res) => this.loadedReviews.set(res.items),
-      error: (err: unknown) =>
-        this.errorMessage.set(
-          extractProblemDetails(err)?.detail ?? this.t('revMod.actionError'),
-        ),
-    });
+    this.api
+      .listPendingReviews(page, 20)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.loadedReviews.set(res.items),
+        error: (err: unknown) =>
+          this.errorMessage.set(
+            extractProblemDetails(err)?.detail ?? this.t('revMod.actionError'),
+          ),
+      });
   }
 
   t(key: ReviewModerationTranslationKey): string {
@@ -224,22 +230,25 @@ export class ReviewModerationQueueComponent implements OnInit {
     this.statusMessage.set(null);
     this.busyId.set(reviewId);
 
-    this.api.moderateReview(reviewId, { approve, reason }).subscribe({
-      next: () => {
-        this.busyId.set(null);
-        this.loadedReviews.update((items) =>
-          items.filter((item) => item.reviewId !== reviewId),
-        );
-        this.statusMessage.set(
-          this.t(approve ? 'revMod.approvedOk' : 'revMod.rejectedOk'),
-        );
-      },
-      error: (err: unknown) => {
-        this.busyId.set(null);
-        this.errorMessage.set(
-          extractProblemDetails(err)?.detail ?? this.t('revMod.actionError'),
-        );
-      },
-    });
+    this.api
+      .moderateReview(reviewId, { approve, reason })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.loadedReviews.update((items) =>
+            items.filter((item) => item.reviewId !== reviewId),
+          );
+          this.statusMessage.set(
+            this.t(approve ? 'revMod.approvedOk' : 'revMod.rejectedOk'),
+          );
+        },
+        error: (err: unknown) => {
+          this.busyId.set(null);
+          this.errorMessage.set(
+            extractProblemDetails(err)?.detail ?? this.t('revMod.actionError'),
+          );
+        },
+      });
   }
 }

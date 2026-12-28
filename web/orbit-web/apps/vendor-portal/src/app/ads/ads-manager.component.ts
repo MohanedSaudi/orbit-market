@@ -14,8 +14,8 @@ import { ActivatedRoute } from '@angular/router';
 import { BrowserNavigationService } from '@orbit-web/shared/auth';
 import { extractProblemDetails } from '@orbit-web/shared/data-access';
 import { LocaleService } from '@orbit-web/shared/i18n';
-import { finalize } from 'rxjs';
-import { AdsApiClient } from './ads.api';
+import { catchError, EMPTY, finalize, Subject, switchMap } from 'rxjs';
+import { AdsApiClient, createIdempotencyKey } from './ads.api';
 import {
   AdPaymentMethod,
   AdsSectionTab,
@@ -71,7 +71,7 @@ function isSafeRedirectUrl(raw: string | null | undefined): raw is string {
   }
   try {
     const parsed = new URL(raw.trim());
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -131,6 +131,16 @@ export class AdsManagerComponent implements OnInit {
   readonly editBudget = signal('');
 
   private readonly nowUtc = new Date();
+  private readonly pendingIdempotencyKeys = new Map<
+    'topUp' | 'transfer' | 'bookPlacement',
+    { fingerprint: string; key: string }
+  >();
+  private readonly calendarRequests$ = new Subject<{
+    storeId: string;
+    slotId: string;
+    fromIso: string;
+    toIso: string;
+  }>();
   readonly todayIso = toIsoDateUtc(this.nowUtc);
   readonly calendarYear = signal(this.nowUtc.getUTCFullYear());
   readonly calendarMonth = signal(this.nowUtc.getUTCMonth());
@@ -172,6 +182,20 @@ export class AdsManagerComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.calendarRequests$
+      .pipe(
+        switchMap(({ storeId, slotId, fromIso, toIso }) =>
+          this.api.getPlacementCalendar(storeId, slotId, fromIso, toIso).pipe(
+            catchError((err: unknown) => {
+              this.handleError(err);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => this.bookings.set(res.bookings));
+
     const resolved =
       this.route.snapshot.paramMap.get('storeId')?.trim() ||
       this.route.snapshot.queryParamMap.get('storeId')?.trim() ||
@@ -308,20 +332,23 @@ export class AdsManagerComponent implements OnInit {
       this.errorMessage.set(this.t('ads.amountInvalid'));
       return;
     }
+    const payload = {
+      amountMinorUnits: minor,
+      currencyCode: currency,
+      paymentMethod: this.topUpMethod(),
+    };
+    const key = this.resolveIdempotencyKey('topUp', { storeId, ...payload });
     this.clearFeedback();
     this.busy.set(true);
     this.api
-      .topUpWallet(storeId, {
-        amountMinorUnits: minor,
-        currencyCode: currency,
-        paymentMethod: this.topUpMethod(),
-      })
+      .topUpWallet(storeId, payload, key)
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (res) => {
+          this.pendingIdempotencyKeys.delete('topUp');
           this.topUpAmount.set('');
           this.statusMessage.set(this.t('ads.topUpSuccess'));
           if (isSafeRedirectUrl(res.redirectUrl)) {
@@ -345,19 +372,22 @@ export class AdsManagerComponent implements OnInit {
       this.errorMessage.set(this.t('ads.amountInvalid'));
       return;
     }
+    const payload = {
+      amountMinorUnits: minor,
+      currencyCode: currency,
+    };
+    const key = this.resolveIdempotencyKey('transfer', { storeId, ...payload });
     this.clearFeedback();
     this.busy.set(true);
     this.api
-      .transferFromSalesBalance(storeId, {
-        amountMinorUnits: minor,
-        currencyCode: currency,
-      })
+      .transferFromSalesBalance(storeId, payload, key)
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (res) => {
+          this.pendingIdempotencyKeys.delete('transfer');
           const current = this.wallet();
           if (current) {
             this.wallet.set({
@@ -440,21 +470,27 @@ export class AdsManagerComponent implements OnInit {
       this.errorMessage.set(this.t('ads.creativeUrlInvalid'));
       return;
     }
+    const payload = {
+      slotId,
+      startsAt: toUtcDayStartIso(this.bookingStart()),
+      endsAt: toUtcExclusiveEndIso(this.bookingEnd()),
+      creativeUrl: creative || null,
+    };
+    const key = this.resolveIdempotencyKey('bookPlacement', {
+      storeId,
+      ...payload,
+    });
     this.clearFeedback();
     this.busy.set(true);
     this.api
-      .bookPlacement(storeId, {
-        slotId,
-        startsAt: toUtcDayStartIso(this.bookingStart()),
-        endsAt: toUtcExclusiveEndIso(this.bookingEnd()),
-        creativeUrl: creative || null,
-      })
+      .bookPlacement(storeId, payload, key)
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (res) => {
+          this.pendingIdempotencyKeys.delete('bookPlacement');
           this.bookings.update((items) => [
             {
               bookingId: res.bookingId,
@@ -713,13 +749,21 @@ export class AdsManagerComponent implements OnInit {
     )
       .toISOString()
       .replace('.000Z', 'Z');
-    this.api
-      .getPlacementCalendar(storeId, slotId, fromIso, toIso)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => this.bookings.set(res.bookings),
-        error: (err: unknown) => this.handleError(err),
-      });
+    this.calendarRequests$.next({ storeId, slotId, fromIso, toIso });
+  }
+
+  private resolveIdempotencyKey(
+    command: 'topUp' | 'transfer' | 'bookPlacement',
+    payload: unknown,
+  ): string {
+    const fingerprint = JSON.stringify(payload);
+    const existing = this.pendingIdempotencyKeys.get(command);
+    if (existing && existing.fingerprint === fingerprint) {
+      return existing.key;
+    }
+    const key = createIdempotencyKey();
+    this.pendingIdempotencyKeys.set(command, { fingerprint, key });
+    return key;
   }
 
   private clearFeedback(): void {

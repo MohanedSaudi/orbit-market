@@ -49,13 +49,24 @@ describe('CsrfAndStepUpInterceptorSpec', () => {
     httpTesting.verify();
   });
 
-  it('adds X-CSRF: 1 header to /bff/ requests', () => {
+  it('adds X-CSRF: 1 and X-Correlation-Id headers to /bff/ requests and preserves caller correlation id', () => {
     bffHttp.delete('api/identity/sessions/sess-42').subscribe();
-
     const req = httpTesting.expectOne('/bff/api/identity/sessions/sess-42');
     expect(req.request.headers.get('X-CSRF')).toBe('1');
+    expect(req.request.headers.get('X-Correlation-Id')).toBeTruthy();
     expect(req.request.withCredentials).toBe(true);
     req.flush(null, { status: 204, statusText: 'No Content' });
+
+    bffHttp
+      .post(
+        'api/identity/ping',
+        {},
+        { headers: { 'X-Correlation-Id': 'corr-custom-1' } },
+      )
+      .subscribe();
+    const req2 = httpTesting.expectOne('/bff/api/identity/ping');
+    expect(req2.request.headers.get('X-Correlation-Id')).toBe('corr-custom-1');
+    req2.flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('intercepts 401 with WWW-Authenticate insufficient_user_authentication and redirects to /bff/login', () => {

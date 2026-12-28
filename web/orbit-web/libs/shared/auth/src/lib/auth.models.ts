@@ -25,21 +25,45 @@ export interface OrbitAuthConfig {
   readonly mfaEnrollmentUrl: string;
 }
 
+export const DEFAULT_MFA_ENROLLMENT_PATH =
+  '/realms/orbit/account/#/security/signingin';
+
+export function resolveMfaEnrollmentUrl(
+  configuredUrl?: string | null,
+  authOrigin?: string | null,
+): string {
+  const raw = configuredUrl?.trim() || DEFAULT_MFA_ENROLLMENT_PATH;
+  if (raw.startsWith('https://')) {
+    return raw;
+  }
+  const path = raw.startsWith('/') ? raw : DEFAULT_MFA_ENROLLMENT_PATH;
+  const origin = authOrigin?.trim().replace(/\/+$/, '') ?? '';
+  return origin.startsWith('https://') ? `${origin}${path}` : path;
+}
+
 export const DEFAULT_ORBIT_AUTH_CONFIG: OrbitAuthConfig = {
   bffLoginPath: '/bff/login',
   loginRoute: '/account/login',
   unauthorizedRedirectRoute: '/account',
   defaultStepUpAcr: '2',
   defaultStepUpMaxAge: '300',
-  mfaEnrollmentUrl:
-    'http://localhost:8080/realms/orbit/account/#/security/signingin',
+  mfaEnrollmentUrl: DEFAULT_MFA_ENROLLMENT_PATH,
 };
 
 export const ORBIT_AUTH_CONFIG = new InjectionToken<OrbitAuthConfig>(
   'ORBIT_AUTH_CONFIG',
   {
     providedIn: 'root',
-    factory: () => DEFAULT_ORBIT_AUTH_CONFIG,
+    factory: () => {
+      const runtime = (
+        globalThis as { __ORBIT_AUTH_CONFIG__?: Partial<OrbitAuthConfig> }
+      ).__ORBIT_AUTH_CONFIG__;
+      return {
+        ...DEFAULT_ORBIT_AUTH_CONFIG,
+        ...runtime,
+        mfaEnrollmentUrl: resolveMfaEnrollmentUrl(runtime?.mfaEnrollmentUrl),
+      };
+    },
   },
 );
 

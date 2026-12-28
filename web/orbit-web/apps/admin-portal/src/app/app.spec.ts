@@ -78,29 +78,57 @@ describe('Admin Portal App', () => {
     );
   });
 
-  it('redirects unauthenticated/unauthorized /finance guards to real /account/login & /account routes and handles ** wildcard without NG04002', async () => {
+  it('enforces roleGuard on /finance, /moderation, /moderation/reviews, and /support routes', async () => {
     const router = TestBed.inject(Router);
     const authStore = TestBed.inject(AuthStore);
 
     authStore.setUnauthenticated();
-    await expect(router.navigateByUrl('/finance')).resolves.toBe(true);
-    expect(router.url).toBe('/account/login?returnUrl=%2Ffinance');
+    for (const path of [
+      '/finance',
+      '/moderation',
+      '/moderation/reviews',
+      '/support',
+    ]) {
+      await expect(router.navigateByUrl(path)).resolves.toBe(true);
+      expect(router.url).toBe(
+        `/account/login?returnUrl=${encodeURIComponent(path)}`,
+      );
+    }
 
-    authStore.setAuthenticated({
+    const baseUser = {
       sub: 'user-1',
-      email: 'buyer@orbit.eg',
-      name: 'Buyer',
+      email: 'user@orbit.eg',
+      name: 'User',
       sid: 'sid-1',
       acr: '1',
       authTime: '2026-12-05T10:00:00Z',
-      roles: ['Buyer'],
-    });
-    await expect(router.navigateByUrl('/finance')).resolves.toBe(true);
-    expect(router.url).toBe('/account');
+    };
+    authStore.setAuthenticated({ ...baseUser, roles: ['Buyer'] });
+    for (const path of [
+      '/finance',
+      '/moderation',
+      '/moderation/reviews',
+      '/support',
+      '/unknown-admin-path',
+    ]) {
+      await router.navigateByUrl(path);
+      expect(router.url).toBe('/account');
+    }
 
-    await expect(router.navigateByUrl('/unknown-admin-path')).resolves.toBe(
+    authStore.setAuthenticated({ ...baseUser, roles: ['Moderator'] });
+    await expect(router.navigateByUrl('/moderation')).resolves.toBe(true);
+    expect(router.url).toBe('/moderation');
+    await expect(router.navigateByUrl('/moderation/reviews')).resolves.toBe(
       true,
     );
-    expect(router.url).toBe('/moderation');
+    expect(router.url).toBe('/moderation/reviews');
+    await expect(router.navigateByUrl('/support')).resolves.toBe(true);
+    expect(router.url).toBe('/account');
+
+    authStore.setAuthenticated({ ...baseUser, roles: ['SupportAgent'] });
+    await expect(router.navigateByUrl('/support')).resolves.toBe(true);
+    expect(router.url).toBe('/support');
+    await expect(router.navigateByUrl('/moderation')).resolves.toBe(true);
+    expect(router.url).toBe('/account');
   });
 });

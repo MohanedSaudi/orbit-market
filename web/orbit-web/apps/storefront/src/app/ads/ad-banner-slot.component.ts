@@ -35,14 +35,14 @@ export class AdBannerSlotComponent {
   protected readonly banners = signal<readonly PlacementBookingDto[]>([]);
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const code = this.slotCode().trim();
       if (!code) {
         this.banners.set([]);
         return;
       }
 
-      this.api
+      const sub = this.api
         .getActivePlacements(code)
         .pipe(
           take(1),
@@ -57,6 +57,7 @@ export class AdBannerSlotComponent {
           );
           this.banners.set(active);
         });
+      onCleanup(() => sub.unsubscribe());
     });
   }
 }

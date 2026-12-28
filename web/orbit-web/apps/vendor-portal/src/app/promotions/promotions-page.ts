@@ -1,9 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   CouponDto,
   PricingService,
@@ -39,6 +41,7 @@ export type PromotionsTab =
 export class PromotionsPage {
   private readonly pricingService = inject(PricingService);
   private readonly localeService = inject(LocaleService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly isRtl = this.localeService.isRtl;
 
@@ -69,6 +72,7 @@ export class PromotionsPage {
 
     this.pricingService
       .listPromotions({ storeId: id, activeOnly: false })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (items) => {
           this.promotions.set(items);
@@ -82,6 +86,7 @@ export class PromotionsPage {
 
     this.pricingService
       .listCoupons({ storeId: id, activeOnly: false })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (items) => this.coupons.set(items),
         error: (err: unknown) =>
@@ -94,7 +99,7 @@ export class PromotionsPage {
       ? this.pricingService.deactivatePromotion(promo.promotionId)
       : this.pricingService.activatePromotion(promo.promotionId);
 
-    call.subscribe({
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (updated) => {
         this.promotions.update((list) =>
           list.map((p) =>
@@ -113,7 +118,7 @@ export class PromotionsPage {
       ? this.pricingService.deactivateCoupon(coupon.couponId)
       : this.pricingService.activateCoupon(coupon.couponId);
 
-    call.subscribe({
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (updated) => {
         this.coupons.update((list) =>
           list.map((c) => (c.couponId === updated.couponId ? updated : c)),

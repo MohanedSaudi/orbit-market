@@ -529,5 +529,135 @@ describe('AdsManagerComponent', () => {
 
     expect(navigatedUrls).toEqual(['https://accept.paymob.com/3ds/topup?id=1']);
     expect(el.querySelector('[data-testid="topup-redirect-link"]')).toBeNull();
+
+    // Non-HTTPS http: redirect URL must also be rejected
+    topUpInput.value = '60.00';
+    topUpInput.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="topup-submit"]',
+    )?.click();
+    fixture.detectChanges();
+    httpTesting
+      .expectOne(`/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`)
+      .flush({
+        topUpId: 't-redir-3',
+        paymentIntentId: 'p-redir-3',
+        amountMinorUnits: 6_000,
+        currencyCode: 'EGP',
+        clientToken: null,
+        redirectUrl: 'http://accept.paymob.com/insecure',
+      });
+    fixture.detectChanges();
+    expect(navigatedUrls).toEqual(['https://accept.paymob.com/3ds/topup?id=1']);
+    expect(el.querySelector('[data-testid="topup-redirect-link"]')).toBeNull();
+  });
+
+  it('reuses Idempotency-Key across 503/409 retries for topUp, transfer, and bookPlacement and rotates after success or payload edit', () => {
+    const fixture = TestBed.createComponent(AdsManagerComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    fixture.detectChanges();
+    const cmp = fixture.componentInstance;
+
+    // 1. topUpWallet: 503 retry keeps key, payload edit rotates key, success rotates key
+    cmp.topUpAmount.set('100.00');
+    cmp.submitTopUp();
+    const t1 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    const key1 = t1.request.headers.get('Idempotency-Key');
+    t1.flush(
+      { title: 'Unavailable' },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
+
+    cmp.submitTopUp();
+    const t2 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    expect(t2.request.headers.get('Idempotency-Key')).toBe(key1);
+    t2.flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+
+    cmp.topUpAmount.set('120.00');
+    cmp.submitTopUp();
+    const t3 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    const keyEdited = t3.request.headers.get('Idempotency-Key');
+    expect(keyEdited).not.toBe(key1);
+    t3.flush({
+      topUpId: 't1',
+      paymentIntentId: 'p1',
+      amountMinorUnits: 12_000,
+      currencyCode: 'EGP',
+      clientToken: null,
+      redirectUrl: null,
+    });
+
+    cmp.topUpAmount.set('120.00');
+    cmp.submitTopUp();
+    const t4 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/top-ups`,
+    );
+    expect(t4.request.headers.get('Idempotency-Key')).not.toBe(keyEdited);
+    t4.flush({
+      topUpId: 't2',
+      paymentIntentId: 'p2',
+      amountMinorUnits: 12_000,
+      currencyCode: 'EGP',
+      clientToken: null,
+      redirectUrl: null,
+    });
+
+    // 2. transferFromSalesBalance: 503 retry keeps key
+    cmp.transferAmount.set('50.00');
+    cmp.submitTransfer();
+    const tr1 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/transfers`,
+    );
+    const trKey = tr1.request.headers.get('Idempotency-Key');
+    tr1.flush(
+      { title: 'Unavailable' },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
+
+    cmp.submitTransfer();
+    const tr2 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/wallet/transfers`,
+    );
+    expect(tr2.request.headers.get('Idempotency-Key')).toBe(trKey);
+    tr2.flush({
+      walletId: 'w1',
+      entryId: 'e1',
+      newBalanceMinorUnits: 50_000,
+      currencyCode: 'EGP',
+      reference: 'ref',
+    });
+
+    // 3. bookPlacement: 409 retry keeps key
+    cmp.bookingStart.set('2026-12-22');
+    cmp.bookingEnd.set('2026-12-24');
+    cmp.submitBooking();
+    const b1 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/placements/bookings`,
+    );
+    const bKey = b1.request.headers.get('Idempotency-Key');
+    b1.flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+
+    cmp.submitBooking();
+    const b2 = httpTesting.expectOne(
+      `/bff/api/v1/ads/stores/${STORE_ID}/placements/bookings`,
+    );
+    expect(b2.request.headers.get('Idempotency-Key')).toBe(bKey);
+    b2.flush({
+      bookingId: 'bk1',
+      slotId: SLOT_ID,
+      storeId: STORE_ID,
+      startsAt: '2026-12-22T00:00:00Z',
+      endsAt: '2026-12-25T00:00:00Z',
+      totalFeeMinorUnits: 75_000,
+      currencyCode: 'EGP',
+      walletBalanceAfterMinorUnits: 0,
+    });
   });
 });
