@@ -175,15 +175,19 @@ public sealed class ArchitectureFixture
         return projects;
     }
 
-    private static List<Assembly> LoadProductionAssemblies(IReadOnlyList<SourceProject> projects)
+    internal static List<Assembly> LoadProductionAssemblies(
+        IReadOnlyList<SourceProject> projects,
+        string? buildConfig = null,
+        Func<SourceProject, string, string?>? pathResolver = null)
     {
-        string buildConfig = DetectBuildConfiguration();
+        string config = buildConfig ?? DetectBuildConfiguration();
         Dictionary<string, Assembly> loadedByName = AppDomain.CurrentDomain.GetAssemblies()
             .Where(assembly => !assembly.IsDynamic && assembly.GetName().Name is not null)
             .GroupBy(assembly => assembly.GetName().Name!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         List<Assembly> assemblies = [];
+        List<string> missing = [];
 
         foreach (SourceProject project in projects)
         {
@@ -193,9 +197,10 @@ public sealed class ArchitectureFixture
                 continue;
             }
 
-            string? assemblyPath = ResolveAssemblyPath(project, buildConfig);
+            string? assemblyPath = (pathResolver ?? ResolveAssemblyPath)(project, config);
             if (assemblyPath is null)
             {
+                missing.Add($"{project.Name} (bin/{config}/)");
                 continue;
             }
 
@@ -204,7 +209,9 @@ public sealed class ArchitectureFixture
             assemblies.Add(loaded);
         }
 
-        return assemblies;
+        return missing.Count == 0
+            ? assemblies
+            : throw new InvalidOperationException($"Missing built production assemblies (run dotnet build): {string.Join(", ", missing)}");
     }
 
     private static string DetectBuildConfiguration()

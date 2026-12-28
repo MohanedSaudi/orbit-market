@@ -59,24 +59,25 @@ if (runIntegration) {
   run('dotnet', ['test', '--no-build', '--filter', 'Category=Integration']);
 }
 
+const originMainSha = capture('git', ['rev-parse', '--verify', 'origin/main']).trim();
+const localMainSha = capture('git', ['rev-parse', '--verify', baseBranch]).trim();
+const effectiveBase = baseIdx === -1 && originMainSha ? 'origin/main' : baseBranch;
+
 const webDir = path.join(repoRoot, 'web', 'orbit-web');
-const diffNames = capture('git', ['diff', '--name-only', baseBranch]).split(/\r?\n/).filter(Boolean);
+const diffNames = capture('git', ['diff', '--name-only', effectiveBase]).split(/\r?\n/).filter(Boolean);
 const untracked = capture('git', ['ls-files', '--others', '--exclude-standard']).split(/\r?\n/).filter(Boolean);
 const changedFiles = [...new Set([...diffNames, ...untracked])];
 const webChanged = changedFiles.some((f) => f.startsWith('web/orbit-web/'));
 
 if (fs.existsSync(webDir) && (forceWeb || webChanged)) {
   console.log('\n[4/5] Running Angular Nx affected lint/test/build & format:check...');
-  run('pnpm', ['--dir', webDir, 'nx', 'affected', '-t', 'lint', 'test', 'build']);
-  run('pnpm', ['--dir', webDir, 'nx', 'format:check']);
+  run('pnpm', ['--dir', webDir, 'nx', 'affected', '-t', 'lint', 'test', 'build', `--base=${effectiveBase}`]);
+  run('pnpm', ['--dir', webDir, 'nx', 'format:check', `--base=${effectiveBase}`]);
 } else {
   console.log('\n[4/5] Skipping web checks (no web/orbit-web changes).');
 }
 
 console.log(`\n[5/5] Checking PR size (<=300 LOC) & protected paths vs ${baseBranch}...`);
-const originMainSha = capture('git', ['rev-parse', '--verify', 'origin/main']).trim();
-const localMainSha = capture('git', ['rev-parse', '--verify', baseBranch]).trim();
-const effectiveBase = baseIdx === -1 && originMainSha ? 'origin/main' : baseBranch;
 if (originMainSha && localMainSha && originMainSha !== localMainSha && baseBranch === 'main') {
   console.warn('WARNING: Local "main" is out of sync with "origin/main". Run: git fetch origin main; git branch -f main origin/main');
 }
@@ -89,13 +90,19 @@ if (distinctOrbIds.length > 1) {
     'Always branch from fresh origin/main (node scripts/next-task.mjs --start-branch).'
   );
 }
+const ignoredLoc = /packages\.lock\.json$|pnpm-lock\.yaml$|Designer\.cs$|\.g\.cs$|^docs\/plans\//;
 const numstat = capture('git', ['diff', '--numstat', effectiveBase]).split(/\r?\n/).filter(Boolean);
 let loc = 0;
 for (const line of numstat) {
   const [added, deleted, file] = line.split('\t');
-  if (!file || !/^\d+$/.test(added) || !/^\d+$/.test(deleted)) continue;
-  if (/packages\.lock\.json$|pnpm-lock\.yaml$|Designer\.cs$|\.g\.cs$|^docs\/plans\//.test(file)) continue;
+  if (!file || !/^\d+$/.test(added) || !/^\d+$/.test(deleted) || ignoredLoc.test(file)) continue;
   loc += Number(added) + Number(deleted);
+}
+for (const file of untracked) {
+  const fullPath = path.join(repoRoot, file);
+  if (ignoredLoc.test(file) || !fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) continue;
+  const buf = fs.readFileSync(fullPath);
+  if (!buf.includes(0) && buf.length > 0) loc += buf.toString('utf8').replace(/\r?\n$/, '').split(/\r?\n/).length;
 }
 
 const specChanges = changedFiles.filter((f) => f.startsWith('docs/spec/'));

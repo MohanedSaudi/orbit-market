@@ -9,18 +9,6 @@ namespace Orbit.ArchitectureTests;
 [Collection(ArchitectureTestSuite.Name)]
 public sealed class LayerDependencyTests(ArchitectureFixture fixture)
 {
-    private static readonly string[] ForbiddenDomainPackagePrefixes =
-    [
-        "Microsoft.EntityFrameworkCore",
-        "Npgsql",
-        "Dapper",
-        "RabbitMQ",
-        "Hangfire",
-        "StackExchange.Redis",
-        "Yarp",
-        "Microsoft.AspNetCore",
-    ];
-
     [Fact]
     public void Domain_ShouldOnlyReference_BuildingBlocksDomain()
     {
@@ -46,9 +34,7 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
             }
 
             violations.AddRange(project.PackageReferences
-                .Where(package => ForbiddenDomainPackagePrefixes.Any(prefix =>
-                    package.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-                .Select(package => $"{project.Name} references forbidden package {package}"));
+                .Select(package => $"{project.Name} references forbidden NuGet package {package}"));
         }
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
@@ -122,4 +108,20 @@ public sealed class LayerDependencyTests(ArchitectureFixture fixture)
 
         fixture.CheckRule(rule);
     }
+
+    [Fact]
+    public void Contracts_ShouldHaveNoProjectOrPackageReferences()
+    {
+        Assert.Empty(FindContractsViolations(fixture.SourceProjects));
+        SourceProject bad = new("Orbit.Modules.Sample.Contracts", "Sample.Contracts.csproj", "Sample.Contracts.csproj", ["Orbit.BuildingBlocks.Domain"], ["Npgsql"]);
+        IReadOnlyList<string> expected = FindContractsViolations([bad]);
+        Assert.Equal(2, expected.Count);
+        Assert.Contains(expected, v => v.Contains("Orbit.BuildingBlocks.Domain", StringComparison.Ordinal));
+        Assert.Contains(expected, v => v.Contains("Npgsql", StringComparison.Ordinal));
+    }
+
+    internal static IReadOnlyList<string> FindContractsViolations(IEnumerable<SourceProject> projects) =>
+    [.. projects.Where(p => p.Name.EndsWith(".Contracts", StringComparison.Ordinal))
+        .SelectMany(p => p.ProjectReferences.Select(r => $"{p.Name} references project {r}")
+            .Concat(p.PackageReferences.Select(pkg => $"{p.Name} references package {pkg}")))];
 }

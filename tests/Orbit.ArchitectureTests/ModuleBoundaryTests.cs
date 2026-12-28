@@ -61,4 +61,22 @@ public sealed class ModuleBoundaryTests(ArchitectureFixture fixture)
             fixture.CheckRule(rule);
         }
     }
+
+    [Fact]
+    public void VerticalSliceModules_ShouldOnlyReference_OtherModulesContracts()
+    {
+        Assert.Empty(FindVerticalSliceViolations(fixture.SourceProjects));
+        SourceProject bad = new("Orbit.Modules.Reviews", "Reviews.csproj", "Reviews.csproj", ["Orbit.Modules.Ordering.Application"], []);
+        Assert.Contains("Orbit.Modules.Ordering.Application", Assert.Single(FindVerticalSliceViolations([bad])), StringComparison.Ordinal);
+    }
+
+    internal static IReadOnlyList<string> FindVerticalSliceViolations(IEnumerable<SourceProject> projects) =>
+    [
+        .. from p in projects
+           where ArchitectureFixture.TryParseModule(p.Name, out string src, out string? layer) && layer is null && src is "Reviews" or "Notifications" or "Reporting"
+           from r in p.ProjectReferences
+           where ArchitectureFixture.TryParseModule(r, out string dst, out string? dstLayer)
+                 && !string.Equals(p.Name["Orbit.Modules.".Length..], dst, StringComparison.Ordinal) && !string.Equals(dstLayer, "Contracts", StringComparison.Ordinal)
+           select $"Vertical-slice {p.Name} references non-Contracts project {r}",
+    ];
 }

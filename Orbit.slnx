@@ -98,6 +98,7 @@
     <Project Path="tests/Modules/Catalog/Orbit.Modules.Catalog.IntegrationTests/Orbit.Modules.Catalog.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Fulfillment/Orbit.Modules.Fulfillment.Application.Tests/Orbit.Modules.Fulfillment.Application.Tests.csproj" />
     <Project Path="tests/Modules/Fulfillment/Orbit.Modules.Fulfillment.Domain.Tests/Orbit.Modules.Fulfillment.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Fulfillment/Orbit.Modules.Fulfillment.IntegrationTests/Orbit.Modules.Fulfillment.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Application.Tests/Orbit.Modules.Identity.Application.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.Domain.Tests/Orbit.Modules.Identity.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Identity/Orbit.Modules.Identity.IntegrationTests/Orbit.Modules.Identity.IntegrationTests.csproj" />
@@ -108,6 +109,7 @@
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.Application.Tests/Orbit.Modules.Ordering.Application.Tests.csproj" />
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.Domain.Tests/Orbit.Modules.Ordering.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Ordering/Orbit.Modules.Ordering.IntegrationTests/Orbit.Modules.Ordering.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Payments/Orbit.Modules.Payments.Application.Tests/Orbit.Modules.Payments.Application.Tests.csproj" />
     <Project Path="tests/Modules/Payments/Orbit.Modules.Payments.Domain.Tests/Orbit.Modules.Payments.Domain.Tests.csproj" />
     <Project Path="tests/Modules/Payments/Orbit.Modules.Payments.IntegrationTests/Orbit.Modules.Payments.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Pricing/Orbit.Modules.Pricing.Application.Tests/Orbit.Modules.Pricing.Application.Tests.csproj" />

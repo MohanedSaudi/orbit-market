@@ -11,11 +11,11 @@ description: Add a command or query use case to an existing Orbit module followi
 4. Application: create folder <Feature>/<UseCase>/ with Command or Query, Handler,
    Validator (commands) or Response (queries).
    Commands that must not repeat implement IIdempotentCommand.
-5. Infrastructure: EF configuration or repository changes, and a migration (use the add-migration skill).
+5. Infrastructure: EF configuration or repository changes, and an expand-contract migration (`dotnet ef migrations add <Name> --project src/Modules/<Module>/Orbit.Modules.<Module>.Infrastructure --startup-project src/Bootstrap/Orbit.Api`).
    Queries use Dapper SQL on this module's schema only.
 6. Presentation: endpoint inside the feature folder with a policy and a request record.
    Map Result to ProblemDetails.
 7. Tests: domain unit tests first, then a handler test with Testcontainers,
    then endpoint tests for success, validation, authorization and idempotency.
-8. Integration events: use the add-integration-event skill.
+8. Integration events: define immutable event records in `<Module>.Contracts/IntegrationEvents/`, map in the module outbox mapper, register in `IntegrationEventTypeRegistry`, and align with `docs/spec/05-events-and-contracts.md`.
 9. Run build and tests, then summarize the change and any open questions.
